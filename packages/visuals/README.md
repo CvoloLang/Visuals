@@ -26,3 +26,7 @@ This is a private source package consumed through local paths, not a published n
 From the Book root, run `npm run diagrams:test` or `npx tsc -p packages/visuals/tsconfig.json`.
 
 `enhanceDiagrams(container, { openSource: (markdown, title) => { /* host viewer */ } })` optionally delegates source viewing to the host application. Without this callback, the package opens its own native dialog. The callback receives the original Markdown fence, independent of the current parameter state.
+
+## Editors
+
+The `fields` control supports author-defined type catalogs, drag-and-drop ordering, and an optional declaration-only code editor. `array` and `matrix` edit bounded rectangular integer grids. All editors use validated state and the existing SVG renderer. The localized authoring guide (`2-9-interactive-editors.md`) includes six examples: structure, array, matrix, generic arguments, memory usage, and field declarations. No arbitrary source code is executed.

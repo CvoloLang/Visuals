@@ -381,3 +381,20 @@ test('code editor parses only declarations from the author type catalog',async()
   assert.throws(()=>parseFieldDeclarations(control,'Unknown P;'),/unknown field type/);
   assert.throws(()=>parseFieldDeclarations(control,'Point P; Point P;'),/duplicate/);
 });
+
+for (const lang of ['ru','en']) {
+  test('all editor examples render in both themes ('+lang+')',async()=>{
+    const {getVariants,getControls,resizeNumberGrid}=await import('../../packages/visuals/src/index.ts');
+    const url=new URL('../../src/content/main/'+lang+'/authoring/02-code-and-sources/2-9-interactive-editors.md',import.meta.url);
+    const blocks=extractDiagrams(await readFile(url,'utf8'));
+    assert.equal(blocks.length,6);
+    for (const {source} of blocks) {
+      const controls=getControls(source);
+      for (const state of getVariants(source)) {
+        const states=[state,...controls.filter(c=>c.kind==='array'||c.kind==='matrix').map(c=>({...state,[c.id]:resizeNumberGrid(c,c.default,c.maxRows,c.maxColumns)}))];
+        for (const s of states) for (const theme of ['light','dark']) assert.match(renderDiagramSvg(source,theme,s),/<\/svg>$/);
+      }
+      assert.match(renderDiagramFigure(source,lang,'editor'),/data-diagram-source=/);
+    }
+  });
+}
