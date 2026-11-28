@@ -711,11 +711,11 @@ function renderControls(controls: Control[], id: string, ru: boolean) {
     if (control.kind === 'steps') {
       const index = control.options.findIndex((option) => option.value === control.default);
       return '<fieldset class="book-diagram-control"><legend>' + label + '</legend><div class="book-diagram-steps">' +
-        '<button type="button" data-diagram-step="-1" aria-label="' + (ru ? 'Предыдущий шаг' : 'Previous step') + '"' + (index === 0 ? ' disabled' : '') + '>‹</button>' +
+        '<button type="button" data-diagram-step="-1" aria-label="' + (ru ? 'Предыдущий шаг' : 'Previous step') + '"' + (index === 0 ? ' disabled' : '') + '><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>' +
         '<select aria-label="' + label + '" name="' + name + '" data-diagram-control="' + control.id + '">' +
         control.options.map((option, i) => '<option value="' + i + '"' + (i === index ? ' selected' : '') + '>' + (i + 1) + '. ' + escape(option.label) + '</option>').join('') +
         '</select><span data-diagram-step-count aria-live="polite">' + (index + 1) + ' / ' + control.options.length + '</span>' +
-        '<button type="button" data-diagram-step="1" aria-label="' + (ru ? 'Следующий шаг' : 'Next step') + '"' + (index === control.options.length - 1 ? ' disabled' : '') + '>›</button></div></fieldset>';
+        '<button type="button" data-diagram-step="1" aria-label="' + (ru ? 'Следующий шаг' : 'Next step') + '"' + (index === control.options.length - 1 ? ' disabled' : '') + '><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div></fieldset>';
     }
     if (control.kind === 'select') {
       return '<label class="book-diagram-control"><span>' + label + '</span><select name="' + name + '" data-diagram-control="' + control.id + '">' +

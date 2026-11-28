@@ -24,10 +24,10 @@
   <Select.Trigger aria-label={select.getAttribute('aria-label') ?? 'Step'}
     class="group flex min-h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-left text-sm text-zinc-700 outline-none hover:border-zinc-400 focus-visible:ring-2 focus-visible:ring-violet-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
     <span class="min-w-0 flex-1 truncate">{items.find((item) => item.value === value)?.label ?? ''}</span>
-    <ChevronDown class="size-4 shrink-0 text-zinc-400 group-data-[state=open]:rotate-180" />
+    <ChevronDown class="size-4 shrink-0 text-zinc-400 transition-transform duration-150 motion-reduce:transition-none group-data-[state=open]:rotate-180" />
   </Select.Trigger>
   <Select.Portal>
-    <Select.Content sideOffset={6} class="z-[100] min-w-[160px] max-w-[calc(100vw-2rem)] rounded-lg border border-zinc-200 bg-white p-1 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-950">
+    <Select.Content side="bottom" align="start" sideOffset={6} class="diagram-select-popover z-[100] w-[var(--bits-select-anchor-width)] max-w-[calc(100vw-2rem)] rounded-lg border border-zinc-200 bg-white p-1 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-950">
       {#snippet child({ wrapperProps, props, open })}
         {#if open}
           <div {...wrapperProps}><div {...props}>
