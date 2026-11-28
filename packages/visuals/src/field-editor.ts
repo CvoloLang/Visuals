@@ -4,7 +4,7 @@ export type FieldRow = { name: string; type: string };
 export type FieldType = { name: string; size: number; alignment: number; color?: string };
 export type FieldControl = {
   kind: 'fields'; id: string; label: string; types: FieldType[];
-  maxFields: number; default: FieldRow[];
+  maxFields: number; default: FieldRow[]; editor?: 'fields' | 'code';
 };
 
 function fail(message: string): never { throw new Error('Diagram: ' + message); }
@@ -25,7 +25,7 @@ function integer(value: unknown, min: number, max: number, label: string): numbe
 
 /** Only the declared type catalog can determine field size and alignment. */
 export function parseFieldControl(value: unknown, id: string, label: string): FieldControl {
-  const item = record(value, ['kind','id','label','types','maxFields','default'], 'fields control');
+  const item = record(value, ['kind','id','label','types','maxFields','default','editor'], 'fields control');
   if (!Array.isArray(item.types) || item.types.length < 1 || item.types.length > 8) fail('fields requires 1–8 types');
   const types: FieldType[] = item.types.map((raw) => {
     const type = record(raw, ['name','size','alignment','color'], 'field type');
@@ -39,7 +39,8 @@ export function parseFieldControl(value: unknown, id: string, label: string): Fi
   });
   if (new Set(types.map((type) => type.name)).size !== types.length) fail('duplicate type name');
   const maxFields = integer(item.maxFields ?? 8,1,12,'maxFields');
-  const control: FieldControl = {kind:'fields',id,label,types,maxFields,default:[]};
+  if (item.editor !== undefined && item.editor !== 'fields' && item.editor !== 'code') fail('unknown field editor mode');
+  const control: FieldControl = {kind:'fields',id,label,types,maxFields,default:[],editor:item.editor === 'code' ? 'code' : 'fields'};
   control.default = readFieldRows(control,item.default);
   return control;
 }
@@ -87,4 +88,16 @@ export function moveField(control: FieldControl, value: unknown, from: number, t
   const [row] = rows.splice(from,1);
   rows.splice(to,0,row);
   return rows;
+}
+
+/** The code editor accepts declarations only; no evaluation or compiler dependency. */
+export function parseFieldDeclarations(control: FieldControl, source: string): FieldRow[] {
+  if (source.length > 1024) fail('field declarations exceed 1024 characters');
+  const rows = source.split(';');
+  if (rows.pop()?.trim() !== '') fail('field declarations require a semicolon');
+  return readFieldRows(control,rows.map(line=>{
+    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/.exec(line);
+    if (!match) fail('expected Type Name;');
+    return {type:match[1],name:match[2]};
+  }));
 }

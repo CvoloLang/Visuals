@@ -370,3 +370,14 @@ test('array and matrix state validates dimensions and values and exports live va
   assert.throws(()=>renderDiagramSvg(input,'dark',{m:[[1],[2,3]]}),/rectangular/);
   assert.throws(()=>renderDiagramSvg(input,'dark',{m:[[10000]]}),/grid value/);
 });
+
+test('code editor parses only declarations from the author type catalog',async()=>{
+  const {getControls,parseFieldDeclarations}=await import('../../packages/visuals/src/index.ts');
+  const input=JSON.stringify({controls:[{kind:'fields',id:'fields',label:'Code',editor:'code',types:[{name:'Point',size:8,alignment:4},{name:'byte',size:1,alignment:1}],default:[{name:'P',type:'Point'}]}],body:{kind:'node',code:{$fieldCode:'fields'}}});
+  const [control]=getControls(input);
+  assert.deepEqual(parseFieldDeclarations(control,'Point Position;\nbyte Flags;'),[{name:'Position',type:'Point'},{name:'Flags',type:'byte'}]);
+  assert.match(renderDiagramFigure(input,'en','code'),/<textarea data-field-code/);
+  assert.throws(()=>parseFieldDeclarations(control,'Point P = getPoint();'),/Type Name/);
+  assert.throws(()=>parseFieldDeclarations(control,'Unknown P;'),/unknown field type/);
+  assert.throws(()=>parseFieldDeclarations(control,'Point P; Point P;'),/duplicate/);
+});

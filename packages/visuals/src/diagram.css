@@ -329,3 +329,7 @@
 .book-number-editor > button { border: 1px solid var(--book-diagram-frame); border-radius: .4rem; background: transparent; padding: .4rem .75rem; color: inherit; font: inherit; font-size: .8rem; cursor: pointer; align-self: start; }
 .book-number-editor [data-number-status] { color: #ef4444; font-size: .8rem; }
 .book-number-editor [data-number-status]:empty { display: none; }
+
+.book-field-code { display: flex; gap: .5rem; flex-wrap: wrap; }
+.book-field-code textarea { flex: 1 0 100%; box-sizing: border-box; min-width: 0; width: 100%; resize: vertical; border: 1px solid var(--book-diagram-frame); border-radius: .5rem; background: var(--book-diagram-background); color: var(--book-diagram-foreground); padding: .85rem; font: .85rem/1.6 ui-monospace,monospace; tab-size: 4; }
+.book-field-code textarea[aria-invalid=true] { border-color: #ef4444; }

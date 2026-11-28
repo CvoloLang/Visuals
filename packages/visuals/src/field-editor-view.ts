@@ -1,4 +1,4 @@
-import { readFieldRows, orderFields, moveField, type FieldControl, type FieldRow } from './field-editor.ts';
+import { readFieldRows, orderFields, moveField, parseFieldDeclarations, fieldDeclarations, type FieldControl, type FieldRow } from './field-editor.ts';
 import { getControls } from './model.ts';
 
 function escape(value: string) {
@@ -37,11 +37,13 @@ function rowsHtml(control: FieldControl, rows: FieldRow[], ru: boolean) {
 
 export function renderFieldEditor(control: FieldControl,ru: boolean) {
   const l = labels(ru);
+  const code = control.editor === 'code';
   return '<fieldset class="book-diagram-control book-field-editor" data-diagram-field-editor="' + escape(control.id) + '" data-field-locale="' + (ru?'ru':'en') + '"><legend>' + escape(control.label) + '</legend>' +
     '<input type="hidden" data-diagram-control="' + escape(control.id) + '" data-field-state value="' + escape(JSON.stringify(control.default)) + '">' +
+    (code ? '<div class="book-field-code"><textarea data-field-code spellcheck="false" maxlength="1024" rows="7" aria-label="' + escape(control.label) + '">' + escape(fieldDeclarations(control,control.default)) + '</textarea><button type="button" data-field-action="apply">' + (ru?'Применить':'Apply') + '</button><button type="button" data-field-action="reset">' + escape(l.reset) + '</button></div>' :
     '<div class="book-field-rows" data-field-rows>' + rowsHtml(control,control.default,ru) + '</div>' +
     '<div class="book-field-actions"><button type="button" data-field-action="add"' + (control.default.length>=control.maxFields?' disabled':'') + '>' + icon('add') + escape(l.add) + '</button>' +
-    '<button type="button" data-field-action="optimize">' + escape(l.optimize) + '</button><button type="button" data-field-action="reset">' + escape(l.reset) + '</button></div>' +
+    '<button type="button" data-field-action="optimize">' + escape(l.optimize) + '</button><button type="button" data-field-action="reset">' + escape(l.reset) + '</button></div>') +
     '<div role="status" data-field-status></div></fieldset>';
 }
 
@@ -62,6 +64,8 @@ export function enhanceFieldEditors(container: HTMLElement) {
     if (refresh) {
       const list = ctx.editor.querySelector<HTMLElement>('[data-field-rows]');
       if (list) list.innerHTML = rowsHtml(ctx.control,validated,ctx.ru);
+      const code=ctx.editor.querySelector<HTMLTextAreaElement>('[data-field-code]');
+      if (code) { code.value=fieldDeclarations(ctx.control,validated); code.removeAttribute('aria-invalid'); }
       const add = ctx.editor.querySelector<HTMLButtonElement>('[data-field-action="add"]');
       if (add) add.disabled = validated.length >= ctx.control.maxFields;
     }
@@ -104,6 +108,20 @@ export function enhanceFieldEditors(container: HTMLElement) {
         rows.push({name:'Field'+suffix,type:ctx.control.types[0].name});
         index=rows.length-1;
         break;
+      }
+      case 'apply': {
+        const code=ctx.editor.querySelector<HTMLTextAreaElement>('[data-field-code]');
+        if (!code) return;
+        try { rows=parseFieldDeclarations(ctx.control,code.value); }
+        catch (error) {
+          code.setAttribute('aria-invalid','true');
+          const status=ctx.editor.querySelector<HTMLElement>('[data-field-status]');
+          if (status) status.textContent=ctx.ru?'Ожидаются уникальные объявления Type Name; из каталога типов.':(error instanceof Error?error.message:'Invalid declarations');
+          return;
+        }
+        code.removeAttribute('aria-invalid');
+        publish(ctx,rows,false);
+        return;
       }
       case 'reset': rows=ctx.control.default; break;
       case 'optimize': rows=orderFields(ctx.control,rows); break;
