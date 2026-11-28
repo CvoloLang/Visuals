@@ -79,3 +79,12 @@ export function orderFields(control: FieldControl, value: unknown): FieldRow[] {
     return right.alignment-left.alignment || right.size-left.size;
   });
 }
+
+/** Move a field to its final index, preserving the relative order of all others. */
+export function moveField(control: FieldControl, value: unknown, from: number, to: number): FieldRow[] {
+  const rows = readFieldRows(control,value);
+  if (!Number.isInteger(from) || !Number.isInteger(to) || !rows[from] || !rows[to]) fail('invalid field position');
+  const [row] = rows.splice(from,1);
+  rows.splice(to,0,row);
+  return rows;
+}

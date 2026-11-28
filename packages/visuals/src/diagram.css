@@ -302,3 +302,17 @@
 @keyframes diagram-select-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .diagram-select-popover { animation: none; } }
 .book-diagram-steps > button > svg, .book-field-editor button > svg { width: 1rem; height: 1rem; flex: none; display: block; }
+
+.book-field-row { grid-template-columns: auto minmax(5rem,1fr) minmax(0,2fr) auto; position: relative; }
+.book-field-editor [data-field-drag] { cursor: grab; touch-action: none; border-color: transparent; color: var(--book-diagram-muted); }
+.book-field-editor [data-field-drag]:active { cursor: grabbing; }
+.book-field-editor [data-field-drag] svg { stroke-width: 3; }
+.book-field-row[data-dragging] { opacity: .5; }
+.book-field-row[data-drop-target]::after { content: ''; position: absolute; inset-inline: 0; height: 2px; background: var(--book-diagram-owner); pointer-events: none; }
+.book-field-row[data-drop-target="before"]::after { top: -4px; }
+.book-field-row[data-drop-target="after"]::after { bottom: -4px; }
+@media (max-width: 767px) {
+  .book-field-row { grid-template-columns: auto minmax(0,1fr) auto; }
+  .book-field-row-actions { grid-column: 3; }
+  .book-field-types { grid-column: 2 / -1; }
+}

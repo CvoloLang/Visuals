@@ -346,3 +346,12 @@ for (const lang of ['ru','en']) {
     assert.match(renderDiagramFigure(block.source,lang,'editor'),/data-field-action="add"/);
   });
 }
+
+test('field reorder supports arbitrary positions and does not mutate input', async () => {
+  const {moveField}=await import('../../packages/visuals/src/field-editor.ts');
+  const control={kind:'fields',id:'f',label:'Fields',maxFields:4,types:[{name:'Point',size:8,alignment:4}],default:[]};
+  const rows=['A','B','C'].map(name=>({name,type:'Point'}));
+  assert.deepEqual(moveField(control,rows,0,2).map(r=>r.name),['B','C','A']);
+  assert.deepEqual(rows.map(r=>r.name),['A','B','C']);
+  assert.throws(()=>moveField(control,rows,0,3),/position/);
+});

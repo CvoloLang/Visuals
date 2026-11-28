@@ -1,4 +1,4 @@
-import { readFieldRows, orderFields, type FieldControl, type FieldRow } from './field-editor.ts';
+import { readFieldRows, orderFields, moveField, type FieldControl, type FieldRow } from './field-editor.ts';
 import { getControls } from './model.ts';
 
 function escape(value: string) {
@@ -6,15 +6,15 @@ function escape(value: string) {
 }
 
 function labels(ru: boolean) {
-  return ru ? {name:'Имя поля',type:'Тип',up:'Переместить вверх',down:'Переместить вниз',remove:'Удалить поле',
+  return ru ? {name:'Имя поля',type:'Тип',drag:'Перетащить поле. Для клавиатуры: стрелки вверх и вниз.',remove:'Удалить поле',
     add:'Добавить поле',optimize:'Упорядочить по выравниванию',reset:'Сбросить',invalid:'Допустимы уникальные идентификаторы до 24 символов.'}
-    : {name:'Field name',type:'Type',up:'Move up',down:'Move down',remove:'Remove field',
+    : {name:'Field name',type:'Type',drag:'Drag field. Keyboard: up and down arrows.',remove:'Remove field',
       add:'Add field',optimize:'Order by alignment',reset:'Reset',invalid:'Use unique identifiers of up to 24 characters.'};
 }
 
 function icon(action: string) {
   const paths: Record<string,string> = {
-    up:'M12 19V5m-6 6 6-6 6 6',down:'M12 5v14m-6-6 6 6 6-6',
+    drag:'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',
     remove:'M5 12h14',add:'M12 5v14M5 12h14'
   };
   return '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[action] + '"/></svg>';
@@ -23,14 +23,15 @@ function icon(action: string) {
 function rowsHtml(control: FieldControl, rows: FieldRow[], ru: boolean) {
   const l = labels(ru);
   return rows.map((row,index) => {
-    function button(action: 'up'|'down'|'remove',disabled: boolean) {
+    function button(action: 'remove',disabled: boolean) {
       return '<button type="button" data-field-action="' + action + '" aria-label="' + l[action] + '" title="' + l[action] + '"' + (disabled?' disabled':'') + '>' + icon(action) + '</button>';
     }
     return '<div class="book-field-row" data-field-row="' + index + '">' +
+      '<button type="button" data-field-drag aria-label="' + l.drag + '" title="' + l.drag + '">' + icon('drag') + '</button>' +
       '<input type="text" maxlength="24" autocomplete="off" spellcheck="false" data-field-name aria-label="' + l.name + ' ' + (index+1) + '" value="' + escape(row.name) + '">' +
       '<div class="book-field-types" role="group" aria-label="' + l.type + ' ' + (index+1) + '">' +
       control.types.map((type) => '<button type="button" data-field-action="type" data-field-type="' + escape(type.name) + '" aria-pressed="' + (row.type===type.name) + '" title="' + type.size + ' B · Align ' + type.alignment + '">' + escape(type.name) + '</button>').join('') +
-      '</div><div class="book-field-row-actions">' + button('up',index===0) + button('down',index===rows.length-1) + button('remove',rows.length===1) + '</div></div>';
+      '</div><div class="book-field-row-actions">' + button('remove',rows.length===1) + '</div></div>';
   }).join('');
 }
 
@@ -115,14 +116,6 @@ export function enhanceFieldEditors(container: HTMLElement) {
         rows.splice(index,1);
         index=Math.min(index,rows.length-1);
         break;
-      case 'up':
-      case 'down': {
-        const next=index+(action==='up'?-1:1);
-        if (!rows[index] || !rows[next]) return;
-        [rows[index],rows[next]]=[rows[next],rows[index]];
-        index=next;
-        break;
-      }
       default: return;
     }
     publish(ctx,rows,true);
@@ -134,8 +127,71 @@ export function enhanceFieldEditors(container: HTMLElement) {
       (sameAction ?? row?.querySelector<HTMLInputElement>('[data-field-name]'))?.focus();
     }
   }
+  // Pointer events work with both mouse and touch. Only the handle disables
+  // touch scrolling; the rest of the editor remains normally scrollable.
+  let drag: { pointer: number; handle: HTMLButtonElement; ctx: NonNullable<ReturnType<typeof context>>; from: number; to: number } | undefined;
+  function clearDrag() {
+    if (!drag) return;
+    const current = drag;
+    drag = undefined;
+    for (const row of current.ctx.editor.querySelectorAll('[data-field-row]')) {
+      row.removeAttribute('data-dragging');
+      row.removeAttribute('data-drop-target');
+    }
+    if (current.handle.hasPointerCapture(current.pointer)) current.handle.releasePointerCapture(current.pointer);
+  }
+  function startDrag(event: PointerEvent) {
+    if (!(event.target instanceof Element) || !event.isPrimary || event.button !== 0 || drag) return;
+    const handle = event.target.closest<HTMLButtonElement>('[data-field-drag]');
+    if (!handle) return;
+    const ctx = context(handle);
+    const from = Number(handle.closest<HTMLElement>('[data-field-row]')?.dataset.fieldRow);
+    if (!ctx || !ctx.rows[from]) return;
+    event.preventDefault();
+    handle.focus();
+    handle.setPointerCapture(event.pointerId);
+    drag = {pointer:event.pointerId,handle,ctx,from,to:from};
+    handle.closest('[data-field-row]')?.setAttribute('data-dragging','');
+  }
+  function moveDrag(event: PointerEvent) {
+    if (!drag || drag.pointer !== event.pointerId) return;
+    const hit = container.ownerDocument.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>('[data-field-row]');
+    if (!hit || hit.closest('[data-diagram-field-editor]') !== drag.ctx.editor) return;
+    const to = Number(hit.dataset.fieldRow);
+    if (!drag.ctx.rows[to]) return;
+    drag.to = to;
+    for (const row of drag.ctx.editor.querySelectorAll('[data-field-row]')) row.removeAttribute('data-drop-target');
+    if (to !== drag.from) hit.setAttribute('data-drop-target',to > drag.from ? 'after' : 'before');
+  }
+  function finishDrag(event: PointerEvent) {
+    if (!drag || drag.pointer !== event.pointerId) return;
+    const {ctx,from,to} = drag;
+    clearDrag();
+    if (event.type !== 'pointerup' || from === to) return;
+    publish(ctx,moveField(ctx.control,ctx.rows,from,to),true);
+    ctx.editor.querySelector<HTMLElement>('[data-field-row="'+to+'"] [data-field-drag]')?.focus();
+  }
+  function onReorderKey(event: KeyboardEvent) {
+    if (!(event.target instanceof Element)) return;
+    const handle = event.target.closest('[data-field-drag]');
+    if (!handle || !['ArrowUp','ArrowDown'].includes(event.key)) return;
+    const ctx = context(handle);
+    const from = Number(handle.closest<HTMLElement>('[data-field-row]')?.dataset.fieldRow);
+    const to = from + (event.key === 'ArrowUp' ? -1 : 1);
+    if (!ctx || !ctx.rows[from]) return;
+    event.preventDefault();
+    if (!ctx.rows[to]) return;
+    publish(ctx,moveField(ctx.control,ctx.rows,from,to),true);
+    ctx.editor.querySelector<HTMLElement>('[data-field-row="'+to+'"] [data-field-drag]')?.focus();
+  }
+  container.addEventListener('pointerdown',startDrag);
+  container.addEventListener('pointermove',moveDrag);
+  container.addEventListener('pointerup',finishDrag);
+  container.addEventListener('pointercancel',finishDrag);
+  container.addEventListener('lostpointercapture',finishDrag);
+  container.addEventListener('keydown',onReorderKey);
   container.addEventListener('input',onNameInput);
   container.addEventListener('change',onNameInput);
   container.addEventListener('click',onClick);
-  return () => { container.removeEventListener('input',onNameInput); container.removeEventListener('change',onNameInput); container.removeEventListener('click',onClick); };
+  return () => { clearDrag(); container.removeEventListener('pointerdown',startDrag); container.removeEventListener('pointermove',moveDrag); container.removeEventListener('pointerup',finishDrag); container.removeEventListener('pointercancel',finishDrag); container.removeEventListener('lostpointercapture',finishDrag); container.removeEventListener('keydown',onReorderKey); container.removeEventListener('input',onNameInput); container.removeEventListener('change',onNameInput); container.removeEventListener('click',onClick); };
 }
