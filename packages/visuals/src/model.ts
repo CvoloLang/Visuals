@@ -4,11 +4,13 @@
  */
 import { parseFieldControl, readFieldRows, fieldsForLayout, fieldDeclarations, type FieldControl, type FieldRow } from './field-editor.ts';
 
-export type State = Record<string, string | number | FieldRow[]>;
+import { parseNumberControl, readNumberGrid, transposeNumberGrid, numberGridDiagram, type NumberGrid, type NumberControl } from './number-editor.ts';
+
+export type State = Record<string, string | number | FieldRow[] | NumberGrid>;
 export type Option = { label: string; value: string | number };
 export type ChoiceControl = { kind: 'tabs' | 'select' | 'steps'; id: string; label: string; options: Option[]; default: string | number };
 export type RangeControl = { kind: 'slider'; id: string; label: string; min: number; max: number; step: number; default: number };
-export type Control = ChoiceControl | RangeControl | FieldControl;
+export type Control = ChoiceControl | RangeControl | FieldControl | NumberControl;
 type JsonObject = Record<string, unknown>;
 
 function fail(message: string): never { throw new Error('Diagram: ' + message); }
@@ -53,6 +55,7 @@ function controlsFrom(value: unknown): Control[] {
     if (ids.has(id)) fail('duplicate control ' + id);
     ids.add(id);
     const label = text(item.label, 'control label');
+    if (item.kind === 'array' || item.kind === 'matrix') return parseNumberControl(item,id,label);
     if (item.kind === 'fields') return parseFieldControl(item,id,label);
     if (item.kind === 'slider') {
       allowed(item, ['kind','id','label','min','max','step','default'], 'slider');
@@ -62,7 +65,7 @@ function controlsFrom(value: unknown): Control[] {
         !onStep(max,min,step) || (max-min)/step > 1000000) fail('invalid slider range or default');
       return { kind:'slider', id, label, min, max, step, default:initial };
     }
-    if (item.kind !== 'tabs' && item.kind !== 'select' && item.kind !== 'steps') fail('control kind must be tabs, select, steps, slider or fields');
+    if (item.kind !== 'tabs' && item.kind !== 'select' && item.kind !== 'steps') fail('control kind must be tabs, select, steps, slider, fields, array or matrix');
     allowed(item, ['kind','id','label','options','default'], 'choice');
     if (!Array.isArray(item.options) || !item.options.length || item.options.length > 12) fail('choice requires 1–12 options');
     const options = item.options.map((rawOption): Option => {
@@ -85,6 +88,10 @@ export function getState(controls: Control[], overrides: State = {}): State {
   for (const key of Object.keys(overrides)) if (!controls.some((control) => control.id === key)) fail('unknown control ' + key);
   for (const control of controls) {
     const value = Object.hasOwn(overrides, control.id) ? overrides[control.id] : control.default;
+    if (control.kind === 'array' || control.kind === 'matrix') {
+      state[control.id] = readNumberGrid(control,value);
+      continue;
+    }
     if (control.kind === 'fields') {
       state[control.id] = readFieldRows(control,value);
       continue;
@@ -102,7 +109,7 @@ export function getVariants(source: string): State[] {
   const controls = getControls(source);
   let variants: State[] = [getState(controls)];
   for (const control of controls) {
-    if (control.kind === 'slider' || control.kind === 'fields') continue;
+    if (control.kind === 'slider' || control.kind === 'fields' || control.kind === 'array' || control.kind === 'matrix') continue;
     if (variants.length * control.options.length > 48) fail('at most 48 finite state combinations');
     variants = variants.flatMap((state) => control.options.map((option) => ({...state,[control.id]:option.value})));
   }
@@ -219,6 +226,22 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
           if (typeof resolved !== 'string' && typeof resolved !== 'number') fail('concat requires strings or numbers');
           return String(resolved);
         }).join('');
+      }
+      case '$numbers': {
+        allowed(item,['$numbers','pick'],'number grid expression');
+        const id=validId(item.$numbers);
+        const control=context.controls.find(entry=>entry.id===id);
+        if (!control || (control.kind!=='array' && control.kind!=='matrix')) fail('expected an array or matrix control: '+id);
+        const grid=readNumberGrid(control,state[id]);
+        switch (item.pick) {
+          case 'grid': return numberGridDiagram(grid,control.kind==='array');
+          case 'transpose': return numberGridDiagram(transposeNumberGrid(grid),false);
+          case 'rows': return grid.length;
+          case 'columns': return grid[0].length;
+          case 'length': return grid.length*grid[0].length;
+          case 'sum': return grid.flat().reduce((a,b)=>a+b,0);
+          default: return fail('unknown number grid projection');
+        }
       }
       case '$fields':
       case '$fieldCode': {

@@ -3,3 +3,5 @@ export { getControls, getState, getVariants, materializeDiagram, computeMemoryLa
 export type { State, Control, ChoiceControl, RangeControl, Option, Field, Segment } from './model.ts';
 export { readFieldRows, fieldsForLayout, fieldDeclarations, orderFields } from './field-editor.ts';
 export type { FieldControl, FieldRow, FieldType } from './field-editor.ts';
+export { readNumberGrid, resizeNumberGrid, transposeNumberGrid } from './number-editor.ts';
+export type { NumberGrid, NumberControl } from './number-editor.ts';

@@ -355,3 +355,18 @@ test('field reorder supports arbitrary positions and does not mutate input', asy
   assert.deepEqual(rows.map(r=>r.name),['A','B','C']);
   assert.throws(()=>moveField(control,rows,0,3),/position/);
 });
+
+test('array and matrix state validates dimensions and values and exports live values', async () => {
+  const { getControls,resizeNumberGrid,transposeNumberGrid,materializeDiagram }=await import('../../packages/visuals/src/index.ts');
+  const input=JSON.stringify({controls:[{kind:'matrix',id:'m',label:'Matrix',default:[[1,2],[3,4]]}],
+    title:{$format:'number',value:{$numbers:'m',pick:'sum'}},body:{$numbers:'m',pick:'grid'}});
+  const [control]=getControls(input);
+  const state=resizeNumberGrid(control,control.default,3,2);
+  assert.deepEqual(state,[[1,2],[3,4],[0,0]]);
+  assert.deepEqual(transposeNumberGrid(state),[[1,3,0],[2,4,0]]);
+  assert.equal(JSON.parse(materializeDiagram(input,{m:state})).title,'10');
+  assert.match(renderDiagramFigure(input,'en','matrix'),/data-number-cell="1,1"/);
+  assert.match(renderDiagramSvg(input,'dark',{m:[[9]]}),/>9<\/text>/);
+  assert.throws(()=>renderDiagramSvg(input,'dark',{m:[[1],[2,3]]}),/rectangular/);
+  assert.throws(()=>renderDiagramSvg(input,'dark',{m:[[10000]]}),/grid value/);
+});

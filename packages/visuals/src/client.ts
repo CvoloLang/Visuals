@@ -1,3 +1,5 @@
+import { enhanceNumberEditors } from './number-editor-view.ts';
+import { readNumberGrid } from './number-editor.ts';
 import { enhanceFieldEditors } from './field-editor-view.ts';
 import { readFieldRows } from './field-editor.ts';
 import { getControls, getState, type State } from './model.ts';
@@ -49,7 +51,9 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     const control = controls.find((item) => item.id === id);
     if (!control) return;
     const state = {...(states.get(figure) ?? getState(controls))};
-    if (control.kind === 'fields') {
+    if (control.kind === 'array' || control.kind === 'matrix') {
+      state[id] = readNumberGrid(control,JSON.parse(input.value));
+    } else if (control.kind === 'fields') {
       state[id] = readFieldRows(control, JSON.parse(input.value));
     } else if (control.kind === 'slider') {
       state[id] = Number(input.value);
@@ -201,6 +205,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
   article.addEventListener('click',beforeDownload);
   article.addEventListener('input',onInput);
   const destroyFieldEditors = enhanceFieldEditors(article);
+  const destroyNumberEditors = enhanceNumberEditors(article);
   article.addEventListener('click',onStepClick);
   return () => {
     owner.removeEventListener('click', onMenuClick);
@@ -208,6 +213,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     article.removeEventListener('click',beforeDownload);
     article.removeEventListener('input',onInput);
     destroyFieldEditors();
+    destroyNumberEditors();
     article.removeEventListener('click',onStepClick);
     if (frame) cancelAnimationFrame(frame);
     pending.clear();

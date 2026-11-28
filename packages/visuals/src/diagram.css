@@ -316,3 +316,16 @@
   .book-field-row-actions { grid-column: 3; }
   .book-field-types { grid-column: 2 / -1; }
 }
+
+.book-number-dimensions { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .75rem; }
+.book-number-dimensions label { display: flex; align-items: center; gap: .5rem; font-size: .8rem; }
+.book-number-editor input[type=number] { min-width: 0; width: 100%; box-sizing: border-box; border: 1px solid var(--book-diagram-frame); border-radius: .35rem; background: var(--book-diagram-background); color: var(--book-diagram-foreground); padding: .5rem; font: .85rem ui-monospace,monospace; }
+.book-number-dimensions input[type=number] { width: 4.5rem; }
+.book-number-grid-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding: .15rem; }
+.book-number-grid { display: grid; grid-template-columns: repeat(var(--number-columns),minmax(3.5rem,1fr)); gap: .35rem; }
+.book-number-grid label { display: grid; gap: .25rem; min-width: 0; text-align: center; color: var(--book-diagram-muted); font-size: .72rem; }
+.book-number-grid input { text-align: center; }
+.book-number-editor input[aria-invalid=true] { border-color: #ef4444; }
+.book-number-editor > button { border: 1px solid var(--book-diagram-frame); border-radius: .4rem; background: transparent; padding: .4rem .75rem; color: inherit; font: inherit; font-size: .8rem; cursor: pointer; align-self: start; }
+.book-number-editor [data-number-status] { color: #ef4444; font-size: .8rem; }
+.book-number-editor [data-number-status]:empty { display: none; }
