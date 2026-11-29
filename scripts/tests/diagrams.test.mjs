@@ -562,3 +562,29 @@ test('shared scopes propagate only explicitly shared values and reject incompati
   assert.throws(() => projectSharedState(first, next, document('example', 20), initial, ['count']), /incompatible shared control/);
   assert.doesNotMatch(renderDiagramSvg(first), /shared/);
 });
+
+for (const lang of ['ru', 'en']) {
+  test('state engine examples render and share stack updates (' + lang + ')', async () => {
+    const { getControls, getState, getVariants, applyAction, projectSharedState } = await import('../../packages/visuals/src/index.ts');
+    const url = new URL('../../src/content/main/' + lang + '/authoring/02-code-and-sources/2-12-state-and-actions.md', import.meta.url);
+    const blocks = extractDiagrams(await readFile(url, 'utf8'));
+    assert.equal(blocks.length, 4);
+    for (const { source } of blocks) {
+      for (const state of getVariants(source)) {
+        for (const theme of ['light', 'dark']) assert.match(renderDiagramSvg(source, theme, state), /<\/svg>$/);
+      }
+      assert.match(renderDiagramFigure(source, lang, 'state'), /book-diagram/);
+    }
+    const stack = blocks[0].source;
+    const summary = blocks[1].source;
+    const initial = getState(getControls(stack));
+    const pushed = applyAction(stack, initial, 'push');
+    const peer = projectSharedState(stack, pushed, summary, getState(getControls(summary)), ['items']);
+    assert.deepEqual(peer.items, [10, 20, 30, 40]);
+    assert.match(renderDiagramSvg(summary, 'dark', peer), />100<\/text>/);
+    let empty = initial;
+    for (let index = 0; index < 3; index++) empty = applyAction(stack, empty, 'pop');
+    assert.deepEqual(empty.items, []);
+    assert.match(renderDiagramSvg(stack, 'light', empty), /<\/svg>$/);
+  });
+}

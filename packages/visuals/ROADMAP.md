@@ -1,0 +1,79 @@
+# Cvolo Visuals 1.0 — release scope
+
+Visuals exists to explain systems programming concepts in Book. Prefer composable features that remove repeated authoring work over specialized demos or a general UI framework.
+
+## Engineering principles
+
+- Keep one validated document model, expression evaluator, layout engine and browser runtime.
+- Keep the package independent of Book, Svelte, Bits UI and the Cvolo compiler.
+- Prefer explicit configuration, bounded operations, meaningful names, readable formatting and small focused modules.
+- Preserve compatibility with existing Markdown examples. Do not execute author-supplied JavaScript.
+- Keep localized articles localized; neutral repository examples and package documentation use English.
+- Separate commits by responsibility, using `feat:`, `refactor:`, `test:`, `docs:` or `fix:` without scope.
+- Add focused tests with each feature; perform comprehensive browser and visual acceptance after the feature set is complete.
+
+## 1. State engine
+
+Implementation in feature branch; full browser acceptance remains pending.
+
+- Typed scalar controls and bounded lists, validated through the existing state model.
+- Arithmetic, comparison, boolean, bitwise and collection expressions; lazy conditional branching and bounded mapping.
+- Transactional actions (`set`, `increment`, `toggle`, `append`, `remove`, `reset`) with a boolean enable condition.
+- Explicit article-local sharing of compatible scalar/list state; local by default.
+- Examples: stack with linked summary, bitwise operations, conditional view.
+
+## 2. Component completion
+
+- Finish reusable number/text/boolean inputs and action buttons (basic implementation delivered with state engine).
+- Common control visibility and disabled conditions; validate on both rendering and interaction.
+- Legend and status indicators using existing primitives where possible; a small, safe icon set.
+- Code representation with line numbers and highlighting; reuse the existing Book highlighter through an adapter, not a separate syntax grammar.
+- Tree layout for AST and hierarchy examples. No general graph editor.
+
+Acceptance: stack/queue, constraints, and an AST can be described without a dedicated new editor.
+
+## 3. Interaction
+
+- Structured inspector properties, links, hover/focus details and nested expansion.
+- Link diagram elements with separate Markdown code blocks by explicit block ID and line range; support both directions.
+- Complete stable-ID transitions: move, resize, fade, color, cancel interrupted motion and respect reduced motion. Interpolate compatible edge paths or cross-fade when incompatible.
+- Extend steps with optional play/pause, seek, first/last and speed. No second animation scripting system.
+
+Acceptance: ownership, layout optimization, a sorting sequence, and a source-to-AST example work with existing state machinery.
+
+## 4. Authoring and styles
+
+- Add named styles and local overrides; no CSS-like inheritance or arbitrary CSS.
+- Support optional TOML style libraries as an authoring convenience alongside inline JSON. Book/CLI resolve the TOML to the same canonical style map before validation and rendering. The core and standalone runtime need not parse TOML. Avoid remote includes and arbitrary file paths.
+- Normalize semantic tones, hex/alpha, opacity, borders, typography, gaps, padding, alignment and theme behavior.
+- Add JSON Schema and property-path diagnostics, with parity between schema and runtime validation.
+
+Acceptance: two diagrams can reuse the same style library, both themes export without external style files, and invalid properties identify their source location.
+
+## 5. Portability
+
+- Standalone light/dark SVG, standalone interactive HTML, export current state and finite variants, Markdown source viewer and copy.
+- CLI supports Markdown and JSON; resolve style libraries consistently with Book.
+- One runtime for Book and HTML, no separate implementation. Keep current-state SVG truthful and dependency-free.
+
+PNG export is deferred unless documentation actually needs it.
+
+## 6. Acceptance and stabilization
+
+- Full TypeScript and Svelte checks, unit tests and document build/verification.
+- Browser tests (Playwright): controls, shared state, actions, editor drag-and-drop, playback, selection/focus, interrupted animations, mobile navigation, export.
+- Visual regression in light/dark themes and representative mobile/desktop widths.
+- Verify large data windows, bounds, security, keyboard behavior, reduced motion, listener cleanup, and portable HTML.
+- Verify generated English SVG gallery against source.
+
+Reference scenarios: stack/heap, array/slice, structure layout and optimization, ownership, generic specialization, AoS/SoA, bitwise operations, endianness, fixed-block allocator, stack/queue, sorting, AST, constraints, matrix multiplication, diagnostics. Implement examples using general primitives; do not make one new engine per scenario.
+
+## 7. Release
+
+Freeze and document the authoring format and public package API. Finish localized guides and examples. Merge only after acceptance; no PR/MR or publication is implied by this roadmap.
+
+## Explicitly deferred
+
+Visuals Playground, Cvolo Tooling/WASM, automatic compiler-derived layouts, arbitrary Cvolo execution, WYSIWYG/graph editor, a new markup language, 3D/canvas, arbitrary scripts, public npm publication.
+
+The release is complete when authors can write a real technical chapter about types, memory and algorithms without modifying the visual engine.

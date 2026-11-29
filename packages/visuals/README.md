@@ -34,3 +34,7 @@ The `fields` control supports author-defined type catalogs, drag-and-drop orderi
 ## Animation, inspection and memory tools
 
 Stable node IDs and memory-strip/segment ID pairs enable browser-only transitions. `link` groups highlight associated inspectable elements within a figure; `description` adds text-only details. SVG exports are static. The `bits` and `blocks` controls provide editable bit masks and fixed-block allocation examples. Large numeric grids are paginated in the input editor; visual windows are bounded separately. See authoring sections 2.9–2.11 for localized examples.
+
+## State and actions
+
+The state engine supports scalar inputs, bounded homogeneous lists, safe expressions, conditional views, bounded mapping, and transactional declarative actions. Explicit shared scopes synchronize compatible scalar/list controls within an article or standalone HTML document. See authoring section 2.12 for examples in both locales. The API remains framework-independent. See [ROADMAP.md](ROADMAP.md) for the agreed release scope.
