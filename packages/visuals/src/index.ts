@@ -5,3 +5,5 @@ export { readFieldRows, fieldsForLayout, fieldDeclarations, orderFields, moveFie
 export type { FieldControl, FieldRow, FieldType } from './field-editor.ts';
 export { readNumberGrid, resizeNumberGrid, transposeNumberGrid } from './number-editor.ts';
 export type { NumberGrid, NumberControl } from './number-editor.ts';
+export { readMask, changeMask, maskProjection } from './mask-editor.ts';
+export type { MaskControl } from './mask-editor.ts';

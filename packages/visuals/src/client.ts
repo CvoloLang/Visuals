@@ -1,3 +1,5 @@
+import { enhanceMaskEditors } from './mask-editor-view.ts';
+import { readMask } from './mask-editor.ts';
 import { replaceVisualSvg } from './motion.ts';
 import { enhanceVisualInspection } from './inspection.ts';
 import { enhanceNumberEditors } from './number-editor-view.ts';
@@ -55,7 +57,9 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     const control = controls.find((item) => item.id === id);
     if (!control) return;
     const state = {...(states.get(figure) ?? getState(controls))};
-    if (control.kind === 'array' || control.kind === 'matrix') {
+    if (control.kind === 'bits' || control.kind === 'blocks') {
+      state[id] = readMask(control,Number(input.value));
+    } else if (control.kind === 'array' || control.kind === 'matrix') {
       state[id] = readNumberGrid(control,JSON.parse(input.value));
     } else if (control.kind === 'fields') {
       state[id] = readFieldRows(control, JSON.parse(input.value));
@@ -210,6 +214,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
   article.addEventListener('input',onInput);
   const destroyFieldEditors = enhanceFieldEditors(article);
   const destroyNumberEditors = enhanceNumberEditors(article);
+  const destroyMaskEditors = enhanceMaskEditors(article);
   article.addEventListener('click',onStepClick);
   return () => {
     owner.removeEventListener('click', onMenuClick);
@@ -219,6 +224,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     inspection.destroy();
     destroyFieldEditors();
     destroyNumberEditors();
+    destroyMaskEditors();
     article.removeEventListener('click',onStepClick);
     if (frame) cancelAnimationFrame(frame);
     pending.clear();

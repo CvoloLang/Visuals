@@ -413,3 +413,20 @@ test('stable keys and linked inspection are embedded-only, with safe description
   assert.doesNotMatch(svg,/data-visual-|tabindex=/);
   assert.match(svg,/<title>int Value;: &lt;unsafe&gt;<\/title>/);
 });
+
+test('bit and block controls expose bounded state and deterministic actions',async()=>{
+  const {getControls,changeMask,maskProjection}=await import('../../packages/visuals/src/index.ts');
+  const src=JSON.stringify({controls:[{kind:'bits',id:'b',label:'Bits',count:8,default:45}],body:{$mask:'b',pick:'layout'}});
+  const [bits]=getControls(src);
+  const signed=changeMask(bits,45,'toggle',7);
+  assert.equal(signed,173);
+  assert.equal(maskProjection(bits,signed,'signed'),-83);
+  assert.equal(maskProjection(bits,signed,'hex'),'0xAD');
+  assert.match(renderDiagramFigure(src,'en','bits'),/data-mask-action="toggle"/);
+  const heap={kind:'blocks',id:'h',label:'Heap',count:4,blockBytes:16,default:5};
+  assert.equal(changeMask(heap,5,'allocate'),7);
+  assert.equal(changeMask(heap,7,'release',1),5);
+  assert.equal(changeMask(heap,15,'allocate'),15);
+  assert.equal(maskProjection(heap,5,'free'),32);
+  assert.throws(()=>changeMask(bits,256,'reset'),/mask value/);
+});

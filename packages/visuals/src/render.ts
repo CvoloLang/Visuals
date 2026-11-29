@@ -1,3 +1,4 @@
+import { renderMaskEditor } from './mask-editor-view.ts';
 import { renderNumberEditor } from './number-editor-view.ts';
 import { renderFieldEditor } from './field-editor-view.ts';
 import { getControls, getState, getVariants, materializeDiagram, type State, type Control } from './model.ts';
@@ -730,6 +731,7 @@ function renderControls(controls: Control[], id: string, ru: boolean) {
   return controls.map((control) => {
     const name = escape(id + '-' + control.id);
     const label = escape(control.label);
+    if (control.kind === 'bits' || control.kind === 'blocks') return renderMaskEditor(control,ru);
     if (control.kind === 'array' || control.kind === 'matrix') return renderNumberEditor(control,ru);
     if (control.kind === 'fields') return renderFieldEditor(control,ru);
     if (control.kind === 'slider') {

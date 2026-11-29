@@ -6,11 +6,13 @@ import { parseFieldControl, readFieldRows, fieldsForLayout, fieldDeclarations, t
 
 import { parseNumberControl, readNumberGrid, transposeNumberGrid, numberGridDiagram, type NumberGrid, type NumberControl } from './number-editor.ts';
 
+import { parseMaskControl, readMask, maskProjection, type MaskControl } from './mask-editor.ts';
+
 export type State = Record<string, string | number | FieldRow[] | NumberGrid>;
 export type Option = { label: string; value: string | number };
 export type ChoiceControl = { kind: 'tabs' | 'select' | 'steps'; id: string; label: string; options: Option[]; default: string | number };
 export type RangeControl = { kind: 'slider'; id: string; label: string; min: number; max: number; step: number; default: number };
-export type Control = ChoiceControl | RangeControl | FieldControl | NumberControl;
+export type Control = ChoiceControl | RangeControl | FieldControl | NumberControl | MaskControl;
 type JsonObject = Record<string, unknown>;
 
 function fail(message: string): never { throw new Error('Diagram: ' + message); }
@@ -55,6 +57,7 @@ function controlsFrom(value: unknown): Control[] {
     if (ids.has(id)) fail('duplicate control ' + id);
     ids.add(id);
     const label = text(item.label, 'control label');
+    if (item.kind === 'bits' || item.kind === 'blocks') return parseMaskControl(item,id,label);
     if (item.kind === 'array' || item.kind === 'matrix') return parseNumberControl(item,id,label);
     if (item.kind === 'fields') return parseFieldControl(item,id,label);
     if (item.kind === 'slider') {
@@ -65,7 +68,7 @@ function controlsFrom(value: unknown): Control[] {
         !onStep(max,min,step) || (max-min)/step > 1000000) fail('invalid slider range or default');
       return { kind:'slider', id, label, min, max, step, default:initial };
     }
-    if (item.kind !== 'tabs' && item.kind !== 'select' && item.kind !== 'steps') fail('control kind must be tabs, select, steps, slider, fields, array or matrix');
+    if (item.kind !== 'tabs' && item.kind !== 'select' && item.kind !== 'steps') fail('control kind must be tabs, select, steps, slider, fields, array, matrix, bits or blocks');
     allowed(item, ['kind','id','label','options','default'], 'choice');
     if (!Array.isArray(item.options) || !item.options.length || item.options.length > 12) fail('choice requires 1–12 options');
     const options = item.options.map((rawOption): Option => {
@@ -88,6 +91,10 @@ export function getState(controls: Control[], overrides: State = {}): State {
   for (const key of Object.keys(overrides)) if (!controls.some((control) => control.id === key)) fail('unknown control ' + key);
   for (const control of controls) {
     const value = Object.hasOwn(overrides, control.id) ? overrides[control.id] : control.default;
+    if (control.kind === 'bits' || control.kind === 'blocks') {
+      state[control.id] = readMask(control,value);
+      continue;
+    }
     if (control.kind === 'array' || control.kind === 'matrix') {
       state[control.id] = readNumberGrid(control,value);
       continue;
@@ -109,7 +116,7 @@ export function getVariants(source: string): State[] {
   const controls = getControls(source);
   let variants: State[] = [getState(controls)];
   for (const control of controls) {
-    if (control.kind === 'slider' || control.kind === 'fields' || control.kind === 'array' || control.kind === 'matrix') continue;
+    if (control.kind === 'slider' || control.kind === 'fields' || control.kind === 'array' || control.kind === 'matrix' || control.kind === 'bits' || control.kind === 'blocks') continue;
     if (variants.length * control.options.length > 48) fail('at most 48 finite state combinations');
     variants = variants.flatMap((state) => control.options.map((option) => ({...state,[control.id]:option.value})));
   }
@@ -226,6 +233,13 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
           if (typeof resolved !== 'string' && typeof resolved !== 'number') fail('concat requires strings or numbers');
           return String(resolved);
         }).join('');
+      }
+      case '$mask': {
+        allowed(item,['$mask','pick'],'mask expression');
+        const id=validId(item.$mask);
+        const control=context.controls.find(entry=>entry.id===id);
+        if(!control||(control.kind!=='bits'&&control.kind!=='blocks')) fail('expected mask control: '+id);
+        return maskProjection(control,state[id],item.pick);
       }
       case '$numbers': {
         allowed(item,['$numbers','pick'],'number grid expression');

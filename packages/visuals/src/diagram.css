@@ -342,3 +342,13 @@
 .book-visual-inspector [data-visual-inspector-label] { font-weight: 650; }
 .book-visual-inspector [data-visual-inspector-description] { color: var(--book-diagram-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .book-visual-inspector button { position: absolute; right: .5rem; top: .4rem; background: transparent; color: inherit; border: 0; padding: .25rem; cursor: pointer; font: inherit; font-size: 1.2rem; }
+
+.book-mask-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(3.1rem,1fr)); gap: .4rem; }
+.book-mask-grid button,.book-mask-actions button { border: 1px solid var(--book-diagram-frame); border-radius: .4rem; background: transparent; color: var(--book-diagram-foreground); padding: .45rem; font: inherit; cursor: pointer; }
+.book-mask-grid button { display: grid; gap: .25rem; justify-items: center; }
+.book-mask-grid button small { color: var(--book-diagram-muted); font-size: .7rem; }
+.book-mask-grid button[aria-pressed=true] { border-color: var(--book-diagram-success); background: color-mix(in srgb,var(--book-diagram-success) 15%,transparent); }
+.book-mask-grid button[data-mask-action=release]:not(:disabled) { border-color: var(--book-diagram-owner); background: color-mix(in srgb,var(--book-diagram-owner) 15%,transparent); }
+.book-mask-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.book-mask-editor button:disabled { opacity: .45; cursor: default; }
+.book-mask-editor button:focus-visible { outline: 2px solid var(--book-diagram-owner); outline-offset: 2px; }
