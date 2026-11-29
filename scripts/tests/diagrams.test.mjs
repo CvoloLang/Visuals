@@ -713,3 +713,15 @@ for (const locale of ['ru', 'en']) {
     }
   });
 }
+
+test('named styles resolve local overrides and reject invalid references', async () => {
+  const { materializeDiagram, mergeStyleLibrary } = await import('../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({ styleLibrary: 'memory', styles: { value: { radius: 12 } },
+    body: { kind: 'node', title: 'Value', styleRef: 'value', style: { strokeWidth: 3 } } });
+  const prepared = mergeStyleLibrary(source, { value: { fill: '#12345680', radius: 8 } });
+  assert.deepEqual(JSON.parse(materializeDiagram(prepared)).body.style, { fill: '#12345680', radius: 12, strokeWidth: 3 });
+  assert.match(renderDiagramSvg(prepared), /#12345680/);
+  assert.throws(() => materializeDiagram(source), /resolve the library/);
+  assert.throws(() => materializeDiagram(prepared.replace('"styleRef":"value"', '"styleRef":"missing"')), /body.styleRef/);
+  assert.throws(() => materializeDiagram(prepared.replace('"strokeWidth":3', '"strokeWidth":-1')), /body.style.strokeWidth/);
+});

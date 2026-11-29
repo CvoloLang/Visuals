@@ -3,6 +3,7 @@
  * Authors supply data, never executable JavaScript or arbitrary HTML.
  */
 import { parsePlayback, type PlaybackOptions } from './playback.ts';
+import { resolveNamedStyles } from './styles.ts';
 import { lowerComponents } from './components.ts';
 import { parseFieldControl, readFieldRows, fieldsForLayout, fieldDeclarations, type FieldControl, type FieldRow } from './field-editor.ts';
 
@@ -391,7 +392,7 @@ export function getControlAvailability(source: string, state: State, control: Co
 export function materializeDiagram(source: string, overrides: State = {}, windows: NumberWindows = {}): string {
   const input = root(source);
   const { controls: _controls, data: _data, actions: _actions, shared: _shared, ...diagram } = input;
-  const resolved = lowerComponents(expand(diagram, createContext(input, overrides, windows), 0, { remaining: 16000 }));
+  const resolved = lowerComponents(resolveNamedStyles(expand(diagram, createContext(input, overrides, windows), 0, { remaining: 16000 })));
   // References may share a subtree. Bound serialization too, so a graph of
   // repeated references cannot expand into an unbounded JSON document.
   let remaining = 64000;

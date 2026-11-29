@@ -1,3 +1,4 @@
+import { resolveDiagramStyleLibrary } from './lib/visual-styles.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -50,7 +51,7 @@ async function main() {
   const figures = [];
   for (const [index, block] of blocks.entries()) {
     try {
-      const prepared = await prepareCodeHighlights(block.source, async (code, language) => {
+      const prepared = await prepareCodeHighlights(await resolveDiagramStyleLibrary(block.source), async (code, language) => {
         const { highlightDiagramCode } = await import('../src/lib/docs/highlighter.server.ts');
         return highlightDiagramCode(code, language);
       });
