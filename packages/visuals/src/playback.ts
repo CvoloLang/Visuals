@@ -43,7 +43,8 @@ export function enhancePlayback(container: HTMLElement) {
     const { panel, select } = player;
     const play = panel.querySelector<HTMLButtonElement>('[data-playback-action="play"]');
     if (play) {
-      play.textContent = player.playing ? 'Ⅱ' : '▶';
+      const symbol = player.playing ? 'Ⅱ' : '▶';
+      if (play.textContent !== symbol) play.textContent = symbol;
       play.setAttribute('aria-pressed', String(player.playing));
       play.setAttribute('aria-label', (player.playing ? play.dataset.pauseLabel : play.dataset.playLabel) ?? '');
     }
@@ -97,11 +98,32 @@ export function enhancePlayback(container: HTMLElement) {
     }, interval / ([.5, 1, 2].includes(speed) ? speed : 1));
   }
 
+  // Article HTML can be inserted or replaced after the runtime is mounted.
+  // Resolve players on demand and discard timers for detached controls.
+  function reconcilePlayers() {
+    for (const [panel, player] of players) {
+      if (!container.contains(panel) || !container.contains(player.select)) {
+        stop(player);
+        players.delete(panel);
+      }
+    }
+    for (const panel of container.querySelectorAll<HTMLElement>('[data-step-playback]')) {
+      if (players.has(panel)) continue;
+      const select = panel.closest<HTMLElement>('[data-diagram-control-slot]')?.querySelector<HTMLSelectElement>('select[data-diagram-control]');
+      if (!select) continue;
+      const player = { panel, select, playing: false, automatic: false };
+      players.set(panel, player);
+      update(player);
+    }
+  }
+
   function click(event: MouseEvent) {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest<HTMLButtonElement>('[data-playback-action]');
     const panel = button?.closest<HTMLElement>('[data-step-playback]');
-    const player = panel && players.get(panel);
+    if (!panel) return;
+    reconcilePlayers();
+    const player = players.get(panel);
     if (!button || button.disabled || !player || !available(player)) return;
     if (button.dataset.playbackAction === 'play') {
       if (player.playing) { stop(player); return; }
@@ -118,6 +140,7 @@ export function enhancePlayback(container: HTMLElement) {
   function input(event: Event) {
     if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) return;
     const target = event.target;
+    reconcilePlayers();
     for (const player of players.values()) {
       if (target === player.select) {
         if (!player.automatic) stop(player);
@@ -129,14 +152,12 @@ export function enhancePlayback(container: HTMLElement) {
     }
   }
 
-  for (const panel of container.querySelectorAll<HTMLElement>('[data-step-playback]')) {
-    const select = panel.closest('fieldset')?.querySelector<HTMLSelectElement>('select[data-diagram-control]');
-    if (select) players.set(panel, { panel, select, playing: false, automatic: false });
-  }
+  reconcilePlayers();
   const observer = new MutationObserver(() => {
+    reconcilePlayers();
     for (const player of players.values()) if (player.playing && !available(player)) stop(player);
   });
-  observer.observe(container, { subtree: true, attributes: true, attributeFilter: ['hidden', 'inert', 'disabled'] });
+  observer.observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'inert', 'disabled'] });
   function visibility() { if (owner.hidden) for (const player of players.values()) stop(player); }
   container.addEventListener('click', click);
   container.addEventListener('input', input);
