@@ -732,3 +732,20 @@ test('renderer reports nested element locations and validates shared styling pro
   const styled = JSON.stringify({ body: { kind: 'ellipse', style: { padding: 24, dashed: true, strokeOpacity: .5 }, children: [{ kind: 'node', title: 'Item' }] } });
   assert.match(renderDiagramSvg(styled), /stroke-dasharray="6 4"/);
 });
+
+test('TOML libraries resolve consistently for both localized examples', async () => {
+  const { resolveDiagramStyleLibrary } = await import('../lib/visual-styles.mjs');
+  const { materializeDiagram } = await import('../../packages/visuals/src/index.ts');
+  for (const locale of ['ru', 'en']) {
+    const url = new URL('../../src/content/main/' + locale + '/authoring/02-code-and-sources/2-15-visual-styles.md', import.meta.url);
+    const [{ source }] = extractDiagrams(await readFile(url, 'utf8'));
+    const prepared = await resolveDiagramStyleLibrary(source);
+    const document = JSON.parse(materializeDiagram(prepared));
+    assert.equal(document.body.children[0].children[0].style.radius, 10);
+    assert.equal(document.body.children[0].children[1].style.strokeWidth, 3);
+    assert.equal(document.body.children[1].segments[1].style.dashed, true);
+    for (const theme of ['light', 'dark']) assert.match(renderDiagramSvg(prepared, theme), /<\/svg>$/);
+    assert.match(renderDiagramFigure(prepared, locale, 'styles', source), /styleLibrary/);
+  }
+  await assert.rejects(resolveDiagramStyleLibrary(JSON.stringify({ styleLibrary: '../book' })), /invalid style name/);
+});

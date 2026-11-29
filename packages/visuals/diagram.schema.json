@@ -159,6 +159,10 @@
         "controls"
       ],
       "additionalProperties": false
+    },
+    "$schema": {
+      "type": "string",
+      "description": "Optional editor schema association; not loaded by the runtime."
     }
   },
   "required": [
@@ -310,7 +314,14 @@
           "type": "object",
           "properties": {
             "$format": {
-              "type": "string"
+              "enum": [
+                "bytes",
+                "kib",
+                "mib",
+                "mb",
+                "percent",
+                "number"
+              ]
             },
             "value": {
               "$ref": "#/$defs/value"
@@ -2175,7 +2186,7 @@
             "count": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 32
+              "maximum": 24
             },
             "blockBytes": {
               "type": "integer",
@@ -2186,8 +2197,7 @@
           "required": [
             "kind",
             "id",
-            "label",
-            "default"
+            "label"
           ],
           "additionalProperties": false
         }

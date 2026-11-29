@@ -46,3 +46,7 @@ Controls support boolean visibility and enable conditions. Number controls have 
 ## Interactions
 
 Inspector metadata supports nested properties, safe links and article-local source ranges. Book code fences opt in using `visual-id`. Step controls support optional playback. Stable element IDs and edge endpoint pairs enable interrupted motion, color transitions and compatible route interpolation. Expand/collapse can be expressed with a toggle and conditional branches. See authoring section 2.14.
+
+## Authoring styles
+
+Use `styles`, `styleRef` and local `style` overrides. Book and CLI optionally resolve `styleLibrary` from `config/visuals/*.toml` before rendering. The core remains independent of files and TOML. See `diagram.schema.json` and authoring section 2.15 for the format. The runtime validates dynamic values beyond static schema checks.

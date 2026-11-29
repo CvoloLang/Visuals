@@ -29,8 +29,8 @@ export function validateStyle(value: unknown, location = 'style'): Record<string
   for (const [key, property] of Object.entries(style)) {
     const path = location + '.' + key;
     if ((colorProperties as readonly string[]).includes(key)) {
-      if (typeof property !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(property)) {
-        invalid(path, 'expected a HEX color');
+      if (typeof property !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})(?![\s\S])/i.test(property)) {
+        invalid(path, 'expected a hex color');
       }
     } else if (Object.hasOwn(numericRanges, key)) {
       const [min, max] = numericRanges[key as keyof typeof numericRanges];

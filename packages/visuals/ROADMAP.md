@@ -47,6 +47,8 @@ Acceptance: ownership, layout optimization, a sorting sequence, and a source-to-
 
 ## 4. Authoring and styles
 
+Named JSON/TOML styles, local overrides, shared property validation, layout padding, nested element diagnostics and an authoring JSON Schema are implemented. Schema/runtime parity, typography consistency and browser acceptance still need verification during stabilization.
+
 - Add named styles and local overrides; no CSS-like inheritance or arbitrary CSS.
 - Support optional TOML style libraries as an authoring convenience alongside inline JSON. Book/CLI resolve the TOML to the same canonical style map before validation and rendering. The core and standalone runtime need not parse TOML. Avoid remote includes and arbitrary file paths.
 - Normalize semantic tones, hex/alpha, opacity, borders, typography, gaps, padding, alignment and theme behavior.

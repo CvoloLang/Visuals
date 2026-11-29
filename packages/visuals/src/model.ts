@@ -391,7 +391,7 @@ export function getControlAvailability(source: string, state: State, control: Co
 /** Resolve one state into a plain, validated-by-renderer diagram JSON. */
 export function materializeDiagram(source: string, overrides: State = {}, windows: NumberWindows = {}): string {
   const input = root(source);
-  const { controls: _controls, data: _data, actions: _actions, shared: _shared, ...diagram } = input;
+  const { $schema: _schema, controls: _controls, data: _data, actions: _actions, shared: _shared, ...diagram } = input;
   const resolved = lowerComponents(resolveNamedStyles(expand(diagram, createContext(input, overrides, windows), 0, { remaining: 16000 })));
   // References may share a subtree. Bound serialization too, so a graph of
   // repeated references cannot expand into an unbounded JSON document.
