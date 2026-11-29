@@ -359,3 +359,36 @@
 .book-number-stepper button:disabled,.book-number-pager button:disabled { opacity: .35; cursor: default; }
 .book-number-stepper input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: center; }
 .book-number-stepper input::-webkit-inner-spin-button,.book-number-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Generic scalar inputs and declarative action buttons. */
+.book-diagram-value-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: .5rem .7rem;
+  border: 1px solid var(--book-diagram-frame);
+  border-radius: .4rem;
+  background: var(--book-diagram-background);
+  color: var(--book-diagram-foreground);
+  font: inherit;
+}
+.book-diagram-value-input[aria-invalid="true"] { border-color: var(--book-diagram-error); }
+.book-diagram-toggle { display: flex; align-items: center; gap: .55rem; }
+.book-diagram-toggle input { accent-color: var(--book-diagram-owner); }
+.book-diagram-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.book-diagram-actions button {
+  padding: .5rem .85rem;
+  border: 1px solid var(--book-diagram-frame);
+  border-radius: .4rem;
+  background: transparent;
+  color: var(--book-diagram-foreground);
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.book-diagram-actions button:not(:disabled):hover { border-color: var(--book-diagram-owner); }
+.book-diagram-actions button:disabled { opacity: .4; cursor: default; }
+.book-diagram-actions button:focus-visible, .book-diagram-value-input:focus-visible {
+  outline: 2px solid var(--book-diagram-owner);
+  outline-offset: 2px;
+}

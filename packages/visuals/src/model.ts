@@ -8,15 +8,16 @@ import { parseNumberControl, readNumberGrid, transposeNumberGrid, numberGridDiag
 
 import { parseMaskControl, readMask, maskProjection, type MaskControl } from './mask-editor.ts';
 
-import { resolveOperation, boolean } from './state-expressions.ts';
+import { parseValueControl, readValueControl, type ValueControl } from './state-values.ts';
+import { resolveOperation, boolean, type Scalar } from './state-expressions.ts';
 
 /** View-only paging is separate from authored numerical state. */
 export type NumberWindows = Record<string, { rowOffset: number; columnOffset: number }>;
-export type State = Record<string, string | number | FieldRow[] | NumberGrid>;
+export type State = Record<string, Scalar | Scalar[] | FieldRow[] | NumberGrid>;
 export type Option = { label: string; value: string | number };
 export type ChoiceControl = { kind: 'tabs' | 'select' | 'steps'; id: string; label: string; options: Option[]; default: string | number };
-export type RangeControl = { kind: 'slider'; id: string; label: string; min: number; max: number; step: number; default: number };
-export type Control = ChoiceControl | RangeControl | FieldControl | NumberControl | MaskControl;
+export type RangeControl = { id: string; label: string; min: number; max: number; step: number; default: number } & ({ kind: 'slider' } | { kind: 'number' });
+export type Control = ChoiceControl | RangeControl | FieldControl | NumberControl | MaskControl | ValueControl;
 type JsonObject = Record<string, unknown>;
 
 function fail(message: string): never { throw new Error('Diagram: ' + message); }
@@ -53,7 +54,7 @@ function onStep(value: number, min: number, step: number) {
 
 function controlsFrom(value: unknown): Control[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > 6) fail('controls must be an array of at most 6 controls');
+  if (!Array.isArray(value) || value.length > 12) fail('controls must be an array of at most 12 controls');
   const ids = new Set<string>();
   return value.map((raw): Control => {
     const item = object(raw, 'control');
@@ -64,15 +65,16 @@ function controlsFrom(value: unknown): Control[] {
     if (item.kind === 'bits' || item.kind === 'blocks') return parseMaskControl(item,id,label);
     if (item.kind === 'array' || item.kind === 'matrix') return parseNumberControl(item,id,label);
     if (item.kind === 'fields') return parseFieldControl(item,id,label);
-    if (item.kind === 'slider') {
+    if (item.kind === 'toggle' || item.kind === 'text' || item.kind === 'list') return parseValueControl(item, id, label);
+    if (item.kind === 'slider' || item.kind === 'number') {
       allowed(item, ['kind','id','label','min','max','step','default'], 'slider');
       const min = finite(item.min, 'min'), max = finite(item.max, 'max'), step = finite(item.step ?? 1, 'step');
       const initial = finite(item.default, 'default');
       if (max <= min || step <= 0 || initial < min || initial > max || !onStep(initial,min,step) ||
         !onStep(max,min,step) || (max-min)/step > 1000000) fail('invalid slider range or default');
-      return { kind:'slider', id, label, min, max, step, default:initial };
+      return { kind: item.kind, id, label, min, max, step, default:initial };
     }
-    if (item.kind !== 'tabs' && item.kind !== 'select' && item.kind !== 'steps') fail('control kind must be tabs, select, steps, slider, fields, array, matrix, bits or blocks');
+    if (item.kind !== 'tabs' && item.kind !== 'select' && item.kind !== 'steps') fail('unknown control kind');
     allowed(item, ['kind','id','label','options','default'], 'choice');
     if (!Array.isArray(item.options) || !item.options.length || item.options.length > 12) fail('choice requires 1–12 options');
     const options = item.options.map((rawOption): Option => {
@@ -90,7 +92,7 @@ function controlsFrom(value: unknown): Control[] {
 
 export function getControls(source: string): Control[] { return controlsFrom(root(source).controls); }
 
-export function getState(controls: Control[], overrides: State = {}): State {
+export function getState(controls: Control[], overrides: Record<string, unknown> = {}): State {
   const state: State = Object.create(null);
   for (const key of Object.keys(overrides)) if (!controls.some((control) => control.id === key)) fail('unknown control ' + key);
   for (const control of controls) {
@@ -107,10 +109,20 @@ export function getState(controls: Control[], overrides: State = {}): State {
       state[control.id] = readFieldRows(control,value);
       continue;
     }
-    if (control.kind === 'slider') {
-      if (typeof value !== 'number' || !Number.isFinite(value) || value < control.min || value > control.max || !onStep(value,control.min,control.step)) fail('invalid value for ' + control.id);
-    } else if (!control.options.some((option) => option.value === value)) fail('invalid option for ' + control.id);
-    state[control.id] = value;
+    if (control.kind === 'toggle' || control.kind === 'text' || control.kind === 'list') {
+      state[control.id] = readValueControl(control, value);
+      continue;
+    }
+    if (control.kind === 'slider' || control.kind === 'number') {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < control.min || value > control.max || !onStep(value, control.min, control.step)) {
+        fail('invalid value for ' + control.id);
+      }
+      state[control.id] = value;
+      continue;
+    }
+    const option = control.options.find(entry => entry.value === value);
+    if (!option) fail('invalid option for ' + control.id);
+    state[control.id] = option.value;
   }
   return state;
 }
@@ -120,9 +132,11 @@ export function getVariants(source: string): State[] {
   const controls = getControls(source);
   let variants: State[] = [getState(controls)];
   for (const control of controls) {
-    if (control.kind === 'slider' || control.kind === 'fields' || control.kind === 'array' || control.kind === 'matrix' || control.kind === 'bits' || control.kind === 'blocks') continue;
-    if (variants.length * control.options.length > 48) fail('at most 48 finite state combinations');
-    variants = variants.flatMap((state) => control.options.map((option) => ({...state,[control.id]:option.value})));
+    const values = control.kind === 'toggle' ? [false, true] :
+      control.kind === 'tabs' || control.kind === 'select' || control.kind === 'steps' ? control.options.map(option => option.value) : [];
+    if (!values.length) continue;
+    if (variants.length * values.length > 48) fail('at most 48 finite state combinations');
+    variants = variants.flatMap(state => values.map(value => ({ ...state, [control.id]: value })));
   }
   return variants;
 }
@@ -340,17 +354,25 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
   return result;
 }
 
+function createContext(input: JsonObject, overrides: State, windows: NumberWindows): Context {
+  const controls = controlsFrom(input.controls);
+  const state = getState(controls, overrides);
+  const data = input.data === undefined ? {} : object(input.data, 'data');
+  if (Object.keys(data).length > 64) fail('at most 64 named data entries');
+  for (const key of Object.keys(data)) validId(key);
+  return { state, controls, windows, data, locals: Object.create(null), cache: new Map(), active: new Set() };
+}
+
+/** Evaluate a data expression using the same rules as diagram rendering. */
+export function evaluateExpression(source: string, state: State, expression: unknown): unknown {
+  return expand(expression, createContext(root(source), state, {}), 0, { remaining: 16000 });
+}
+
 /** Resolve one state into a plain, validated-by-renderer diagram JSON. */
 export function materializeDiagram(source: string, overrides: State = {}, windows: NumberWindows = {}): string {
   const input = root(source);
-  const {controls, data: rawData, ...diagram} = input;
-  const parsedControls = controlsFrom(controls);
-  const state = getState(parsedControls,overrides);
-  const data = rawData === undefined ? {} : object(rawData,'data');
-  if (Object.keys(data).length > 64) fail('at most 64 named data entries');
-  for (const key of Object.keys(data)) validId(key);
-  const context: Context = {state,controls:parsedControls,windows,data,locals:Object.create(null),cache:new Map(),active:new Set()};
-  const resolved = expand(diagram,context,0,{remaining:16000});
+  const { controls: _controls, data: _data, actions: _actions, ...diagram } = input;
+  const resolved = expand(diagram, createContext(input, overrides, windows), 0, { remaining: 16000 });
   // References may share a subtree. Bound serialization too, so a graph of
   // repeated references cannot expand into an unbounded JSON document.
   let remaining = 64000;

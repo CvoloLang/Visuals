@@ -506,3 +506,35 @@ test('expressions evaluate conditionals lazily, map local values, and bound bit 
   assert.throws(() => materializeDiagram(JSON.stringify({ body: { $if: 1, then: 1, else: 0 } })), /boolean/);
   assert.throws(() => materializeDiagram(JSON.stringify({ body: op('at', [], 0) })), /integer/);
 });
+
+test('declarative actions update list and scalar controls transactionally', async () => {
+  const { getControls, getState, getActions, applyAction, isActionEnabled, materializeDiagram } = await import('../../packages/visuals/src/index.ts');
+  const op = (operator, ...args) => ({ $op: operator, args });
+  const source = JSON.stringify({
+    controls: [
+      { kind: 'list', id: 'items', label: 'Items', default: [10], maxLength: 2 },
+      { kind: 'number', id: 'value', label: 'Value', default: 20, min: 0, max: 100 },
+      { kind: 'toggle', id: 'active', label: 'Active', default: false }
+    ],
+    actions: [
+      { id: 'push', label: 'Push', enabledWhen: op('lt', op('length', { $var: 'items' }), 2), updates: [{ target: 'items', op: 'append', value: { $var: 'value' } }] },
+      { id: 'pop', label: 'Pop', updates: [{ target: 'items', op: 'remove' }] },
+      { id: 'toggle', label: 'Toggle', updates: [{ target: 'active', op: 'toggle' }] },
+      { id: 'invalid', label: 'Invalid', updates: [{ target: 'active', op: 'toggle' }, { target: 'value', op: 'set', value: 101 }] }
+    ],
+    body: { kind: 'node', title: { $concat: ['Count: ', op('length', { $var: 'items' })] } }
+  });
+  const initial = getState(getControls(source));
+  const filled = applyAction(source, initial, 'push');
+  assert.deepEqual(filled.items, [10, 20]);
+  assert.deepEqual(initial.items, [10]);
+  assert.equal(isActionEnabled(source, filled, getActions(source)[0]), false);
+  assert.throws(() => applyAction(source, filled, 'push'), /disabled/);
+  assert.deepEqual(applyAction(source, filled, 'pop').items, [10]);
+  assert.equal(applyAction(source, filled, 'toggle').active, true);
+  assert.throws(() => applyAction(source, filled, 'invalid'), /invalid value/);
+  assert.equal(filled.active, false);
+  assert.equal(JSON.parse(materializeDiagram(source, filled)).body.title, 'Count: 2');
+  assert.match(renderDiagramFigure(source, 'en', 'stack'), /data-diagram-action="push"/);
+  assert.doesNotMatch(renderDiagramSvg(source, 'dark', filled), /data-diagram-action/);
+});

@@ -1,3 +1,4 @@
+import { getActions, isActionEnabled } from './state-actions.ts';
 import { renderMaskEditor } from './mask-editor-view.ts';
 import { renderNumberEditor } from './number-editor-view.ts';
 import { renderFieldEditor } from './field-editor-view.ts';
@@ -734,6 +735,18 @@ function renderControls(controls: Control[], id: string, ru: boolean) {
     if (control.kind === 'bits' || control.kind === 'blocks') return renderMaskEditor(control,ru);
     if (control.kind === 'array' || control.kind === 'matrix') return renderNumberEditor(control,ru);
     if (control.kind === 'fields') return renderFieldEditor(control,ru);
+    if (control.kind === 'list') return '';
+    if (control.kind === 'toggle') {
+      return '<label class="book-diagram-control book-diagram-toggle"><input type="checkbox" data-diagram-control="' + control.id + '"' +
+        (control.default ? ' checked' : '') + '><span>' + label + '</span></label>';
+    }
+    if (control.kind === 'number' || control.kind === 'text') {
+      const attributes = control.kind === 'number'
+        ? 'type="number" min="' + control.min + '" max="' + control.max + '" step="' + control.step + '"'
+        : 'type="text" maxlength="' + control.maxLength + '"';
+      return '<label class="book-diagram-control"><span>' + label + '</span><input class="book-diagram-value-input" ' + attributes +
+        ' data-diagram-control="' + control.id + '" value="' + escape(String(control.default)) + '"></label>';
+    }
     if (control.kind === 'slider') {
       return '<label class="book-diagram-control"><span>' + label + ' <output data-diagram-output="' + control.id + '">' + control.default + '</output></span>' +
         '<input type="range" name="' + name + '" data-diagram-control="' + control.id + '" min="' + control.min + '" max="' + control.max + '" step="' + control.step + '" value="' + control.default + '"></label>';
@@ -776,6 +789,7 @@ function toolbarIcon(name: 'more' | 'download' | 'expand' | 'copy' | 'source') {
 export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: string): string {
   const controls = getControls(source);
   const state = getState(controls);
+  const actions = getActions(source);
   const diagram = build(source,state);
   // Validate every finite option combination (slider uses its default).
   let preferredWidth = diagram.width;
@@ -798,6 +812,10 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<button type="button" data-diagram-size>' + toolbarIcon('expand') +
     '<span class="book-diagram-show-native">' + (ru ? 'Исходный размер' : 'Original size') + '</span>' +
     '<span class="book-diagram-show-fit">' + (ru ? 'Вписать в ширину' : 'Fit to width') + '</span></button></div></details></div>';
+  const actionMarkup = actions.length ? '<div class="book-diagram-actions">' + actions.map(action =>
+    '<button type="button" data-diagram-action="' + action.id + '"' + (isActionEnabled(source, state, action) ? '' : ' disabled') +
+    '>' + escape(action.label) + '</button>').join('') + '</div>' : '';
+  const controlMarkup = renderControls(controls, filename, ru) + actionMarkup;
   const markdown = '\x60\x60\x60diagram\n' + source + '\n\x60\x60\x60';
   const sourceLabel = ru ? 'Исходник схемы' : 'Diagram source';
   const sourcePanel = '<dialog class="book-diagram-source-dialog" aria-label="' + sourceLabel + '">' +
@@ -808,7 +826,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<button type="button" data-diagram-close-source aria-label="' + (ru ? 'Закрыть' : 'Close') + '">×</button></div></header>' +
     '<pre tabindex="0" data-diagram-markdown>' + escape(markdown) + '</pre><div data-diagram-copy-status role="status"></div></dialog>';
   return '<figure class="book-diagram' + (controls.length ? ' book-diagram-interactive' : '') + '" style="--book-diagram-width:' + preferredWidth + 'px"' + (diagram.align ? ' data-diagram-align="' + diagram.align + '"' : '') + interactive + '>' + toolbar +
-    (controls.length ? '<div class="book-diagram-controls">' + renderControls(controls,filename,ru) + '</div>' : '') +
+    (controlMarkup ? '<div class="book-diagram-controls">' + controlMarkup + '</div>' : '') +
     '<div class="book-diagram-scroll" role="region" tabindex="0" aria-label="' + (ru ? 'Схема' : 'Diagram') + '">' +
     renderDiagramView(source, state).svg + '</div><div class="book-visual-inspector" data-visual-inspector hidden><div data-visual-inspector-label></div><div data-visual-inspector-description></div><button type="button" data-visual-clear aria-label="' + (ru ? 'Снять выделение' : 'Clear selection') + '">×</button></div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
 }

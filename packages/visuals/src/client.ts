@@ -1,3 +1,4 @@
+import { applyAction, getActions, isActionEnabled, supportsStateUpdates } from './state-actions.ts';
 import { enhanceMaskEditors } from './mask-editor-view.ts';
 import { readMask } from './mask-editor.ts';
 import { replaceVisualSvg } from './motion.ts';
@@ -15,6 +16,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
   const states = new WeakMap<HTMLElement, State>();
   let frame = 0;
   let pending = new Set<HTMLElement>();
+  let synchronizingControls = false;
   function redraw(figure: HTMLElement) {
     const source = figure.dataset.diagramSource;
     if (!source) return;
@@ -22,6 +24,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     try {
       const controls = getControls(source);
       const state = states.get(figure) ?? getState(controls);
+      syncActions(figure, source, state);
       const windows = numberEditorWindows(figure);
       const view = renderDiagramView(source, state, windows);
       const exports = ['light','dark'].map((theme) => ({
@@ -57,40 +60,133 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
       }
     }
   }
+  function queueRedraw(figure: HTMLElement) {
+    pending.add(figure);
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const current = pending;
+      pending = new Set();
+      for (const item of current) if (article.contains(item)) redraw(item);
+    });
+  }
+
+  function syncActions(figure: HTMLElement, source: string, state: State) {
+    for (const action of getActions(source)) {
+      const button = figure.querySelector<HTMLButtonElement>('[data-diagram-action="' + action.id + '"]');
+      if (button) button.disabled = !isActionEnabled(source, state, action);
+    }
+  }
+
+  function syncControls(figure: HTMLElement, source: string, state: State, changed: string[]) {
+    synchronizingControls = true;
+    try {
+      for (const control of getControls(source)) {
+        if (!changed.includes(control.id) || !supportsStateUpdates(control) || control.kind === 'list') continue;
+        const value = state[control.id];
+        for (const input of figure.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-diagram-control="' + control.id + '"]')) {
+          if (control.kind === 'toggle' && input instanceof HTMLInputElement) input.checked = value === true;
+          else if (control.kind === 'tabs' || control.kind === 'select' || control.kind === 'steps') {
+            const index = control.options.findIndex(option => option.value === value);
+            if (input instanceof HTMLInputElement && input.type === 'radio') input.checked = Number(input.value) === index;
+            else input.value = String(index);
+            if (input instanceof HTMLSelectElement) {
+              if (control.kind === 'steps') syncSteps(input);
+              // Notify Book's optional custom select without applying a second update.
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          } else {
+            input.value = String(value);
+            input.removeAttribute('aria-invalid');
+          }
+        }
+        const output = figure.querySelector<HTMLOutputElement>('[data-diagram-output="' + control.id + '"]');
+        if (output) output.value = String(value);
+      }
+    } finally {
+      synchronizingControls = false;
+    }
+  }
+
+  function commitState(figure: HTMLElement, source: string, previous: State, next: State, sync: boolean) {
+    const changed = Object.keys(next).filter(id => JSON.stringify(previous[id]) !== JSON.stringify(next[id]));
+    states.set(figure, next);
+    if (sync) syncControls(figure, source, next, changed);
+    // Action buttons are updated synchronously, not on the next animation frame.
+    syncActions(figure, source, next);
+    queueRedraw(figure);
+  }
+
+  function showError(figure: HTMLElement, cause: unknown) {
+    const error = figure.querySelector<HTMLElement>('[data-diagram-error]');
+    if (error) {
+      error.hidden = false;
+      error.textContent = cause instanceof Error ? cause.message : String(cause);
+    }
+  }
+
+  function onAction(event: MouseEvent) {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('[data-diagram-action]');
+    const figure = button?.closest<HTMLElement>('[data-diagram-source]');
+    const source = figure?.dataset.diagramSource;
+    const actionId = button?.dataset.diagramAction;
+    if (!button || button.disabled || !figure || !source || !actionId || !article.contains(figure)) return;
+    try {
+      const previous = states.get(figure) ?? getState(getControls(source));
+      commitState(figure, source, previous, applyAction(source, previous, actionId), true);
+    } catch (cause) {
+      showError(figure, cause);
+    }
+  }
+
   function onInput(event: Event) {
+    if (synchronizingControls) return;
     const input = event.target;
     if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement)) return;
     const figure = input.closest<HTMLElement>('[data-diagram-source]');
     const id = input.dataset.diagramControl;
-    if (!figure || !id || !figure.dataset.diagramSource) return;
-    const controls = getControls(figure.dataset.diagramSource);
-    const control = controls.find((item) => item.id === id);
-    if (!control) return;
-    const state = {...(states.get(figure) ?? getState(controls))};
-    if (control.kind === 'bits' || control.kind === 'blocks') {
-      state[id] = readMask(control,Number(input.value));
-    } else if (control.kind === 'array' || control.kind === 'matrix') {
-      state[id] = readNumberGrid(control,JSON.parse(input.value));
-    } else if (control.kind === 'fields') {
-      state[id] = readFieldRows(control, JSON.parse(input.value));
-    } else if (control.kind === 'slider') {
-      state[id] = Number(input.value);
-      const output = figure.querySelector<HTMLOutputElement>('[data-diagram-output="' + id + '"]');
-      if (output) output.value = input.value;
-    } else {
-      const option = control.options[Number(input.value)];
-      if (!option) return;
-      state[id] = option.value;
+    const source = figure?.dataset.diagramSource;
+    if (!figure || !source || !id || !article.contains(figure)) return;
+    const controls = getControls(source);
+    const control = controls.find(item => item.id === id);
+    if (!control || control.kind === 'list') return;
+    // The number input is committed on change, allowing incomplete typing.
+    if (control.kind === 'number' && event.type !== 'change') return;
+    if (control.kind !== 'number' && event.type === 'change') return;
+    const previous = states.get(figure) ?? getState(controls);
+    try {
+      let value: unknown;
+      if (control.kind === 'bits' || control.kind === 'blocks') {
+        value = readMask(control, Number(input.value));
+      } else if (control.kind === 'array' || control.kind === 'matrix') {
+        value = readNumberGrid(control, JSON.parse(input.value));
+      } else if (control.kind === 'fields') {
+        value = readFieldRows(control, JSON.parse(input.value));
+      } else if (control.kind === 'number' || control.kind === 'slider') {
+        value = input instanceof HTMLInputElement ? input.valueAsNumber : Number(input.value);
+      } else if (control.kind === 'toggle') {
+        value = input instanceof HTMLInputElement && input.checked;
+      } else if (control.kind === 'text') {
+        value = input.value;
+      } else {
+        const option = control.options[Number(input.value)];
+        if (!option) return;
+        value = option.value;
+      }
+      const next = getState(controls, { ...previous, [id]: value });
       if (control.kind === 'steps' && input instanceof HTMLSelectElement) syncSteps(input);
+      const output = figure.querySelector<HTMLOutputElement>('[data-diagram-output="' + id + '"]');
+      if (output) output.value = String(value);
+      input.removeAttribute('aria-invalid');
+      commitState(figure, source, previous, next, false);
+    } catch (cause) {
+      if (control.kind === 'number') {
+        input.value = String(previous[id]);
+        input.setAttribute('aria-invalid', 'true');
+      }
+      showError(figure, cause);
     }
-    states.set(figure,state);
-    pending.add(figure);
-    if (!frame) frame = requestAnimationFrame(() => {
-      frame=0;
-      const current=pending;
-      pending=new Set();
-      for (const item of current) if (article.contains(item)) redraw(item);
-    });
   }
   function syncSteps(select: HTMLSelectElement) {
     const steps = select.closest('.book-diagram-steps');
@@ -222,6 +318,8 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
   owner.addEventListener('keydown', onMenuKeydown);
   article.addEventListener('click',beforeDownload);
   article.addEventListener('input',onInput);
+  article.addEventListener('change',onInput);
+  article.addEventListener('click',onAction);
   const destroyFieldEditors = enhanceFieldEditors(article);
   const destroyNumberEditors = enhanceNumberEditors(article);
   const destroyMaskEditors = enhanceMaskEditors(article);
@@ -231,6 +329,8 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     owner.removeEventListener('keydown', onMenuKeydown);
     article.removeEventListener('click',beforeDownload);
     article.removeEventListener('input',onInput);
+    article.removeEventListener('change',onInput);
+    article.removeEventListener('click',onAction);
     inspection.destroy();
     destroyFieldEditors();
     destroyNumberEditors();
