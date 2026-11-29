@@ -1,3 +1,4 @@
+import { enhancePlayback } from './playback.ts';
 import { getSharedScope, projectSharedState } from './shared-state.ts';
 import { applyAction, getActions, isActionEnabled, supportsStateUpdates } from './state-actions.ts';
 import { enhanceMaskEditors } from './mask-editor-view.ts';
@@ -391,6 +392,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
   const destroyNumberEditors = enhanceNumberEditors(article);
   const destroyMaskEditors = enhanceMaskEditors(article);
   article.addEventListener('click',onStepClick);
+  const destroyPlayback = enhancePlayback(article);
   return () => {
     owner.removeEventListener('click', onMenuClick);
     owner.removeEventListener('keydown', onMenuKeydown);
@@ -399,6 +401,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     article.removeEventListener('change',onInput);
     article.removeEventListener('click',onAction);
     article.removeEventListener('click',onNumberStep);
+    destroyPlayback();
     inspection.destroy();
     destroyFieldEditors();
     destroyNumberEditors();

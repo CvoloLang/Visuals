@@ -37,7 +37,8 @@ export function getSharedScope(source: string): SharedScope | undefined {
 function controlSignature(control: Control): string {
   const { label: _label, visibleWhen: _visible, enabledWhen: _enabled, ...definition } = control;
   if ('options' in definition) {
-    return JSON.stringify({ ...definition, options: definition.options.map(option => option.value) });
+    const { playback: _playback, ...choice } = definition;
+    return JSON.stringify({ ...choice, options: definition.options.map(option => option.value) });
   }
   return JSON.stringify(definition);
 }

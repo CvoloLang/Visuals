@@ -2,6 +2,7 @@
  * Safe, deterministic diagram state and template expansion.
  * Authors supply data, never executable JavaScript or arbitrary HTML.
  */
+import { parsePlayback, type PlaybackOptions } from './playback.ts';
 import { lowerComponents } from './components.ts';
 import { parseFieldControl, readFieldRows, fieldsForLayout, fieldDeclarations, type FieldControl, type FieldRow } from './field-editor.ts';
 
@@ -16,7 +17,7 @@ import { resolveOperation, boolean, type Scalar } from './state-expressions.ts';
 export type NumberWindows = Record<string, { rowOffset: number; columnOffset: number }>;
 export type State = Record<string, Scalar | Scalar[] | FieldRow[] | NumberGrid>;
 export type Option = { label: string; value: string | number };
-export type ChoiceControl = { kind: 'tabs' | 'select' | 'steps'; id: string; label: string; options: Option[]; default: string | number };
+export type ChoiceControl = { kind: 'tabs' | 'select' | 'steps'; id: string; label: string; options: Option[]; default: string | number; playback?: PlaybackOptions };
 export type RangeControl = { id: string; label: string; min: number; max: number; step: number; default: number } & ({ kind: 'slider' } | { kind: 'number' });
 export type ControlConditions = {
   visibleWhen?: unknown;
@@ -81,7 +82,8 @@ function controlsFrom(value: unknown): Control[] {
       return { kind: item.kind, id, label, min, max, step, default:initial, ...conditions };
     }
     if (item.kind !== 'tabs' && item.kind !== 'select' && item.kind !== 'steps') fail('unknown control kind');
-    allowed(item, ['kind','id','label','options','default'], 'choice');
+    allowed(item, ['kind','id','label','options','default', ...(item.kind === 'steps' ? ['playback'] : [])], 'choice');
+    const playback = item.kind === 'steps' ? parsePlayback(item.playback) : undefined;
     if (!Array.isArray(item.options) || !item.options.length || item.options.length > 12) fail('choice requires 1–12 options');
     const options = item.options.map((rawOption): Option => {
       const option = object(rawOption, 'option');
@@ -92,7 +94,7 @@ function controlsFrom(value: unknown): Control[] {
     if (new Set(options.map((option) => String(option.value))).size !== options.length) fail('duplicate option value');
     const initial = options.find((option) => option.value === item.default);
     if (!initial) fail('default must match an option value');
-    return { kind:item.kind, id, label, options, default:initial.value, ...conditions };
+    return { kind:item.kind, id, label, options, default:initial.value, playback, ...conditions };
   });
 }
 

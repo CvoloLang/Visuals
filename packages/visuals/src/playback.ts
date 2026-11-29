@@ -1,0 +1,152 @@
+/** Optional playback is view state only. The selected step still goes
+ * through the ordinary input event and validated state engine. */
+export type PlaybackOptions = { interval: number };
+
+export function parsePlayback(value: unknown): PlaybackOptions | undefined {
+  if (value === undefined || value === false) return undefined;
+  if (value === true) return { interval: 1000 };
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Diagram: invalid playback');
+  const options = value as Record<string, unknown>;
+  if (Object.keys(options).some(key => key !== 'interval')) throw new Error('Diagram: unknown playback property');
+  const interval = options.interval ?? 1000;
+  if (typeof interval !== 'number' || !Number.isInteger(interval) || interval < 400 || interval > 10000) {
+    throw new Error('Diagram: playback interval must be 400–10000 ms');
+  }
+  return { interval };
+}
+
+export function renderPlayback(interval: number, index: number, count: number, ru: boolean): string {
+  const label = (english: string, russian: string) => ru ? russian : english;
+  const button = (action: string, text: string, name: string, disabled = false) =>
+    '<button type="button" data-playback-action="' + action + '" aria-label="' + name + '"' +
+    (disabled ? ' disabled' : '') + '>' + text + '</button>';
+  return '<div class="book-step-playback" data-step-playback data-interval="' + interval + '">' +
+    button('first', '«', label('First step', 'Первый шаг'), index === 0) +
+    '<button type="button" data-playback-action="play" aria-label="' + label('Play', 'Воспроизвести') +
+    '" data-play-label="' + label('Play', 'Воспроизвести') + '" data-pause-label="' + label('Pause', 'Пауза') +
+    '" aria-pressed="false"' + (count < 2 ? ' disabled' : '') + '>▶</button>' +
+    button('last', '»', label('Last step', 'Последний шаг'), index === count - 1) +
+    '<input type="range" data-playback-seek min="0" max="' + (count - 1) + '" step="1" value="' + index +
+    '" aria-label="' + label('Seek step', 'Перейти к шагу') + '">' +
+    '<select data-playback-speed aria-label="' + label('Playback speed', 'Скорость воспроизведения') +
+    '"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>';
+}
+
+export function enhancePlayback(container: HTMLElement) {
+  type Player = { panel: HTMLElement; select: HTMLSelectElement; timer?: number; playing: boolean; automatic: boolean };
+  const players = new Map<HTMLElement, Player>();
+  const owner = container.ownerDocument;
+  const view = owner.defaultView;
+  if (!view) return () => {};
+
+  function update(player: Player) {
+    const { panel, select } = player;
+    const play = panel.querySelector<HTMLButtonElement>('[data-playback-action="play"]');
+    if (play) {
+      play.textContent = player.playing ? 'Ⅱ' : '▶';
+      play.setAttribute('aria-pressed', String(player.playing));
+      play.setAttribute('aria-label', (player.playing ? play.dataset.pauseLabel : play.dataset.playLabel) ?? '');
+    }
+    const first = panel.querySelector<HTMLButtonElement>('[data-playback-action="first"]');
+    const last = panel.querySelector<HTMLButtonElement>('[data-playback-action="last"]');
+    const seek = panel.querySelector<HTMLInputElement>('[data-playback-seek]');
+    if (first) first.disabled = select.selectedIndex === 0;
+    if (last) last.disabled = select.selectedIndex === select.options.length - 1;
+    if (seek) seek.value = String(select.selectedIndex);
+  }
+
+  function stop(player: Player) {
+    if (player.timer !== undefined) view!.clearTimeout(player.timer);
+    player.timer = undefined;
+    player.playing = false;
+    update(player);
+  }
+
+  function available(player: Player) {
+    const slot = player.panel.closest<HTMLElement>('[data-diagram-control-slot]');
+    return container.contains(player.panel) && !owner.hidden && !slot?.hidden && !slot?.inert && !player.select.disabled;
+  }
+
+  function move(player: Player, index: number) {
+    if (!available(player)) return;
+    const bounded = Math.max(0, Math.min(player.select.options.length - 1, index));
+    player.automatic = true;
+    try {
+      player.select.selectedIndex = bounded;
+      player.select.dispatchEvent(new Event('input', { bubbles: true }));
+    } finally {
+      player.automatic = false;
+    }
+    update(player);
+  }
+
+  function schedule(player: Player) {
+    if (player.timer !== undefined) view!.clearTimeout(player.timer);
+    if (!player.playing || !available(player) || player.select.selectedIndex >= player.select.options.length - 1) {
+      stop(player);
+      return;
+    }
+    const speed = Number(player.panel.querySelector<HTMLSelectElement>('[data-playback-speed]')?.value ?? 1);
+    const interval = Number(player.panel.dataset.interval ?? 1000);
+    player.timer = view!.setTimeout(() => {
+      if (!available(player)) { stop(player); return; }
+      const before = player.select.selectedIndex;
+      move(player, before + 1);
+      if (player.select.selectedIndex === before) stop(player);
+      else schedule(player);
+    }, interval / ([.5, 1, 2].includes(speed) ? speed : 1));
+  }
+
+  function click(event: MouseEvent) {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('[data-playback-action]');
+    const panel = button?.closest<HTMLElement>('[data-step-playback]');
+    const player = panel && players.get(panel);
+    if (!button || button.disabled || !player || !available(player)) return;
+    if (button.dataset.playbackAction === 'play') {
+      if (player.playing) { stop(player); return; }
+      if (player.select.selectedIndex === player.select.options.length - 1) move(player, 0);
+      player.playing = true;
+      update(player);
+      schedule(player);
+    } else {
+      stop(player);
+      move(player, button.dataset.playbackAction === 'first' ? 0 : player.select.options.length - 1);
+    }
+  }
+
+  function input(event: Event) {
+    if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) return;
+    const target = event.target;
+    for (const player of players.values()) {
+      if (target === player.select) {
+        if (!player.automatic) stop(player);
+        else update(player);
+      } else if (player.panel.contains(target)) {
+        if (target.hasAttribute('data-playback-seek')) { stop(player); move(player, Number(target.value)); }
+        else if (target.hasAttribute('data-playback-speed') && player.playing) schedule(player);
+      }
+    }
+  }
+
+  for (const panel of container.querySelectorAll<HTMLElement>('[data-step-playback]')) {
+    const select = panel.closest('fieldset')?.querySelector<HTMLSelectElement>('select[data-diagram-control]');
+    if (select) players.set(panel, { panel, select, playing: false, automatic: false });
+  }
+  const observer = new MutationObserver(() => {
+    for (const player of players.values()) if (player.playing && !available(player)) stop(player);
+  });
+  observer.observe(container, { subtree: true, attributes: true, attributeFilter: ['hidden', 'inert', 'disabled'] });
+  function visibility() { if (owner.hidden) for (const player of players.values()) stop(player); }
+  container.addEventListener('click', click);
+  container.addEventListener('input', input);
+  owner.addEventListener('visibilitychange', visibility);
+  return () => {
+    observer.disconnect();
+    for (const player of players.values()) stop(player);
+    players.clear();
+    container.removeEventListener('click', click);
+    container.removeEventListener('input', input);
+    owner.removeEventListener('visibilitychange', visibility);
+  };
+}

@@ -666,3 +666,15 @@ for (const locale of ['ru', 'en']) {
     assert.deepEqual(applyAction(queue, state, 'enqueue').queue, [10, 20, 30, 40]);
   });
 }
+
+test('step playback is optional and validates interval bounds', async () => {
+  const { getControls, getVariants } = await import('../../packages/visuals/src/index.ts');
+  const document = { controls: [{ kind: 'steps', id: 'step', label: 'Step', options: [{ label: 'First', value: 0 }, { label: 'Last', value: 1 }], default: 0, playback: { interval: 800 } }], body: { kind: 'node', title: 'Step' } };
+  const source = JSON.stringify(document);
+  assert.equal(getControls(source)[0].playback.interval, 800);
+  assert.equal(getVariants(source).length, 2);
+  assert.match(renderDiagramFigure(source, 'en', 'steps'), /data-step-playback data-interval="800"/);
+  assert.doesNotMatch(renderDiagramSvg(source), /data-step-playback/);
+  document.controls[0].playback.interval = 10;
+  assert.throws(() => getControls(JSON.stringify(document)), /playback interval/);
+});

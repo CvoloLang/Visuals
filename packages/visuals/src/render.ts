@@ -1,3 +1,4 @@
+import { renderPlayback } from './playback.ts';
 import { parseCodeBlock, codeBlockSize, paintCodeBlock } from './code-block.ts';
 import { iconNames, paintIcon, type VisualIcon } from './icons.ts';
 import { getSharedScope } from './shared-state.ts';
@@ -807,7 +808,8 @@ function renderControls(controls: Control[], id: string, ru: boolean, source: st
         '<select aria-label="' + label + '" name="' + name + '" data-diagram-control="' + control.id + '">' +
         control.options.map((option, i) => '<option value="' + i + '"' + (i === index ? ' selected' : '') + '>' + (i + 1) + '. ' + escape(option.label) + '</option>').join('') +
         '</select><span data-diagram-step-count aria-live="polite">' + (index + 1) + ' / ' + control.options.length + '</span>' +
-        '<button type="button" data-diagram-step="1" aria-label="' + (ru ? 'Следующий шаг' : 'Next step') + '"' + (index === control.options.length - 1 ? ' disabled' : '') + '><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div></fieldset>';
+        '<button type="button" data-diagram-step="1" aria-label="' + (ru ? 'Следующий шаг' : 'Next step') + '"' + (index === control.options.length - 1 ? ' disabled' : '') + '><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div>' +
+        (control.playback ? renderPlayback(control.playback.interval, index, control.options.length, ru) : '') + '</fieldset>';
     }
     if (control.kind === 'select') {
       return '<label class="book-diagram-control"><span>' + label + '</span><select name="' + name + '" data-diagram-control="' + control.id + '">' +
