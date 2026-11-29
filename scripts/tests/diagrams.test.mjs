@@ -749,3 +749,52 @@ test('TOML libraries resolve consistently for both localized examples', async ()
   }
   await assert.rejects(resolveDiagramStyleLibrary(JSON.stringify({ styleLibrary: '../book' })), /invalid style name/);
 });
+
+test('JSON and TOML diagram documents produce identical output', async () => {
+  const { normalizeDiagramDocument } = await import('../lib/diagram-formats.ts');
+  const json = JSON.stringify({ title: 'Transfer', body: { kind: 'row', children: [
+    { kind: 'node', id: 'a', title: 'First' }, { kind: 'node', id: 'b', title: 'Second' }
+  ] }, edges: [{ from: 'a', to: 'b' }] });
+  const toml = [
+    'title = "Transfer"', '[body]', 'kind = "row"',
+    '[[body.children]]', 'kind = "node"', 'id = "a"', 'title = "First"',
+    '[[body.children]]', 'kind = "node"', 'id = "b"', 'title = "Second"',
+    '[[edges]]', 'from = "a"', 'to = "b"'
+  ].join('\n');
+  const prepared = normalizeDiagramDocument(toml, 'toml');
+  assert.deepEqual(JSON.parse(prepared), JSON.parse(json));
+  for (const theme of ['light', 'dark']) assert.equal(renderDiagramSvg(prepared, theme), renderDiagramSvg(json, theme));
+  assert.match(renderDiagramFigure(prepared, 'en', 'toml', toml, 'toml'), /diagram toml/);
+  assert.throws(() => normalizeDiagramDocument('title = inf', 'toml'), /non-JSON value/);
+  assert.throws(() => normalizeDiagramDocument('title = 2025-01-01', 'toml'), /non-JSON value/);
+  assert.throws(() => normalizeDiagramDocument('title = "A"\ntitle = "B"', 'toml'));
+});
+
+test('TOML expressions use quoted directive keys and nested tables', async () => {
+  const { normalizeDiagramDocument } = await import('../lib/diagram-formats.ts');
+  const { getControls, getState, applyAction } = await import('../../packages/visuals/src/index.ts');
+  const source = normalizeDiagramDocument([
+    '[[controls]]', 'kind = "number"', 'id = "count"', 'label = "Count"', 'min = 0', 'max = 5', 'default = 1',
+    '[[actions]]', 'id = "next"', 'label = "Next"',
+    '[[actions.updates]]', 'target = "count"', 'op = "increment"', 'value = 1',
+    '[body]', 'kind = "metric"', 'title = "Count"', 'code = { "$format" = "number", value = { "$var" = "count" } }'
+  ].join('\n'), 'toml');
+  const state = getState(getControls(source));
+  assert.equal(applyAction(source, state, 'next').count, 2);
+  assert.match(renderDiagramSvg(source, 'light', { count: 3 }), />3<\/text>/);
+});
+
+test('portable extraction preserves linked code and explicit diagram formats in article order', async () => {
+  const { extractVisualBlocks } = await import('../lib/visual-fences.ts');
+  const tick = String.fromCharCode(96).repeat(3);
+  const blocks = extractVisualBlocks([
+    tick + 'cvolo visual-id=entry', '    int Value;', tick,
+    tick + 'diagram toml', '[body]', 'kind = "node"', tick,
+    tick + 'diagram format=json', '{"body":{"kind":"node"}}', tick
+  ].join('\n'));
+  assert.deepEqual(blocks.map(block => block.kind), ['code', 'diagram', 'diagram']);
+  assert.equal(blocks[0].source, 'int Value;');
+  assert.equal(blocks[0].id, 'entry');
+  assert.equal(blocks[1].format, 'toml');
+  assert.equal(blocks[2].format, 'json');
+});
