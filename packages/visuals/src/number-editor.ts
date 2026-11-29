@@ -12,8 +12,8 @@ function boundedInteger(value: unknown, min: number, max: number, label: string)
 export function parseNumberControl(item: Record<string, unknown>, id: string, label: string): NumberControl {
   if (Object.keys(item).some(key => !['kind','id','label','maxRows','maxColumns','default'].includes(key))) fail('unknown number grid property');
   const kind = item.kind === 'array' ? 'array' : 'matrix';
-  const maxRows = boundedInteger(item.maxRows ?? (kind === 'array' ? 1 : 4),1,kind === 'array' ? 1 : 5,'maxRows');
-  const maxColumns = boundedInteger(item.maxColumns ?? (kind === 'array' ? 8 : 4),1,kind === 'array' ? 12 : 5,'maxColumns');
+  const maxRows = boundedInteger(item.maxRows ?? (kind === 'array' ? 1 : 4),1,kind === 'array' ? 1 : 32,'maxRows');
+  const maxColumns = boundedInteger(item.maxColumns ?? (kind === 'array' ? 1024 : 32),1,kind === 'array' ? 1024 : 32,'maxColumns');
   const control: NumberControl = {kind,id,label,maxRows,maxColumns,default:[]};
   control.default = readNumberGrid(control,item.default);
   return control;
@@ -40,11 +40,19 @@ export function transposeNumberGrid(grid: NumberGrid): NumberGrid {
   return grid[0].map((_,column)=>grid.map(row=>row[column]));
 }
 
-/** Convert numerical values into the existing node/cells model, not a second renderer. */
-export function numberGridDiagram(grid: NumberGrid, array: boolean) {
-  const rows = grid.map((row,i)=>({kind:'cells',children:row.map((value,j)=>({
-    kind:'node',code:array ? '['+j+']' : '['+i+','+j+']',text:String(value),
+/** Restrict only the visual projection, never the numerical model. */
+export function numberGridDiagram(grid: NumberGrid, array: boolean, rowOffset = 0, columnOffset = 0) {
+  const rowSize=array?1:4, columnSize=array?12:4;
+  const startRow=Math.min(boundedInteger(rowOffset,0,1023,'row offset'),Math.max(0,grid.length-1));
+  const startColumn=Math.min(boundedInteger(columnOffset,0,1023,'column offset'),Math.max(0,grid[0].length-1));
+  const rows=grid.slice(startRow,startRow+rowSize).map((row,i)=>({kind:'cells',children:row.slice(startColumn,startColumn+columnSize).map((value,j)=>({
+    kind:'node',code:array?'['+(startColumn+j)+']':'['+(startRow+i)+','+(startColumn+j)+']',text:String(value),
     tone:'read',width:array?64:92,height:66,style:{radius:0,fontSize:13}
   }))}));
-  return {kind:'column',gap:array?0:5,children:rows};
+  const truncated=startRow>0||startColumn>0||grid.length>rowSize||grid[0].length>columnSize;
+  return {kind:'column',gap:array?4:5,children:[
+    ...rows,
+    ...(truncated?[{kind:'text',text:array?'Indices '+startColumn+'–'+Math.min(grid[0].length-1,startColumn+columnSize-1)+' / '+grid[0].length:
+      'Rows '+startRow+'–'+Math.min(grid.length-1,startRow+rowSize-1)+', columns '+startColumn+'–'+Math.min(grid[0].length-1,startColumn+columnSize-1)+' · '+grid.length+' × '+grid[0].length}]:[])
+  ]};
 }

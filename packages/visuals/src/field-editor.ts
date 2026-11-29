@@ -26,19 +26,19 @@ function integer(value: unknown, min: number, max: number, label: string): numbe
 /** Only the declared type catalog can determine field size and alignment. */
 export function parseFieldControl(value: unknown, id: string, label: string): FieldControl {
   const item = record(value, ['kind','id','label','types','maxFields','default','editor'], 'fields control');
-  if (!Array.isArray(item.types) || item.types.length < 1 || item.types.length > 8) fail('fields requires 1–8 types');
+  if (!Array.isArray(item.types) || item.types.length < 1 || item.types.length > 32) fail('fields requires 1–32 types');
   const types: FieldType[] = item.types.map((raw) => {
     const type = record(raw, ['name','size','alignment','color'], 'field type');
     const name = identifier(type.name, 'type name');
-    const size = integer(type.size,1,64,'type size');
-    const alignment = integer(type.alignment,1,64,'type alignment');
+    const size = integer(type.size,1,4096,'type size');
+    const alignment = integer(type.alignment,1,256,'type alignment');
     if ((alignment & (alignment - 1)) !== 0 || size % alignment !== 0) fail('type size must be a multiple of its power-of-two alignment');
     const color = type.color;
     if (color !== undefined && (typeof color !== 'string' || !/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})(?![\s\S])/i.test(color))) fail('type color must be a hex color');
     return { name,size,alignment,...(typeof color === 'string' ? {color} : {}) };
   });
   if (new Set(types.map((type) => type.name)).size !== types.length) fail('duplicate type name');
-  const maxFields = integer(item.maxFields ?? 8,1,12,'maxFields');
+  const maxFields = integer(item.maxFields ?? 24,1,24,'maxFields');
   if (item.editor !== undefined && item.editor !== 'fields' && item.editor !== 'code') fail('unknown field editor mode');
   const control: FieldControl = {kind:'fields',id,label,types,maxFields,default:[],editor:item.editor === 'code' ? 'code' : 'fields'};
   control.default = readFieldRows(control,item.default);
@@ -92,7 +92,7 @@ export function moveField(control: FieldControl, value: unknown, from: number, t
 
 /** The code editor accepts declarations only; no evaluation or compiler dependency. */
 export function parseFieldDeclarations(control: FieldControl, source: string): FieldRow[] {
-  if (source.length > 1024) fail('field declarations exceed 1024 characters');
+  if (source.length > 2048) fail('field declarations exceed 2048 characters');
   const rows = source.split(';');
   if (rows.pop()?.trim() !== '') fail('field declarations require a semicolon');
   return readFieldRows(control,rows.map(line=>{

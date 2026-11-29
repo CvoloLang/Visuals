@@ -192,7 +192,7 @@ function parse(source: string): Diagram {
     if (kind === 'bar' && (plotValue === undefined || max === undefined || plotValue > max)) fail('bar requires 0 <= value <= max');
     return {
       kind, id, link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
-      title: string(item.title, 'title'), code: string(item.code, 'code', 1024), text: string(item.text, 'text'),
+      title: string(item.title, 'title'), code: string(item.code, 'code', 2048), text: string(item.text, 'text'),
       tone: choice(item.tone, tones, 'tone') ?? 'neutral', style: parseStyle(item.style),
       moved: item.moved === true,
       width: number(item.width, 'width', 8, 1200), height: number(item.height, 'height', 0, 800),

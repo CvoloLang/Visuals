@@ -242,14 +242,16 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
         return maskProjection(control,state[id],item.pick);
       }
       case '$numbers': {
-        allowed(item,['$numbers','pick'],'number grid expression');
+        allowed(item,['$numbers','pick','rowOffset','columnOffset'],'number grid expression');
         const id=validId(item.$numbers);
         const control=context.controls.find(entry=>entry.id===id);
         if (!control || (control.kind!=='array' && control.kind!=='matrix')) fail('expected an array or matrix control: '+id);
         const grid=readNumberGrid(control,state[id]);
+        const rowOffset=item.rowOffset===undefined?0:finite(next(item.rowOffset),'row offset');
+        const columnOffset=item.columnOffset===undefined?0:finite(next(item.columnOffset),'column offset');
         switch (item.pick) {
-          case 'grid': return numberGridDiagram(grid,control.kind==='array');
-          case 'transpose': return numberGridDiagram(transposeNumberGrid(grid),false);
+          case 'grid': return numberGridDiagram(grid,control.kind==='array',rowOffset,columnOffset);
+          case 'transpose': return numberGridDiagram(transposeNumberGrid(grid),false,rowOffset,columnOffset);
           case 'rows': return grid.length;
           case 'columns': return grid[0].length;
           case 'length': return grid.length*grid[0].length;

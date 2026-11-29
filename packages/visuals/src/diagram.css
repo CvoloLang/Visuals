@@ -352,3 +352,10 @@
 .book-mask-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 .book-mask-editor button:disabled { opacity: .45; cursor: default; }
 .book-mask-editor button:focus-visible { outline: 2px solid var(--book-diagram-owner); outline-offset: 2px; }
+
+.book-number-stepper,.book-number-pager { display: flex; align-items: center; gap: .35rem; }
+.book-number-pager { font-size: .8rem; margin-block: .25rem; }
+.book-number-stepper button,.book-number-pager button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--book-diagram-frame); border-radius: .4rem; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+.book-number-stepper button:disabled,.book-number-pager button:disabled { opacity: .35; cursor: default; }
+.book-number-stepper input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: center; }
+.book-number-stepper input::-webkit-inner-spin-button,.book-number-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

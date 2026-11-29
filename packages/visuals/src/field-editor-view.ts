@@ -40,7 +40,7 @@ export function renderFieldEditor(control: FieldControl,ru: boolean) {
   const code = control.editor === 'code';
   return '<fieldset class="book-diagram-control book-field-editor" data-diagram-field-editor="' + escape(control.id) + '" data-field-locale="' + (ru?'ru':'en') + '"><legend>' + escape(control.label) + '</legend>' +
     '<input type="hidden" data-diagram-control="' + escape(control.id) + '" data-field-state value="' + escape(JSON.stringify(control.default)) + '">' +
-    (code ? '<div class="book-field-code"><textarea data-field-code spellcheck="false" maxlength="1024" rows="7" aria-label="' + escape(control.label) + '">' + escape(fieldDeclarations(control,control.default)) + '</textarea><button type="button" data-field-action="apply">' + (ru?'Применить':'Apply') + '</button><button type="button" data-field-action="reset">' + escape(l.reset) + '</button></div>' :
+    (code ? '<div class="book-field-code"><textarea data-field-code spellcheck="false" maxlength="2048" rows="7" aria-label="' + escape(control.label) + '">' + escape(fieldDeclarations(control,control.default)) + '</textarea><button type="button" data-field-action="apply">' + (ru?'Применить':'Apply') + '</button><button type="button" data-field-action="reset">' + escape(l.reset) + '</button></div>' :
     '<div class="book-field-rows" data-field-rows>' + rowsHtml(control,control.default,ru) + '</div>' +
     '<div class="book-field-actions"><button type="button" data-field-action="add"' + (control.default.length>=control.maxFields?' disabled':'') + '>' + icon('add') + escape(l.add) + '</button>' +
     '<button type="button" data-field-action="optimize">' + escape(l.optimize) + '</button><button type="button" data-field-action="reset">' + escape(l.reset) + '</button></div>') +

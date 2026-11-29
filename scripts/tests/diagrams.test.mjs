@@ -430,3 +430,18 @@ test('bit and block controls expose bounded state and deterministic actions',asy
   assert.equal(maskProjection(heap,5,'free'),32);
   assert.throws(()=>changeMask(bits,256,'reset'),/mask value/);
 });
+
+test('large arrays keep all values while bounding the rendered window',async()=>{
+  const {getControls,resizeNumberGrid,materializeDiagram}=await import('../../packages/visuals/src/index.ts');
+  const source=JSON.stringify({controls:[{kind:'array',id:'a',label:'Array',default:[[1,2]]}],title:{$format:'number',value:{$numbers:'a',pick:'length'}},body:{$numbers:'a',pick:'grid',columnOffset:1000}});
+  const [control]=getControls(source);
+  const grid=resizeNumberGrid(control,control.default,1,1024);
+  grid[0][1000]=19;
+  const resolved=JSON.parse(materializeDiagram(source,{a:grid}));
+  assert.equal(resolved.title,'1024');
+  const svg=renderDiagramSvg(source,'dark',{a:grid});
+  assert.match(svg,/\[1000\]/);
+  assert.match(svg,/>19<\/text>/);
+  assert.doesNotMatch(svg,/\[1023\]/);
+  assert.throws(()=>resizeNumberGrid(control,grid,1,1025),/columns/);
+});
