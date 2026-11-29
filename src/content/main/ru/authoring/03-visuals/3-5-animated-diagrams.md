@@ -1,0 +1,288 @@
+# 3.5 Анимации и инспектор
+
+Стабильные `id` элементов позволяют анимировать изменение положения и размеров. Новые элементы появляются, удалённые плавно исчезают. Переход длится 240 мс; при включённой системной настройке уменьшения движения анимация отключается. Связи перерисовываются сразу, без интерполяции траектории.
+
+## Связь кода и памяти
+
+
+```diagram
+{
+  "title": "Расположение полей",
+  "width": 720,
+  "caption": "Учебная модель естественного выравнивания. Выбери объявление или область памяти.",
+  "controls": [
+    {
+      "kind": "tabs",
+      "id": "layout",
+      "label": "Порядок полей",
+      "options": [
+        {
+          "label": "Исходный",
+          "value": "original"
+        },
+        {
+          "label": "Оптимизированный",
+          "value": "optimized"
+        }
+      ],
+      "default": "original"
+    }
+  ],
+  "body": {
+    "kind": "column",
+    "gap": 15,
+    "children": [
+      {
+        "kind": "text",
+        "code": "struct Entry"
+      },
+      {
+        "kind": "node",
+        "id": "code-kind",
+        "link": "kind",
+        "code": "byte Kind;",
+        "description": "Однобайтовый идентификатор.",
+        "width": 590,
+        "style": {
+          "textAlign": "start",
+          "fillOpacity": 0.03
+        }
+      },
+      {
+        "kind": "node",
+        "id": "code-value",
+        "link": "value",
+        "code": "int Value;",
+        "description": "Целое число с выравниванием 4.",
+        "width": 590,
+        "style": {
+          "textAlign": "start",
+          "fillOpacity": 0.03
+        }
+      },
+      {
+        "kind": "node",
+        "id": "code-flags",
+        "link": "flags",
+        "code": "byte Flags;",
+        "description": "Однобайтовые флаги.",
+        "width": 590,
+        "style": {
+          "textAlign": "start",
+          "fillOpacity": 0.03
+        }
+      },
+      {
+        "kind": "divider",
+        "width": 640
+      },
+      {
+        "kind": "row",
+        "gap": 12,
+        "children": [
+          {
+            "kind": "metric",
+            "title": "Size",
+            "code": {
+              "$switch": "layout",
+              "cases": {
+                "original": "12 B",
+                "optimized": "8 B"
+              }
+            },
+            "width": 180,
+            "style": {
+              "valueSize": 24
+            }
+          },
+          {
+            "kind": "metric",
+            "title": "Padding",
+            "code": {
+              "$switch": "layout",
+              "cases": {
+                "original": "6 B",
+                "optimized": "2 B"
+              }
+            },
+            "width": 180,
+            "style": {
+              "valueSize": 24
+            }
+          },
+          {
+            "kind": "metric",
+            "title": "Alignment",
+            "code": "4 B",
+            "width": 180,
+            "style": {
+              "valueSize": 24
+            }
+          }
+        ]
+      },
+      {
+        "kind": "memory-layout",
+        "id": "layout",
+        "title": "Физическое расположение",
+        "width": 640,
+        "scale": 48,
+        "segments": {
+          "$switch": "layout",
+          "cases": {
+            "original": [
+              {
+                "id": "kind",
+                "name": "Kind",
+                "bytes": 1,
+                "tone": "read",
+                "description": "Однобайтовый идентификатор.",
+                "link": "kind"
+              },
+              {
+                "id": "internal",
+                "name": "Padding",
+                "bytes": 3,
+                "tone": "neutral",
+                "description": "Выравнивание поля Value.",
+                "padding": true
+              },
+              {
+                "id": "value",
+                "name": "Value",
+                "bytes": 4,
+                "tone": "success",
+                "description": "Целое число с выравниванием 4.",
+                "link": "value"
+              },
+              {
+                "id": "flags",
+                "name": "Flags",
+                "bytes": 1,
+                "tone": "write",
+                "description": "Однобайтовые флаги.",
+                "link": "flags"
+              },
+              {
+                "id": "tail",
+                "name": "Padding",
+                "bytes": 3,
+                "tone": "neutral",
+                "description": "Округление размера структуры.",
+                "padding": true
+              }
+            ],
+            "optimized": [
+              {
+                "id": "value",
+                "name": "Value",
+                "bytes": 4,
+                "tone": "success",
+                "description": "Целое число с выравниванием 4.",
+                "link": "value"
+              },
+              {
+                "id": "kind",
+                "name": "Kind",
+                "bytes": 1,
+                "tone": "read",
+                "description": "Однобайтовый идентификатор.",
+                "link": "kind"
+              },
+              {
+                "id": "flags",
+                "name": "Flags",
+                "bytes": 1,
+                "tone": "write",
+                "description": "Однобайтовые флаги.",
+                "link": "flags"
+              },
+              {
+                "id": "tail",
+                "name": "Padding",
+                "bytes": 2,
+                "tone": "neutral",
+                "description": "Округление размера структуры.",
+                "padding": true
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+У узлов и сегментов `link` задаёт общую группу выделения, `description` — пояснение. Одинаковые `link` подсвечивают связанные части одной схемы; выбор осуществляется нажатием или Enter/Space. Пример показывает объявления внутри схемы, не связывает отдельные Markdown-блоки. У сегмента стабильный ключ состоит из `id` блока памяти и собственного `id`. Экспорт SVG содержит итоговое состояние и текстовые подсказки, но не анимацию.
+
+## Появление и исчезновение
+
+```diagram
+{
+  "title": "Появление и исчезновение",
+  "width": 650,
+  "controls": [
+    {
+      "kind": "steps",
+      "id": "step",
+      "label": "Шаг",
+      "options": [
+        {
+          "label": "До",
+          "value": 0
+        },
+        {
+          "label": "После",
+          "value": 1
+        }
+      ],
+      "default": 0
+    }
+  ],
+  "body": {
+    "$switch": "step",
+    "cases": {
+      "0": {
+        "kind": "row",
+        "gap": 12,
+        "children": [
+          {
+            "kind": "node",
+            "id": "kept",
+            "title": "A",
+            "width": 140,
+            "tone": "owner"
+          },
+          {
+            "kind": "node",
+            "id": "removed",
+            "title": "B",
+            "width": 180
+          }
+        ]
+      },
+      "1": {
+        "kind": "row",
+        "gap": 12,
+        "children": [
+          {
+            "kind": "node",
+            "id": "new",
+            "title": "C",
+            "width": 140,
+            "tone": "success"
+          },
+          {
+            "kind": "node",
+            "id": "kept",
+            "title": "A",
+            "width": 240,
+            "tone": "owner"
+          }
+        ]
+      }
+    }
+  }
+}
+```

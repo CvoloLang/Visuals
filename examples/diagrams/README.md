@@ -5,7 +5,7 @@ These standalone SVG examples are generated from the English authoring guide by 
 Regenerate with:
 
 ```bash
-npm run diagrams:export -- src/content/main/en/authoring/02-code-and-sources/2-6-diagrams.md ./exported both
+npm run diagrams:export -- src/content/main/en/authoring/03-visuals/3-1-diagrams.md ./exported both
 ```
 
 | Dark | Light |

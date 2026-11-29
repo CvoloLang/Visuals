@@ -29,28 +29,28 @@ From the Book root, run `npm run diagrams:test` or `npx tsc -p packages/visuals/
 
 ## Editors
 
-The `fields` control supports author-defined type catalogs, drag-and-drop ordering, and an optional declaration-only code editor. `array` and `matrix` edit bounded rectangular integer grids. All editors use validated state and the existing SVG renderer. The localized authoring guide (`2-9-interactive-editors.md`) includes six examples: structure, array, matrix, generic arguments, memory usage, and field declarations. No arbitrary source code is executed.
+The `fields` control supports author-defined type catalogs, drag-and-drop ordering, and an optional declaration-only code editor. `array` and `matrix` edit bounded rectangular integer grids. All editors use validated state and the existing SVG renderer. The localized authoring guide (`3-4-interactive-editors.md`) includes six examples: structure, array, matrix, generic arguments, memory usage, and field declarations. No arbitrary source code is executed.
 
 ## Animation, inspection and memory tools
 
-Stable node IDs and memory-strip/segment ID pairs enable browser-only transitions. `link` groups highlight associated inspectable elements within a figure; `description` adds text-only details. SVG exports are static. The `bits` and `blocks` controls provide editable bit masks and fixed-block allocation examples. Large numeric grids are paginated in the input editor; visual windows are bounded separately. See authoring sections 2.9–2.11 for localized examples.
+Stable node IDs and memory-strip/segment ID pairs enable browser-only transitions. `link` groups highlight associated inspectable elements within a figure; `description` adds text-only details. SVG exports are static. The `bits` and `blocks` controls provide editable bit masks and fixed-block allocation examples. Large numeric grids are paginated in the input editor; visual windows are bounded separately. See authoring sections 3.4–3.6 for localized examples.
 
 ## State and actions
 
-The state engine supports scalar inputs, bounded homogeneous lists, safe expressions, conditional views, bounded mapping, and transactional declarative actions. Explicit shared scopes synchronize compatible scalar/list controls within an article or standalone HTML document. See authoring section 2.12 for examples in both locales. The API remains framework-independent. See [ROADMAP.md](ROADMAP.md) for the agreed release scope.
+The state engine supports scalar inputs, bounded homogeneous lists, safe expressions, conditional views, bounded mapping, and transactional declarative actions. Explicit shared scopes synchronize compatible scalar/list controls within an article or standalone HTML document. See authoring section 3.7 for examples in both locales. The API remains framework-independent. See [ROADMAP.md](ROADMAP.md) for the agreed release scope.
 
 ## Visual components
 
-Controls support boolean visibility and enable conditions. Number controls have bounded steppers. Legends and trees lower to the existing primitives and router; icons use fixed SVG paths. Code blocks support numbered lines and highlighted line ranges. `prepareCodeHighlights` accepts an optional host token adapter, shared by Book and its CLI, while the renderer remains independent of Shiki. See authoring section 2.13.
+Controls support boolean visibility and enable conditions. Number controls have bounded steppers. Legends and trees lower to the existing primitives and router; icons use fixed SVG paths. Code blocks support numbered lines and highlighted line ranges. `prepareCodeHighlights` accepts an optional host token adapter, shared by Book and its CLI, while the renderer remains independent of Shiki. See authoring section 3.8.
 
 ## Interactions
 
-Inspector metadata supports nested properties, safe links and article-local source ranges. Book code fences opt in using `visual-id`. Step controls support optional playback. Stable element IDs and edge endpoint pairs enable interrupted motion, color transitions and compatible route interpolation. Expand/collapse can be expressed with a toggle and conditional branches. See authoring section 2.14.
+Inspector metadata supports nested properties, safe links and article-local source ranges. Book code fences opt in using `visual-id`. Step controls support optional playback. Stable element IDs and edge endpoint pairs enable interrupted motion, color transitions and compatible route interpolation. Expand/collapse can be expressed with a toggle and conditional branches. See authoring section 3.9.
 
 ## Authoring styles
 
-Use `styles`, `styleRef` and local `style` overrides. Book and CLI optionally resolve `styleLibrary` from `config/visuals/*.toml` before rendering. The core remains independent of files and TOML. See `diagram.schema.json` and authoring section 2.15 for the format. The runtime validates dynamic values beyond static schema checks.
+Use `styles`, `styleRef` and local `style` overrides. Book and CLI optionally resolve `styleLibrary` from `config/visuals/*.toml or *.json` before rendering. The core remains independent of files and TOML. See `diagram.schema.json` and authoring section 3.10 for the format. The runtime validates dynamic values beyond static schema checks.
 
 ## Portable authoring
 
-Use `diagram json` (or `diagram`) and `diagram toml` fences. CLI accepts Markdown, `.json` and `.toml`; style libraries accept either extension. A full TOML parser is used only in Book's host preparation layer; the core and bundled runtime continue to consume JSON. See sections 2.15 and 2.16 for equivalent examples and export commands. Explicit `visual-id` source fences are included in standalone HTML.
+Use `diagram json` (or `diagram`) and `diagram toml` fences. CLI accepts Markdown, `.json` and `.toml`; style libraries accept either extension. A full TOML parser is used only in Book's host preparation layer; the core and bundled runtime continue to consume JSON. See sections 3.10 and 3.11 for equivalent examples and export commands. Explicit `visual-id` source fences are included in standalone HTML.

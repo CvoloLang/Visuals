@@ -61,7 +61,7 @@ test('export extracts only actual diagram fences, not examples inside other fenc
 
 for (const lang of ['ru', 'en']) {
   test('all authoring examples render in both themes (' + lang + ')', async () => {
-    const filename = new URL('../../src/content/main/' + lang + '/authoring/02-code-and-sources/2-6-diagrams.md', import.meta.url);
+    const filename = new URL('../../src/content/main/' + lang + '/authoring/03-visuals/3-1-diagrams.md', import.meta.url);
     const blocks = extractDiagrams(await readFile(filename, 'utf8'));
     assert.equal(blocks.length, 4);
     for (const block of blocks) {
@@ -123,7 +123,7 @@ test('named data expressions can be reused and cycles are rejected', async () =>
 for (const lang of ['ru','en']) {
   test('visual gallery renders finite states and slider endpoints (' + lang + ')', async () => {
     const { getVariants, getControls } = await import('../../packages/visuals/src/index.ts');
-    const filename = new URL('../../src/content/main/' + lang + '/authoring/02-code-and-sources/2-7-interactive-diagrams.md',import.meta.url);
+    const filename = new URL('../../src/content/main/' + lang + '/authoring/03-visuals/3-2-interactive-diagrams.md',import.meta.url);
     const blocks = extractDiagrams(await readFile(filename,'utf8'));
     assert.equal(blocks.length,9);
     for (const block of blocks) {
@@ -293,7 +293,7 @@ test('elbow routing reserves space for the arrowhead before the target', () => {
 for (const lang of ['ru','en']) {
   test('step-by-step authoring example renders all states (' + lang + ')', async () => {
     const { getVariants } = await import('../../packages/visuals/src/index.ts');
-    const url = new URL('../../src/content/main/' + lang + '/authoring/02-code-and-sources/2-8-step-diagrams.md',import.meta.url);
+    const url = new URL('../../src/content/main/' + lang + '/authoring/03-visuals/3-3-step-diagrams.md',import.meta.url);
     const [block] = extractDiagrams(await readFile(url,'utf8'));
     assert.equal(getVariants(block.source).length,3);
     for (const state of getVariants(block.source)) {
@@ -336,7 +336,7 @@ test('field editors support the full declared field limit with long names', () =
 for (const lang of ['ru','en']) {
   test('field editor authoring example renders default and reordered states ('+lang+')', async () => {
     const {getControls,orderFields} = await import('../../packages/visuals/src/index.ts');
-    const url=new URL('../../src/content/main/'+lang+'/authoring/02-code-and-sources/2-9-interactive-editors.md',import.meta.url);
+    const url=new URL('../../src/content/main/'+lang+'/authoring/03-visuals/3-4-interactive-editors.md',import.meta.url);
     const [block]=extractDiagrams(await readFile(url,'utf8'));
     const [control]=getControls(block.source);
     for (const theme of ['light','dark']) {
@@ -385,7 +385,7 @@ test('code editor parses only declarations from the author type catalog',async()
 for (const lang of ['ru','en']) {
   test('all editor examples render in both themes ('+lang+')',async()=>{
     const {getVariants,getControls,resizeNumberGrid}=await import('../../packages/visuals/src/index.ts');
-    const url=new URL('../../src/content/main/'+lang+'/authoring/02-code-and-sources/2-9-interactive-editors.md',import.meta.url);
+    const url=new URL('../../src/content/main/'+lang+'/authoring/03-visuals/3-4-interactive-editors.md',import.meta.url);
     const blocks=extractDiagrams(await readFile(url,'utf8'));
     assert.equal(blocks.length,6);
     for (const {source} of blocks) {
@@ -459,8 +459,8 @@ test('field identities survive layout reordering',async()=>{
 for(const lang of ['ru','en']) {
   test('animation and memory examples render every finite state ('+lang+')',async()=>{
     const {getControls,getVariants}=await import('../../packages/visuals/src/index.ts');
-    for(const name of ['2-10-animated-diagrams','2-11-memory-visualizations']) {
-      const url=new URL('../../src/content/main/'+lang+'/authoring/02-code-and-sources/'+name+'.md',import.meta.url);
+    for(const name of ['3-5-animated-diagrams','3-6-memory-visualizations']) {
+      const url=new URL('../../src/content/main/'+lang+'/authoring/03-visuals/'+name+'.md',import.meta.url);
       const blocks=extractDiagrams(await readFile(url,'utf8'));
       assert.equal(blocks.length,2);
       for(const {source} of blocks) {
@@ -566,7 +566,7 @@ test('shared scopes propagate only explicitly shared values and reject incompati
 for (const lang of ['ru', 'en']) {
   test('state engine examples render and share stack updates (' + lang + ')', async () => {
     const { getControls, getState, getVariants, applyAction, projectSharedState } = await import('../../packages/visuals/src/index.ts');
-    const url = new URL('../../src/content/main/' + lang + '/authoring/02-code-and-sources/2-12-state-and-actions.md', import.meta.url);
+    const url = new URL('../../src/content/main/' + lang + '/authoring/03-visuals/3-7-state-and-actions.md', import.meta.url);
     const blocks = extractDiagrams(await readFile(url, 'utf8'));
     assert.equal(blocks.length, 4);
     for (const { source } of blocks) {
@@ -649,7 +649,7 @@ test('code blocks preserve whitespace and safely render prepared dual-theme toke
 for (const locale of ['ru', 'en']) {
   test('component examples render in both themes (' + locale + ')', async () => {
     const { getVariants, getControls, getState, applyAction, prepareCodeHighlights } = await import('../../packages/visuals/src/index.ts');
-    const url = new URL('../../src/content/main/' + locale + '/authoring/02-code-and-sources/2-13-visual-components.md', import.meta.url);
+    const url = new URL('../../src/content/main/' + locale + '/authoring/03-visuals/3-8-visual-components.md', import.meta.url);
     const diagrams = extractDiagrams(await readFile(url, 'utf8'));
     assert.equal(diagrams.length, 3);
     for (const { source } of diagrams) {
@@ -702,7 +702,7 @@ test('embedded edges have stable keys while exported edges remain plain SVG', as
 for (const locale of ['ru', 'en']) {
   test('interaction examples render all finite states (' + locale + ')', async () => {
     const { getVariants } = await import('../../packages/visuals/src/index.ts');
-    const url = new URL('../../src/content/main/' + locale + '/authoring/02-code-and-sources/2-14-visual-interactions.md', import.meta.url);
+    const url = new URL('../../src/content/main/' + locale + '/authoring/03-visuals/3-9-visual-interactions.md', import.meta.url);
     const diagrams = extractDiagrams(await readFile(url, 'utf8'));
     assert.equal(diagrams.length, 3);
     for (const { source } of diagrams) {
@@ -737,7 +737,7 @@ test('TOML libraries resolve consistently for both localized examples', async ()
   const { resolveDiagramStyleLibrary } = await import('../lib/visual-styles.mjs');
   const { materializeDiagram } = await import('../../packages/visuals/src/index.ts');
   for (const locale of ['ru', 'en']) {
-    const url = new URL('../../src/content/main/' + locale + '/authoring/02-code-and-sources/2-15-visual-styles.md', import.meta.url);
+    const url = new URL('../../src/content/main/' + locale + '/authoring/03-visuals/3-10-visual-styles.md', import.meta.url);
     const [{ source }] = extractDiagrams(await readFile(url, 'utf8'));
     const prepared = await resolveDiagramStyleLibrary(source);
     const document = JSON.parse(materializeDiagram(prepared));
@@ -802,8 +802,8 @@ test('portable extraction preserves linked code and explicit diagram formats in 
 test('localized JSON and TOML authoring examples are equivalent', async () => {
   const { prepareDiagram } = await import('../lib/prepare-diagram.ts');
   for (const locale of ['ru', 'en']) {
-    for (const article of ['2-15-visual-styles', '2-16-visual-portability']) {
-      const url = new URL('../../src/content/main/' + locale + '/authoring/02-code-and-sources/' + article + '.md', import.meta.url);
+    for (const article of ['3-10-visual-styles', '3-11-visual-portability']) {
+      const url = new URL('../../src/content/main/' + locale + '/authoring/03-visuals/' + article + '.md', import.meta.url);
       const blocks = extractDiagrams(await readFile(url, 'utf8'));
       assert.equal(blocks.length, 2);
       const [json, toml] = await Promise.all(blocks.map(block => prepareDiagram(block.source, block.format)));
