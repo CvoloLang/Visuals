@@ -62,7 +62,7 @@ export function readFieldRows(control: FieldControl, value: unknown): FieldRow[]
 export function fieldsForLayout(control: FieldControl, value: unknown): Field[] {
   return readFieldRows(control,value).map((row) => {
     const type = control.types.find((entry) => entry.name === row.type)!;
-    return {name:row.name,size:type.size,alignment:type.alignment,tone:'read',
+    return {id:'field-'+row.name,name:row.name,size:type.size,alignment:type.alignment,tone:'read',
       ...(type.color ? {style:{color:type.color,fillOpacity:.16}} : {})};
   });
 }

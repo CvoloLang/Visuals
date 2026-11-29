@@ -123,32 +123,32 @@ export function getVariants(source: string): State[] {
   return variants;
 }
 
-export type Field = { name: string; size: number; alignment: number; tone?: string; style?: JsonObject };
-export type Segment = { name: string; bytes: number; padding?: boolean; tone?: string; style?: JsonObject };
+export type Field = { id?: string; name: string; size: number; alignment: number; tone?: string; style?: JsonObject };
+export type Segment = { id?: string; name: string; bytes: number; padding?: boolean; tone?: string; style?: JsonObject };
 
 /** Natural alignment model, independent of a compiler and its ABI. */
 export function computeMemoryLayout(fields: Field[]): { size: number; alignment: number; padding: number; segments: Segment[] } {
   if (!fields.length || fields.length > 24) fail('layout requires 1–24 fields');
   let offset = 0, alignment = 1, padding = 0;
   const segments: Segment[] = [];
-  function pad(bytes: number) {
+  function pad(bytes: number, id?: string) {
     if (!bytes) return;
-    segments.push({name:'Padding',bytes,padding:true,tone:'neutral'});
+    segments.push({name:'Padding',bytes,padding:true,tone:'neutral',...(id?{id}: {})});
     offset += bytes;
     padding += bytes;
   }
   for (const field of fields) {
     const size = finite(field.size,'field size'), align = finite(field.alignment,'field alignment');
     if (!Number.isInteger(size) || size < 1 || size > 4096 || !Number.isInteger(align) || align < 1 || align > 256 || (align & (align-1)) !== 0) fail('invalid field size or alignment');
-    pad((align - offset % align) % align);
-    const segment: Segment = {name:text(field.name,'field name'),bytes:size};
+    pad((align - offset % align) % align,field.id?'pad-before-'+field.id:undefined);
+    const segment: Segment = {name:text(field.name,'field name'),bytes:size,...(field.id?{id:field.id}:{})};
     if (field.tone !== undefined) segment.tone = field.tone;
     if (field.style !== undefined) segment.style = field.style;
     segments.push(segment);
     offset += size;
     alignment = Math.max(alignment,align);
   }
-  pad((alignment - offset % alignment) % alignment);
+  pad((alignment - offset % alignment) % alignment,fields.every(field=>field.id)?'pad-tail':undefined);
   return {size:offset,alignment,padding,segments};
 }
 
@@ -274,8 +274,8 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
         if (!Array.isArray(raw)) fail('layout requires a field array');
         const fields = raw.map((field): Field => {
           const f = object(field,'field');
-          allowed(f,['name','size','alignment','tone','style'],'field');
-          return {name:text(f.name,'field name'),size:finite(f.size,'field size'),alignment:finite(f.alignment,'field alignment'),
+          allowed(f,['id','name','size','alignment','tone','style'],'field');
+          return {id:f.id===undefined?undefined:validId(f.id),name:text(f.name,'field name'),size:finite(f.size,'field size'),alignment:finite(f.alignment,'field alignment'),
             tone:f.tone === undefined ? undefined : text(f.tone,'field tone'),style:f.style === undefined ? undefined : object(f.style,'field style')};
         });
         const layout = computeMemoryLayout(fields);

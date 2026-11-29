@@ -1,6 +1,6 @@
 /** Selection is figure-local, with optional cross-highlighting via link IDs. */
 export function enhanceVisualInspection(container: HTMLElement) {
-  const selected = new WeakMap<HTMLElement,{key?: string; link?: string; index:number}>();
+  const selected = new WeakMap<HTMLElement,{key?: string; link?: string}>();
   function items(figure: HTMLElement) {
     return Array.from(figure.querySelectorAll<SVGGElement>('[data-visual-inspect]'));
   }
@@ -8,7 +8,7 @@ export function enhanceVisualInspection(container: HTMLElement) {
     const panel=figure.querySelector<HTMLElement>('[data-visual-inspector]');
     if (!panel) return;
     const all=items(figure);
-    if (node) selected.set(figure,{key:node.dataset.visualKey,link:node.dataset.visualLink,index:all.indexOf(node)});
+    if (node) selected.set(figure,{key:node.dataset.visualKey,link:node.dataset.visualLink});
     else selected.delete(figure);
     for (const candidate of all) {
       const active = !!node && (candidate===node || !!node.dataset.visualLink && candidate.dataset.visualLink===node.dataset.visualLink);
@@ -24,8 +24,8 @@ export function enhanceVisualInspection(container: HTMLElement) {
     const selection=selected.get(figure);
     if (!selection) return;
     const all=items(figure);
-    const node=selection.key ? all.find(n=>n.dataset.visualKey===selection.key)
-      : selection.link ? all.find(n=>n.dataset.visualLink===selection.link) : undefined;
+    const node=(selection.key ? all.find(n=>n.dataset.visualKey===selection.key) : undefined)
+      ?? (selection.link ? all.find(n=>n.dataset.visualLink===selection.link) : undefined);
     show(figure,node);
   }
   function activate(event: Event) {

@@ -5,7 +5,8 @@ function escape(value: string) {
   return value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]!);
 }
 export function renderMaskEditor(control: MaskControl,ru: boolean) {
-  const button=(action: string,label: string,index?: number)=>'<button type="button" data-mask-action="'+action+'"'+(index===undefined?'':' data-mask-index="'+index+'"')+'>'+escape(label)+'</button>';
+  const button=(action: string,label: string)=>'<button type="button" data-mask-action="'+action+'"'+
+    ((action==='allocate'&&control.default===2**control.count-1)||(action==='free'&&control.default===0)?' disabled':'')+'>'+escape(label)+'</button>';
   const grid=control.kind==='bits'?Array.from({length:control.count},(_,i)=>{
     const bit=control.count-1-i;
     return '<button type="button" data-mask-action="toggle" data-mask-index="'+bit+'" aria-label="'+(ru?'Бит ':'Bit ')+bit+'" aria-pressed="'+maskBit(control.default,bit)+'"><small>'+bit+'</small><span>'+Number(maskBit(control.default,bit))+'</span></button>';

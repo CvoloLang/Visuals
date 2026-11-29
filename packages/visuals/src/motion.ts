@@ -55,6 +55,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     ghost.removeAttribute('data-visual-link');
     ghost.removeAttribute('tabindex');
     ghost.removeAttribute('role');
+    ghost.removeAttribute('aria-pressed');
     ghost.setAttribute('aria-hidden','true');
     ghost.style.pointerEvents='none';
     ghost.style.transformOrigin='0 0';

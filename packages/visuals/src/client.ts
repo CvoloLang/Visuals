@@ -27,7 +27,16 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
         theme, svg:renderDiagramSvg(source,theme as 'light' | 'dark',state)
       }));
       const scroll = figure.querySelector<HTMLElement>('.book-diagram-scroll');
-      if (scroll) replaceVisualSvg(scroll, view.svg);
+      if (scroll) {
+        const focused = scroll.contains(figure.ownerDocument.activeElement)
+          ? (figure.ownerDocument.activeElement as SVGElement | null)?.dataset.visualKey : undefined;
+        replaceVisualSvg(scroll, view.svg);
+        if (focused) {
+          const replacement = Array.from(scroll.querySelectorAll<SVGGElement>('[data-visual-key]'))
+            .find(node=>node.dataset.visualKey===focused);
+          (replacement ?? scroll).focus({preventScroll:true});
+        }
+      }
       inspection.refresh(figure);
       const heading = figure.querySelector<HTMLElement>('[data-diagram-title]');
       if (heading) heading.textContent = view.title || heading.dataset.fallbackTitle || 'Diagram';

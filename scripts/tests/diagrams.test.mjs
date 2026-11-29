@@ -445,3 +445,13 @@ test('large arrays keep all values while bounding the rendered window',async()=>
   assert.doesNotMatch(svg,/\[1023\]/);
   assert.throws(()=>resizeNumberGrid(control,grid,1,1025),/columns/);
 });
+
+test('field identities survive layout reordering',async()=>{
+  const {getControls,orderFields,materializeDiagram}=await import('../../packages/visuals/src/index.ts');
+  const source=JSON.stringify({controls:[{kind:'fields',id:'f',label:'Fields',types:[{name:'byte',size:1,alignment:1},{name:'int',size:4,alignment:4}],default:[{name:'Kind',type:'byte'},{name:'Value',type:'int'},{name:'Flags',type:'byte'}]}],
+    body:{kind:'memory-layout',id:'memory',segments:{$layout:{$fields:'f'},pick:'segments'}}});
+  const [control]=getControls(source);
+  const after=JSON.parse(materializeDiagram(source,{f:orderFields(control,control.default)}));
+  assert.deepEqual(after.body.segments.filter(s=>!s.padding).map(s=>s.id),['field-Value','field-Kind','field-Flags']);
+  assert.match(renderDiagramView(source).svg,/data-visual-key="segment:memory:field-Value"/);
+});
