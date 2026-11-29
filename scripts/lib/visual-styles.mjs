@@ -4,7 +4,7 @@ import { parseDiagramDocument } from './diagram-formats.ts';
 import { mergeStyleLibrary, styleName } from '../../packages/visuals/src/styles.ts';
 
 /** Resolve one named JSON or TOML style library. Explicit extensions disambiguate
- * two libraries of the same name; extensionless references retain TOML support. 
+ * two libraries of the same name; extensionless references prefer TOML for compatibility. 
  * @param {string} source
  * @param {string} [directory]
  */
@@ -23,11 +23,12 @@ export async function resolveDiagramStyleLibrary(source, directory = path.resolv
       const file = await realpath(path.join(root, name + '.' + format));
       if (path.dirname(file) !== root) throw new Error('Diagram: style library must be inside config/visuals');
       candidates.push({ file, format });
+      break;
     } catch (error) {
       if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) throw error;
     }
   }
-  if (candidates.length !== 1) throw new Error('Diagram: ' + (candidates.length ? 'ambiguous' : 'missing') + ' style library ' + reference);
+  if (!candidates.length) throw new Error('Diagram: missing style library ' + reference);
   const { file, format } = candidates[0];
   const input = await readFile(file, 'utf8');
   if (input.length > 32000) throw new Error('Diagram: style library exceeds 32,000 characters');

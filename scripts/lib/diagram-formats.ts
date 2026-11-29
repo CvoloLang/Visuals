@@ -42,7 +42,9 @@ function assertPortable(value: unknown, location: string, depth: number, budget:
 
 export function parseDiagramDocument(source: string, format: DiagramFormat = 'json'): Record<string, unknown> {
   if (source.length > 64000) throw new Error('Diagram: source exceeds 64,000 characters');
-  const document: unknown = format === 'toml' ? parse(source) : JSON.parse(source);
+  const document: unknown = format === 'toml'
+    ? parse(source, { integersAsBigInt: 'asNeeded', unsafeKeyBehaviour: 'throw', maxDepth: 40 })
+    : JSON.parse(source);
   if (!document || typeof document !== 'object' || Array.isArray(document)) throw new Error('Diagram: expected a document object');
   assertPortable(document, 'root', 0, { remaining: 16000 });
   return document as Record<string, unknown>;

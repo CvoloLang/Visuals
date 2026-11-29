@@ -811,3 +811,28 @@ test('localized JSON and TOML authoring examples are equivalent', async () => {
     }
   }
 });
+
+test('portable linked code uses the shared inspection attributes and escapes text', async () => {
+  const { renderLinkedCode } = await import('../lib/linked-code.ts');
+  const markup = await renderLinkedCode({
+    kind: 'code', id: 'entry', language: 'text', line: 1, source: 'struct Entry\n{\n    <unsafe>&;\n}'
+  });
+  assert.match(markup, /data-visual-code-block="entry"/);
+  assert.match(markup, /data-visual-code-line="3"/);
+  assert.match(markup, /&lt;unsafe&gt;&amp;/);
+  assert.doesNotMatch(markup, /<unsafe>/);
+});
+
+test('style libraries support explicit extensions and legacy extensionless TOML names', async () => {
+  const { resolveDiagramStyleLibrary } = await import('../lib/visual-styles.mjs');
+  const makeSource = styleLibrary => JSON.stringify({ styleLibrary, body: { kind: 'node', styleRef: 'value' } });
+  const [legacy, toml, json] = await Promise.all(['memory', 'memory.toml', 'memory.json'].map(name => resolveDiagramStyleLibrary(makeSource(name))));
+  assert.equal(renderDiagramSvg(legacy), renderDiagramSvg(toml));
+  assert.equal(renderDiagramSvg(toml), renderDiagramSvg(json));
+});
+
+test('TOML rejects unsafe keys and unrepresentable integers', async () => {
+  const { normalizeDiagramDocument } = await import('../lib/diagram-formats.ts');
+  assert.throws(() => normalizeDiagramDocument('__proto__ = {}', 'toml'));
+  assert.throws(() => normalizeDiagramDocument('width = 9007199254740993', 'toml'), /non-JSON value/);
+});
