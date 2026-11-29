@@ -1,7 +1,8 @@
 import { createHighlighter, type Highlighter } from 'shiki';
-import cvoloGrammar from '$lib/grammars/cvolo.tmLanguage.json';
-import layoutGrammar from '$lib/grammars/cvolo-layout.tmLanguage.json';
-import projectGrammar from '$lib/grammars/cvolo-project.tmLanguage.json';
+import type { CodeTokens } from '../../../packages/visuals/src/index.ts';
+import cvoloGrammar from '../grammars/cvolo.tmLanguage.json' with { type: 'json' };
+import layoutGrammar from '../grammars/cvolo-layout.tmLanguage.json' with { type: 'json' };
+import projectGrammar from '../grammars/cvolo-project.tmLanguage.json' with { type: 'json' };
 
 let highlighterPromise: Promise<Highlighter> | undefined;
 
@@ -74,6 +75,41 @@ export async function highlightCode(code: string, requestedLanguage?: string) {
       language: requestedLanguage || 'text',
       html: `<pre class="shiki plain-code" tabindex="0"><code>${escapeHtml(code)}</code></pre>`
     };
+  }
+}
+
+/** Convert two Shiki token streams to portable dual-theme color spans. */
+export async function highlightDiagramCode(code: string, requestedLanguage: string): Promise<CodeTokens | undefined> {
+  const language = inferLanguage(code, requestedLanguage);
+  if (language === 'text') return undefined;
+  const highlighter = await getHighlighter();
+  try {
+    const light = highlighter.codeToTokensBase(code, { lang: language, theme: 'github-light' });
+    const dark = highlighter.codeToTokensBase(code, { lang: language, theme: 'github-dark' });
+    function colors(tokens: { content: string; color?: string }[] | undefined, line: string) {
+      const entries = tokens ?? [];
+      if (entries.map(token => token.content).join('') !== line) return undefined;
+      return entries.flatMap(token => Array.from({ length: token.content.length }, () =>
+        token.color && /^#[a-f0-9]{6}$/i.test(token.color) ? token.color : undefined));
+    }
+    const result: CodeTokens = [];
+    for (const [index, line] of code.split('\n').entries()) {
+      const lightColors = colors(light[index], line);
+      const darkColors = colors(dark[index], line);
+      if (!lightColors || !darkColors) return undefined;
+      const tokens: CodeTokens[number] = [];
+      for (let position = 0; position < line.length; position++) {
+        const lightColor = lightColors[position];
+        const darkColor = darkColors[position];
+        const previous = tokens[tokens.length - 1];
+        if (previous && previous.light === lightColor && previous.dark === darkColor) previous.text += line[position];
+        else tokens.push({ text: line[position], light: lightColor, dark: darkColor });
+      }
+      result.push(tokens);
+    }
+    return result;
+  } catch {
+    return undefined;
   }
 }
 

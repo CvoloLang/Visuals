@@ -628,3 +628,20 @@ test('legend and tree components use the ordinary layout and edge renderer', asy
   assert.throws(() => renderDiagramSvg(JSON.stringify({ body: { kind: 'icon', icon: '<svg>' } })), /icon/);
   assert.throws(() => renderDiagramSvg(JSON.stringify({ body: { kind: 'tree', root: { ...leaf('same', 'A'), children: [leaf('same', 'B')] } } })), /duplicate tree/);
 });
+
+test('code blocks preserve whitespace and safely render prepared dual-theme tokens', async () => {
+  const { prepareCodeHighlights } = await import('../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({ body: { kind: 'code', language: 'cvolo', code: 'int X;\n    X;', highlightLines: [2] } });
+  const prepared = await prepareCodeHighlights(source, async code => code.split('\n').map(line => [
+    { text: line, light: '#112233', dark: '#AABBCC' }
+  ]));
+  assert.match(renderDiagramSvg(prepared, 'light'), /fill="#112233"/);
+  assert.match(renderDiagramSvg(prepared, 'dark'), /fill="#AABBCC"/);
+  assert.match(renderDiagramSvg(prepared, 'dark'), /xml:space="preserve">.*    X;/);
+  assert.match(renderDiagramFigure(prepared, 'en', 'code', source), /--book-token-dark:#AABBCC/);
+  assert.doesNotMatch(renderDiagramSvg(prepared, 'light'), /--book-token-dark/);
+  const unsafe = JSON.stringify({ body: { kind: 'code', code: '<script>' } });
+  assert.match(renderDiagramSvg(unsafe), /&lt;script&gt;/);
+  assert.throws(() => renderDiagramSvg(prepared.replace('#112233', 'url(evil)')), /hex color/);
+  assert.throws(() => renderDiagramSvg(prepared.replace('"text":"int X;"', '"text":"different"')), /source exactly/);
+});

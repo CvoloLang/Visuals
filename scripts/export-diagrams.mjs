@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { renderDiagramSvg } from '../packages/visuals/src/index.ts';
+import { renderDiagramSvg, prepareCodeHighlights } from '../packages/visuals/src/index.ts';
 import { getVariants } from '../packages/visuals/src/index.ts';
 
 // Only top-level fenced diagram blocks are exported. Other fenced examples,
@@ -39,13 +39,17 @@ async function main() {
   // Render everything before writing, to avoid partial exports on malformed input.
   const outputs = [];
   for (const [index, diagram] of diagrams.entries()) {
+    const prepared = await prepareCodeHighlights(diagram.source, async (code, language) => {
+      const { highlightDiagramCode } = await import('../src/lib/docs/highlighter.server.ts');
+      return highlightDiagramCode(code, language);
+    });
     for (const variant of themes) {
       try {
         const states = stateOption === 'all' ? getVariants(diagram.source) : [stateOption ? JSON.parse(stateOption) : {}];
         for (const [stateIndex, state] of states.entries()) {
           const suffix = states.length > 1 ? '-state-' + (stateIndex + 1) : '';
           outputs.push({ name: stem + '-' + (index + 1) + suffix + '-' + variant + '.svg',
-            svg: renderDiagramSvg(diagram.source, variant, state) });
+            svg: renderDiagramSvg(prepared, variant, state) });
         }
       } catch (error) {
         throw new Error(sourceFile + ':' + diagram.line + ': ' + error.message, { cause: error });

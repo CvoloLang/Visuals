@@ -1,3 +1,4 @@
+import { parseCodeBlock, codeBlockSize, paintCodeBlock } from './code-block.ts';
 import { iconNames, paintIcon, type VisualIcon } from './icons.ts';
 import { getSharedScope } from './shared-state.ts';
 import { getActions, isActionEnabled } from './state-actions.ts';
@@ -12,7 +13,7 @@ import { getControls, getState, getVariants, getControlAvailability, materialize
  * The same layout is used for the embedded figure and standalone SVG.
  */
 
-type Kind = 'row' | 'column' | 'group' | 'node' | 'cells' | 'text' | 'space' | 'memory-layout' | 'bar' | 'divider' | 'metric' | 'ellipse' | 'icon';
+type Kind = 'row' | 'column' | 'group' | 'node' | 'cells' | 'text' | 'space' | 'memory-layout' | 'bar' | 'divider' | 'metric' | 'ellipse' | 'icon' | 'code';
 type Tone = 'neutral' | 'owner' | 'read' | 'write' | 'success' | 'error';
 type Side = 'top' | 'right' | 'bottom' | 'left';
 type Align = 'start' | 'center' | 'end';
@@ -27,6 +28,7 @@ type Segment = { id?: string; link?: string; description?: string; name: string;
 type Element = {
   kind: Kind;
   icon?: VisualIcon;
+  codeBlock?: ReturnType<typeof parseCodeBlock>;
   id?: string;
   link?: string;
   description?: string;
@@ -56,7 +58,7 @@ type Palette = Record<Tone | 'foreground' | 'muted' | 'background' | 'frame', st
 
 const tones = ['neutral', 'owner', 'read', 'write', 'success', 'error'] as const;
 const sides = ['top', 'right', 'bottom', 'left'] as const;
-const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon'] as const;
+const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code'] as const;
 const aligns = ['start', 'center', 'end'] as const;
 
 const light: Palette = {
@@ -174,7 +176,7 @@ function parse(source: string): Diagram {
   function element(value: unknown, depth: number): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'icon', 'id', 'link', 'description', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
+    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
@@ -190,6 +192,8 @@ function parse(source: string): Diagram {
     if (!container && children.length) fail(kind + ' cannot contain children');
     if (kind === 'cells' && children.some((child) => child.kind !== 'node')) fail('cells accepts only node children');
     if (kind === 'space' && id) fail('a space cannot have an id');
+    const codeBlock = kind === 'code' ? parseCodeBlock(item) : undefined;
+    if (!codeBlock && ['language', 'lineNumbers', 'highlightLines', 'codeTokens'].some(key => item[key] !== undefined)) fail('code options require kind code');
     const icon = choice(item.icon, iconNames, 'icon');
     if (kind === 'icon' ? !icon : icon !== undefined) fail('icon name requires kind icon');
     const segments = parseSegments(item.segments, kind);
@@ -197,7 +201,7 @@ function parse(source: string): Diagram {
     const max = number(item.max, 'max', 0.000001, Number.MAX_SAFE_INTEGER);
     if (kind === 'bar' && (plotValue === undefined || max === undefined || plotValue > max)) fail('bar requires 0 <= value <= max');
     return {
-      kind, icon, id, link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
+      kind, icon, codeBlock, id, link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
       title: string(item.title, 'title'), code: string(item.code, 'code', 2048), text: string(item.text, 'text'),
       tone: choice(item.tone, tones, 'tone') ?? 'neutral', style: parseStyle(item.style),
       moved: item.moved === true,
@@ -275,6 +279,10 @@ function shift(layout: Layout, x: number, y: number) {
 
 function measure(element: Element, minimumWidth = 0): Layout {
   const { kind } = element;
+  if (element.codeBlock) {
+    const size = codeBlockSize(element.codeBlock, element.style.fontSize ?? 14);
+    return { element, bounds: { x: 0, y: 0, w: Math.max(minimumWidth, element.width ?? 0, size.width), h: Math.max(element.height ?? 0, size.height) }, children: [], lines: [] };
+  }
   if (kind === 'icon') return { element, bounds: { x: 0, y: 0, w: element.width ?? 24, h: element.height ?? 24 }, children: [], lines: [] };
   const framed = kind === 'group' || kind === 'node' || kind === 'ellipse';
   const padding = kind === 'ellipse' ? 44 : kind === 'group' ? 18 : kind === 'node' ? 14 : 0;
@@ -555,6 +563,20 @@ function paint(layout: Layout, theme: Theme, cell = false): string {
   const accent = style.color ?? color(theme, tone);
   const stroke = style.stroke ?? accent;
   const parts: string[] = [];
+  if (element.codeBlock) {
+    const fontSize = style.fontSize ?? 14;
+    const background = '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h +
+      '" rx="' + (style.radius ?? 8) + '" fill="' + (style.fill ?? color(theme, 'background')) +
+      '" stroke="' + (style.stroke ?? color(theme, 'frame')) + '"/>';
+    const content = paintCodeBlock(element.codeBlock, {
+      x: r.x, y: r.y, width: r.w, fontSize, theme,
+      foreground: style.textColor ?? color(theme, 'foreground'), muted: color(theme, 'muted'), accent
+    });
+    const markup = background + '<g font-size="' + fontSize +
+      '" font-family="ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace">' + content + '</g>';
+    return visualGroup(markup, theme, element.id ? 'element:' + element.id : undefined,
+      element, element.title ?? 'Code');
+  }
   if (kind === 'icon') return visualGroup(
     paintIcon(element.icon!, r.x, r.y, r.w, r.h, accent), theme,
     element.id ? 'element:' + element.id : undefined, element, element.title ?? element.icon!
@@ -812,7 +834,7 @@ function toolbarIcon(name: 'more' | 'download' | 'expand' | 'copy' | 'source') {
     (name === 'more' ? 'none' : 'currentColor') + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + content + '</svg>';
 }
 
-export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: string): string {
+export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: string, originalSource = source): string {
   const controls = getControls(source);
   const state = getState(controls);
   const actions = getActions(source);
@@ -846,7 +868,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<button type="button" data-diagram-action="' + action.id + '"' + (isActionEnabled(source, state, action) ? '' : ' disabled') +
     '>' + escape(action.label) + '</button>').join('') + '</div>' : '';
   const controlMarkup = renderControls(controls, filename, ru, source, state) + actionMarkup;
-  const markdown = '\x60\x60\x60diagram\n' + source + '\n\x60\x60\x60';
+  const markdown = '\x60\x60\x60diagram\n' + originalSource + '\n\x60\x60\x60';
   const sourceLabel = ru ? 'Исходник схемы' : 'Diagram source';
   const sourcePanel = '<dialog class="book-diagram-source-dialog" aria-label="' + sourceLabel + '">' +
     '<header><strong>' + sourceLabel + '</strong><div class="book-diagram-source-actions">' +

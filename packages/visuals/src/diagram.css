@@ -399,3 +399,5 @@
 .book-diagram-control-slot[inert] { opacity: .45; }
 .book-scalar-stepper > .book-diagram-value-input { flex: 1; width: 0; }
 .book-scalar-stepper > button { flex: none; height: 2.5rem; width: 2.5rem; }
+
+.dark .book-diagram .book-code-token { fill: var(--book-token-dark); }
