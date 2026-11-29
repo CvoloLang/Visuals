@@ -484,3 +484,25 @@ test('numeric editor pages select the exported window without changing the full 
   assert.doesNotMatch(svg,/\[0\]/);
   assert.match(svg,/<title>30<\/title>/);
 });
+
+test('expressions evaluate conditionals lazily, map local values, and bound bit operations', async () => {
+  const { materializeDiagram } = await import('../../packages/visuals/src/index.ts');
+  const op = (operator, ...args) => ({ $op: operator, args });
+  const source = JSON.stringify({
+    data: { label: { $concat: [{ $var: 'index' }, ': ', { $var: 'entry' }] } },
+    title: { $if: op('lt', 1, 2), then: 'Ready', else: op('div', 1, 0) },
+    body: { kind: 'column', children: {
+      $map: [10, 20, 30], as: 'entry', index: 'index',
+      template: { kind: 'node', title: { $ref: 'label' } }
+    } },
+    caption: { $concat: [op('bitNot', 0, 8), ' / ', op('shiftLeft', 128, 1, 8)] }
+  });
+  const diagram = JSON.parse(materializeDiagram(source));
+  assert.equal(diagram.title, 'Ready');
+  assert.deepEqual(diagram.body.children.map(node => node.title), ['0: 10', '1: 20', '2: 30']);
+  assert.equal(diagram.caption, '255 / 0');
+  assert.match(renderDiagramSvg(source), /0: 10/);
+  assert.throws(() => materializeDiagram(JSON.stringify({ body: op('bitAnd', 256, 1, 8) })), /integer/);
+  assert.throws(() => materializeDiagram(JSON.stringify({ body: { $if: 1, then: 1, else: 0 } })), /boolean/);
+  assert.throws(() => materializeDiagram(JSON.stringify({ body: op('at', [], 0) })), /integer/);
+});

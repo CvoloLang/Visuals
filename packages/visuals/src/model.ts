@@ -8,6 +8,8 @@ import { parseNumberControl, readNumberGrid, transposeNumberGrid, numberGridDiag
 
 import { parseMaskControl, readMask, maskProjection, type MaskControl } from './mask-editor.ts';
 
+import { resolveOperation, boolean } from './state-expressions.ts';
+
 /** View-only paging is separate from authored numerical state. */
 export type NumberWindows = Record<string, { rowOffset: number; columnOffset: number }>;
 export type State = Record<string, string | number | FieldRow[] | NumberGrid>;
@@ -154,21 +156,6 @@ export function computeMemoryLayout(fields: Field[]): { size: number; alignment:
   return {size:offset,alignment,padding,segments};
 }
 
-function resolveOperation(operator: unknown, values: unknown[]): number {
-  const nums = values.map((value) => finite(value,'operand'));
-  if (nums.length !== 2) fail('binary operations require two operands');
-  const [a,b] = nums;
-  switch (operator) {
-    case 'add': return finite(a+b,'result');
-    case 'sub': return finite(a-b,'result');
-    case 'mul': return finite(a*b,'result');
-    case 'div': return finite(a/b,'result');
-    case 'min': return Math.min(a,b);
-    case 'max': return Math.max(a,b);
-    default: return fail('unknown arithmetic operation');
-  }
-}
-
 function formatted(value: unknown, format: unknown): string {
   const n = finite(value,'formatted value');
   const rounded = (number: number) => String(Math.round(number * 100) / 100);
@@ -183,7 +170,7 @@ function formatted(value: unknown, format: unknown): string {
   }
 }
 
-type Context = { state: State; controls: Control[]; windows: NumberWindows; data: JsonObject; cache: Map<string, unknown>; active: Set<string> };
+type Context = { locals: Record<string, unknown>; state: State; controls: Control[]; windows: NumberWindows; data: JsonObject; cache: Map<string, unknown>; active: Set<string> };
 
 function expand(value: unknown, context: Context, depth: number, budget: { remaining: number }): unknown {
   const { state, data, cache, active } = context;
@@ -199,6 +186,7 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
       case '$var': {
         allowed(item,['$var'],'variable');
         const id = validId(item.$var);
+        if (Object.hasOwn(context.locals,id)) return context.locals[id];
         if (!Object.hasOwn(state,id)) fail('unknown variable ' + id);
         return state[id];
       }
@@ -220,6 +208,30 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
         if (!Object.hasOwn(state,id) || !Object.hasOwn(cases,String(state[id]))) fail('missing switch case for ' + id);
         return next(cases[String(state[id])]);
       }
+      case '$if': {
+        allowed(item, ['$if', 'then', 'else'], 'conditional');
+        if (!Object.hasOwn(item, 'then') || !Object.hasOwn(item, 'else')) fail('conditional requires both branches');
+        return boolean(next(item.$if)) ? next(item.then) : next(item.else);
+      }
+      case '$map': {
+        allowed(item, ['$map', 'as', 'index', 'template'], 'map');
+        const collection = next(item.$map);
+        if (!Array.isArray(collection) || collection.length > 128) fail('map requires an array of at most 128 items');
+        if (!Object.hasOwn(item, 'template')) fail('map requires a template');
+        const itemName = validId(item.as);
+        const indexName = item.index === undefined ? undefined : validId(item.index);
+        if (indexName === itemName || [itemName, indexName].some(name =>
+          name !== undefined && (Object.hasOwn(state, name) || Object.hasOwn(context.locals, name)))) {
+          fail('map variable shadows an existing variable');
+        }
+        return collection.map((entry, index) => {
+          const locals = { ...context.locals, [itemName]: entry };
+          if (indexName) locals[indexName] = index;
+          // Named data may depend on the local item, so it must not reuse
+          // another iteration's cached result. The recursion guard is shared.
+          return expand(item.template, { ...context, locals, cache: new Map() }, depth + 1, budget);
+        });
+      }
       case '$op':
         allowed(item,['$op','args'],'operation');
         if (!Array.isArray(item.args)) fail('operation requires args');
@@ -232,7 +244,7 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
         if (!Array.isArray(item.$concat)) fail('concat requires an array');
         return item.$concat.map((part) => {
           const resolved = next(part);
-          if (typeof resolved !== 'string' && typeof resolved !== 'number') fail('concat requires strings or numbers');
+          if (typeof resolved !== 'string' && typeof resolved !== 'number' && typeof resolved !== 'boolean') fail('concat requires strings or numbers');
           return String(resolved);
         }).join('');
       }
@@ -337,7 +349,7 @@ export function materializeDiagram(source: string, overrides: State = {}, window
   const data = rawData === undefined ? {} : object(rawData,'data');
   if (Object.keys(data).length > 64) fail('at most 64 named data entries');
   for (const key of Object.keys(data)) validId(key);
-  const context: Context = {state,controls:parsedControls,windows,data,cache:new Map(),active:new Set()};
+  const context: Context = {state,controls:parsedControls,windows,data,locals:Object.create(null),cache:new Map(),active:new Set()};
   const resolved = expand(diagram,context,0,{remaining:16000});
   // References may share a subtree. Bound serialization too, so a graph of
   // repeated references cannot expand into an unbounded JSON document.
