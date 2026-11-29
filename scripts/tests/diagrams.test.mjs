@@ -398,3 +398,18 @@ for (const lang of ['ru','en']) {
     }
   });
 }
+
+test('stable keys and linked inspection are embedded-only, with safe descriptions',()=>{
+  const source=JSON.stringify({body:{kind:'column',children:[
+    {kind:'node',id:'code',link:'value',code:'int Value;',description:'<unsafe>'},
+    {kind:'memory-layout',id:'layout',segments:[{id:'value',link:'value',name:'Value',bytes:4,description:'Integer'}]}
+  ]}});
+  const figure=renderDiagramFigure(source,'en','inspect');
+  assert.match(figure,/data-visual-key="element:code"/);
+  assert.match(figure,/data-visual-key="segment:layout:value"/);
+  assert.match(figure,/data-visual-description="&lt;unsafe&gt;"/);
+  assert.match(figure,/data-visual-inspector hidden/);
+  const svg=renderDiagramSvg(source,'dark');
+  assert.doesNotMatch(svg,/data-visual-|tabindex=/);
+  assert.match(svg,/<title>int Value;: &lt;unsafe&gt;<\/title>/);
+});

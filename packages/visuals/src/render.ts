@@ -19,10 +19,12 @@ type Style = {
   fillOpacity?: number; strokeOpacity?: number; strokeWidth?: number;
   radius?: number; fontSize?: number; valueSize?: number; dashed?: boolean; textAlign?: Align;
 };
-type Segment = { name: string; bytes: number; tone: Tone; style: Style; padding: boolean };
+type Segment = { id?: string; link?: string; description?: string; name: string; bytes: number; tone: Tone; style: Style; padding: boolean };
 type Element = {
   kind: Kind;
   id?: string;
+  link?: string;
+  description?: string;
   title?: string;
   code?: string;
   text?: string;
@@ -138,13 +140,17 @@ function parseSegments(value: unknown, kind: Kind): Segment[] {
     return [];
   }
   if (!Array.isArray(value) || value.length < 1 || value.length > 64) fail('memory-layout requires 1–64 segments');
+  const ids = new Set<string>();
   return value.map((entry) => {
     const item = record(entry, 'segment');
-    keys(item, ['name', 'bytes', 'tone', 'style', 'padding'], 'segment');
+    keys(item, ['name', 'bytes', 'tone', 'style', 'padding', 'id', 'link', 'description'], 'segment');
     const bytes = number(item.bytes, 'segment.bytes', 1, 4096);
     if (bytes === undefined || !Number.isInteger(bytes)) fail('segment.bytes must be a positive integer');
     if (item.padding !== undefined && typeof item.padding !== 'boolean') fail('segment.padding must be boolean');
-    return { name: string(item.name, 'segment.name', 80) ?? '', bytes,
+    const id = identifier(item.id, 'segment.id');
+    if (id && ids.has(id)) fail('duplicate segment id ' + id);
+    if (id) ids.add(id);
+    return { id, link: identifier(item.link, 'segment.link'), description: string(item.description, 'segment.description', 400), name: string(item.name, 'segment.name', 80) ?? '', bytes,
       tone: choice(item.tone, tones, 'segment.tone') ?? 'neutral',
       style: parseStyle(item.style), padding: item.padding === true };
   });
@@ -163,7 +169,7 @@ function parse(source: string): Diagram {
   function element(value: unknown, depth: number): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'id', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
+    keys(item, ['kind', 'id', 'link', 'description', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
@@ -184,7 +190,7 @@ function parse(source: string): Diagram {
     const max = number(item.max, 'max', 0.000001, Number.MAX_SAFE_INTEGER);
     if (kind === 'bar' && (plotValue === undefined || max === undefined || plotValue > max)) fail('bar requires 0 <= value <= max');
     return {
-      kind, id, children, segments, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
+      kind, id, link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
       title: string(item.title, 'title'), code: string(item.code, 'code', 1024), text: string(item.text, 'text'),
       tone: choice(item.tone, tones, 'tone') ?? 'neutral', style: parseStyle(item.style),
       moved: item.moved === true,
@@ -517,6 +523,22 @@ function paintText(lines: TextLine[], x: number, y: number, centered: boolean, t
   }).join('');
 }
 
+// Groups wrap only an element's own shapes, never its descendants. This
+// keeps independent animation transforms from being applied twice.
+function visualGroup(content: string, theme: Theme, key: string | undefined,
+  info: { link?: string; description?: string }, label: string): string {
+  if (!content) return content;
+  const inspect = Boolean(info.link || info.description);
+  const title = inspect ? '<title>' + escape(label + (info.description ? ': ' + info.description : '')) + '</title>' : '';
+  if (theme !== 'book') return inspect ? '<g>' + title + content + '</g>' : content;
+  if (!key && !inspect) return content;
+  return '<g' + (key ? ' data-visual-key="' + escape(key) + '"' : '') +
+    (inspect ? ' data-visual-inspect="" data-visual-label="' + escape(label) + '" data-visual-description="' +
+      escape(info.description ?? '') + '"' + (info.link ? ' data-visual-link="' + escape(info.link) + '"' : '') +
+      ' tabindex="0" role="button" aria-pressed="false" aria-label="' + escape(label) + '"' : '') +
+    '>' + title + content + '</g>';
+}
+
 function paint(layout: Layout, theme: Theme, cell = false): string {
   const { element, bounds: r, lines, children } = layout;
   const { kind, tone, moved } = element;
@@ -541,8 +563,9 @@ function paint(layout: Layout, theme: Theme, cell = false): string {
     const x = style.textAlign === 'end' ? r.x + r.w - inset : left ? r.x + inset : r.x + r.w / 2;
     parts.push(paintText(lines, x, y, !left, theme, moved ? 'error' : tone, style.textColor, style.textAlign));
   }
-  for (const child of children) parts.push(paint(child, theme, kind === 'cells'));
-  return parts.join('');
+  const own = visualGroup(parts.join(''), theme, element.id ? 'element:' + element.id : undefined,
+    element, element.title ?? element.code ?? element.text ?? element.id ?? kind);
+  return own + children.map(child => paint(child, theme, kind === 'cells')).join('');
 }
 
 // A byte strip is deliberately independent of ordinary node minimum widths.
@@ -558,7 +581,7 @@ function paintPlot(layout: Layout, theme: Theme) {
     const w = r.w - 24;
     result += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="16" rx="5" fill="' + color(theme,'neutral') + '" fill-opacity=".12"/>';
     result += '<rect x="' + x + '" y="' + y + '" width="' + (w * element.value! / element.max!) + '" height="16" rx="5" fill="' + (style.fill ?? accent) + '" fill-opacity="' + (style.fillOpacity ?? 1) + '"/>';
-    return result;
+    return visualGroup(result, theme, element.id ? 'element:' + element.id : undefined, element, element.title ?? element.id ?? 'Bar');
   }
   const total = element.segments.reduce((sum, segment) => sum + segment.bytes, 0);
   const scale = element.scale ?? Math.min(64, 600 / total);
@@ -576,15 +599,18 @@ function paintPlot(layout: Layout, theme: Theme) {
       result += label(String(offset), sx, y + 8, 12, color(theme,'muted'), 'start');
       lastLabelEnd = sx + labelWidth;
     }
-    result += '<rect x="' + sx + '" y="' + (y+18) + '" width="' + w + '" height="54" rx="' + (segment.style.radius ?? 3) +
+    let segmentMarkup = '<rect x="' + sx + '" y="' + (y+18) + '" width="' + w + '" height="54" rx="' + (segment.style.radius ?? 3) +
       '" fill="' + (segment.style.fill ?? colorValue) + '" fill-opacity="' + (segment.style.fillOpacity ?? .16) + '" stroke="' +
       (segment.style.stroke ?? colorValue) + '" stroke-opacity="' + (segment.style.strokeOpacity ?? 1) + '" stroke-width="' + (segment.style.strokeWidth ?? 1.2) +
       '"' + (segment.padding || segment.style.dashed ? ' stroke-dasharray="5 3"' : '') + '/>';
     const name = textWidth(segment.name, 14, false) <= w - 6 ? segment.name :
       textWidth(segment.name, 11, false) <= w - 6 ? segment.name : segment.name.slice(0,1);
     const textColor = segment.style.textColor ?? color(theme,'foreground');
-    if (w >= 14) result += label(name, sx+w/2, y+40, textWidth(name,14,false) <= w-6 ? 14 : 11, textColor);
-    if (w >= 28) result += label(segment.bytes + ' B', sx+w/2, y+59, 11, textColor);
+    if (w >= 14) segmentMarkup += label(name, sx+w/2, y+40, textWidth(name,14,false) <= w-6 ? 14 : 11, textColor);
+    if (w >= 28) segmentMarkup += label(segment.bytes + ' B', sx+w/2, y+59, 11, textColor);
+    const key = element.id && segment.id ? 'segment:' + element.id + ':' + segment.id : undefined;
+    const details = { link: segment.link, description: segment.description };
+    result += visualGroup(segmentMarkup, theme, key, details, segment.name + ' · ' + offset + ' B · ' + segment.bytes + ' B');
     offset += segment.bytes;
   }
   result += label(String(total), x+total*scale, y+8, 12, color(theme,'muted'), 'end');
@@ -677,7 +703,7 @@ function build(source: string, state: State = {}, embedded = false) {
     const footer = diagram.caption ? paintText(captionLines.map((value) =>
       ({ value, size: 13, mono: false, strong: false, muted: true, strike: false })), 24, height - 19 * captionLines.length - 12, false, theme) : '';
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' +
-      width + ' ' + height + '" role="img" aria-label="' + escape(title) +
+      width + ' ' + height + '" role="' + (embedded ? 'group' : 'img') + '" aria-label="' + escape(title) +
       '" font-family="system-ui, sans-serif"><title>' + escape(title) + '</title><desc>' + escape(diagram.caption) + '</desc>' +
       '<rect x="1" y="1" width="' + (width - 2) + '" height="' + (height - 2) +
       '" rx="' + (diagram.style.radius ?? 12) + '" fill="' + (diagram.style.fill ?? color(theme, 'background')) + '" fill-opacity="' + (diagram.style.fillOpacity ?? 1) + '" stroke="' + (diagram.style.stroke ?? color(theme, 'frame')) + '" stroke-opacity="' + (diagram.style.strokeOpacity ?? 1) + '"/>' +
@@ -782,5 +808,5 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
   return '<figure class="book-diagram' + (controls.length ? ' book-diagram-interactive' : '') + '" style="--book-diagram-width:' + preferredWidth + 'px"' + (diagram.align ? ' data-diagram-align="' + diagram.align + '"' : '') + interactive + '>' + toolbar +
     (controls.length ? '<div class="book-diagram-controls">' + renderControls(controls,filename,ru) + '</div>' : '') +
     '<div class="book-diagram-scroll" role="region" tabindex="0" aria-label="' + (ru ? 'Схема' : 'Diagram') + '">' +
-    renderDiagramView(source, state).svg + '</div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
+    renderDiagramView(source, state).svg + '</div><div class="book-visual-inspector" data-visual-inspector hidden><div data-visual-inspector-label></div><div data-visual-inspector-description></div><button type="button" data-visual-clear aria-label="' + (ru ? 'Снять выделение' : 'Clear selection') + '">×</button></div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
 }

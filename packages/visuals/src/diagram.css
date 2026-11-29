@@ -333,3 +333,12 @@
 .book-field-code { display: flex; gap: .5rem; flex-wrap: wrap; }
 .book-field-code textarea { flex: 1 0 100%; box-sizing: border-box; min-width: 0; width: 100%; resize: vertical; border: 1px solid var(--book-diagram-frame); border-radius: .5rem; background: var(--book-diagram-background); color: var(--book-diagram-foreground); padding: .85rem; font: .85rem/1.6 ui-monospace,monospace; tab-size: 4; }
 .book-field-code textarea[aria-invalid=true] { border-color: #ef4444; }
+
+.book-diagram [data-visual-inspect] { cursor: pointer; outline: none; }
+.book-diagram [data-visual-inspect]:is(:focus-visible,[aria-pressed=true]) > :is(rect,ellipse) { stroke: var(--book-diagram-owner); stroke-width: 2.5; }
+.book-diagram [data-visual-inspect]:is(:focus-visible,[aria-pressed=true]) > text { fill: var(--book-diagram-owner); }
+.book-visual-inspector { position: relative; margin: .5rem 0; padding: .75rem 2.5rem .75rem .85rem; border: 1px solid var(--book-diagram-frame); border-radius: .5rem; font-size: .85rem; color: var(--book-diagram-foreground); }
+.book-visual-inspector[hidden] { display: none; }
+.book-visual-inspector [data-visual-inspector-label] { font-weight: 650; }
+.book-visual-inspector [data-visual-inspector-description] { color: var(--book-diagram-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.book-visual-inspector button { position: absolute; right: .5rem; top: .4rem; background: transparent; color: inherit; border: 0; padding: .25rem; cursor: pointer; font: inherit; font-size: 1.2rem; }

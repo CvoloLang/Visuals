@@ -1,3 +1,5 @@
+import { replaceVisualSvg } from './motion.ts';
+import { enhanceVisualInspection } from './inspection.ts';
 import { enhanceNumberEditors } from './number-editor-view.ts';
 import { readNumberGrid } from './number-editor.ts';
 import { enhanceFieldEditors } from './field-editor-view.ts';
@@ -7,6 +9,7 @@ import { renderDiagramSvg, renderDiagramView } from './render.ts';
 
 /** One delegated listener per article; native form controls retain focus. */
 export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (markdown: string, title: string) => void } = {}) {
+  const inspection = enhanceVisualInspection(article);
   const states = new WeakMap<HTMLElement, State>();
   let frame = 0;
   let pending = new Set<HTMLElement>();
@@ -22,7 +25,8 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
         theme, svg:renderDiagramSvg(source,theme as 'light' | 'dark',state)
       }));
       const scroll = figure.querySelector<HTMLElement>('.book-diagram-scroll');
-      if (scroll) scroll.innerHTML = view.svg; // renderer emits escaped, validated SVG only
+      if (scroll) replaceVisualSvg(scroll, view.svg);
+      inspection.refresh(figure);
       const heading = figure.querySelector<HTMLElement>('[data-diagram-title]');
       if (heading) heading.textContent = view.title || heading.dataset.fallbackTitle || 'Diagram';
       for (const {theme,svg: portable} of exports) {
@@ -212,6 +216,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     owner.removeEventListener('keydown', onMenuKeydown);
     article.removeEventListener('click',beforeDownload);
     article.removeEventListener('input',onInput);
+    inspection.destroy();
     destroyFieldEditors();
     destroyNumberEditors();
     article.removeEventListener('click',onStepClick);
