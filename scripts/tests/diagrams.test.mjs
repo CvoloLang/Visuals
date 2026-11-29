@@ -609,3 +609,22 @@ test('control conditions preserve values and validate boolean expressions', asyn
   assert.match(renderDiagramFigure(source, 'en', 'conditions'), /data-diagram-number-step="1"/);
   assert.throws(() => renderDiagramFigure(source.replace('"enabledWhen":false', '"enabledWhen":1'), 'en', 'invalid'), /boolean/);
 });
+
+test('legend and tree components use the ordinary layout and edge renderer', async () => {
+  const { materializeDiagram } = await import('../../packages/visuals/src/index.ts');
+  const leaf = (id, title) => ({ node: { kind: 'node', id, title } });
+  const source = JSON.stringify({
+    body: { kind: 'column', children: [
+      { kind: 'tree', root: { ...leaf('root', 'Expression'), children: [leaf('left', 'Left'), leaf('right', 'Right')] } },
+      { kind: 'legend', items: [{ label: 'Value', tone: 'read' }, { label: 'Valid', icon: 'check', tone: 'success' }] }
+    ] }
+  });
+  const result = JSON.parse(materializeDiagram(source));
+  assert.equal(result.edges.length, 2);
+  assert.equal(result.edges[0].from, 'root');
+  assert.equal(result.edges[0].to, 'left');
+  assert.match(renderDiagramSvg(source), /Expression/);
+  assert.match(renderDiagramSvg(source), /M5 12l4 4L19 6/);
+  assert.throws(() => renderDiagramSvg(JSON.stringify({ body: { kind: 'icon', icon: '<svg>' } })), /icon/);
+  assert.throws(() => renderDiagramSvg(JSON.stringify({ body: { kind: 'tree', root: { ...leaf('same', 'A'), children: [leaf('same', 'B')] } } })), /duplicate tree/);
+});
