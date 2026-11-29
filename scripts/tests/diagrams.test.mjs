@@ -678,3 +678,14 @@ test('step playback is optional and validates interval bounds', async () => {
   document.controls[0].playback.interval = 10;
   assert.throws(() => getControls(JSON.stringify(document)), /playback interval/);
 });
+
+test('inspector metadata validates nested properties, source ranges and safe links', () => {
+  const document = { body: { kind: 'node', id: 'field', title: 'Field',
+    inspector: { properties: [{ label: 'Type', value: 'int', children: [{ label: 'Size', value: 4 }] }],
+      source: { block: 'entry', from: 3 }, links: [{ label: 'Docs', href: '#layout' }] } } };
+  const source = JSON.stringify(document);
+  assert.match(renderDiagramFigure(source, 'en', 'inspect'), /data-visual-details=/);
+  assert.doesNotMatch(renderDiagramSvg(source), /data-visual-details/);
+  document.body.inspector.links[0].href = 'javascript:alert(1)';
+  assert.throws(() => renderDiagramSvg(JSON.stringify(document)), /unsafe inspector link/);
+});

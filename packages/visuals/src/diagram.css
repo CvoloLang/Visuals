@@ -407,3 +407,17 @@
 .book-step-playback button:disabled { opacity: .35; cursor: default; }
 .book-step-playback input[type=range] { flex: 1; min-width: 4rem; }
 .book-step-playback select { width: auto; }
+
+.book-diagram [data-visual-hover] > :is(rect,ellipse) { stroke: var(--book-diagram-owner); stroke-width: 2.5; }
+.book-diagram [data-visual-hover] > text { fill: var(--book-diagram-owner); }
+.book-inspector-property { display: flex; justify-content: space-between; gap: .75rem; padding: .3rem 0; overflow-wrap: anywhere; }
+.book-inspector-property > span:first-child { color: var(--book-diagram-muted); }
+.book-inspector-property > span:last-child { text-align: right; }
+[data-visual-inspector-details] details { padding-left: .6rem; border-left: 1px solid var(--book-diagram-frame); }
+[data-visual-inspector-details] summary { cursor: pointer; }
+[data-visual-inspector-details] summary > .book-inspector-property { display: inline-flex; width: calc(100% - 1.2rem); }
+[data-visual-inspector-details] a { display: block; margin-top: .4rem; color: var(--book-diagram-owner); text-decoration: underline; }
+[data-visual-code-line] { cursor: pointer; }
+[data-visual-code-line]:focus-visible { outline: 1px solid #8b5cf6; outline-offset: -1px; }
+[data-visual-code-selected] { background: color-mix(in srgb, #8b5cf6 20%, transparent) !important; }
+[data-visual-code-hover] { background: color-mix(in srgb, #8b5cf6 12%, transparent) !important; }

@@ -1,3 +1,4 @@
+import { parseInspector, type InspectorDetails } from './inspector-model.ts';
 import { renderPlayback } from './playback.ts';
 import { parseCodeBlock, codeBlockSize, paintCodeBlock } from './code-block.ts';
 import { iconNames, paintIcon, type VisualIcon } from './icons.ts';
@@ -25,11 +26,12 @@ type Style = {
   fillOpacity?: number; strokeOpacity?: number; strokeWidth?: number;
   radius?: number; fontSize?: number; valueSize?: number; dashed?: boolean; textAlign?: Align;
 };
-type Segment = { id?: string; link?: string; description?: string; name: string; bytes: number; tone: Tone; style: Style; padding: boolean };
+type Segment = { inspector?: InspectorDetails; id?: string; link?: string; description?: string; name: string; bytes: number; tone: Tone; style: Style; padding: boolean };
 type Element = {
   kind: Kind;
   icon?: VisualIcon;
   codeBlock?: ReturnType<typeof parseCodeBlock>;
+  inspector?: InspectorDetails;
   id?: string;
   link?: string;
   description?: string;
@@ -151,14 +153,14 @@ function parseSegments(value: unknown, kind: Kind): Segment[] {
   const ids = new Set<string>();
   return value.map((entry) => {
     const item = record(entry, 'segment');
-    keys(item, ['name', 'bytes', 'tone', 'style', 'padding', 'id', 'link', 'description'], 'segment');
+    keys(item, ['name', 'bytes', 'tone', 'style', 'padding', 'id', 'link', 'description', 'inspector'], 'segment');
     const bytes = number(item.bytes, 'segment.bytes', 1, 4096);
     if (bytes === undefined || !Number.isInteger(bytes)) fail('segment.bytes must be a positive integer');
     if (item.padding !== undefined && typeof item.padding !== 'boolean') fail('segment.padding must be boolean');
     const id = identifier(item.id, 'segment.id');
     if (id && ids.has(id)) fail('duplicate segment id ' + id);
     if (id) ids.add(id);
-    return { id, link: identifier(item.link, 'segment.link'), description: string(item.description, 'segment.description', 400), name: string(item.name, 'segment.name', 80) ?? '', bytes,
+    return { id, inspector: parseInspector(item.inspector), link: identifier(item.link, 'segment.link'), description: string(item.description, 'segment.description', 400), name: string(item.name, 'segment.name', 80) ?? '', bytes,
       tone: choice(item.tone, tones, 'segment.tone') ?? 'neutral',
       style: parseStyle(item.style), padding: item.padding === true };
   });
@@ -177,7 +179,7 @@ function parse(source: string): Diagram {
   function element(value: unknown, depth: number): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
+    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
@@ -202,7 +204,7 @@ function parse(source: string): Diagram {
     const max = number(item.max, 'max', 0.000001, Number.MAX_SAFE_INTEGER);
     if (kind === 'bar' && (plotValue === undefined || max === undefined || plotValue > max)) fail('bar requires 0 <= value <= max');
     return {
-      kind, icon, codeBlock, id, link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
+      kind, icon, codeBlock, id, inspector: parseInspector(item.inspector), link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
       title: string(item.title, 'title'), code: string(item.code, 'code', 2048), text: string(item.text, 'text'),
       tone: choice(item.tone, tones, 'tone') ?? 'neutral', style: parseStyle(item.style),
       moved: item.moved === true,
@@ -553,15 +555,16 @@ function paintText(lines: TextLine[], x: number, y: number, centered: boolean, t
 // Groups wrap only an element's own shapes, never its descendants. This
 // keeps independent animation transforms from being applied twice.
 function visualGroup(content: string, theme: Theme, key: string | undefined,
-  info: { link?: string; description?: string }, label: string): string {
+  info: { link?: string; description?: string; inspector?: InspectorDetails }, label: string): string {
   if (!content) return content;
-  const inspect = Boolean(info.link || info.description);
+  const inspect = Boolean(info.link || info.description || info.inspector);
   const title = inspect ? '<title>' + escape(label + (info.description ? ': ' + info.description : '')) + '</title>' : '';
   if (theme !== 'book') return inspect ? '<g>' + title + content + '</g>' : content;
   if (!key && !inspect) return content;
   return '<g' + (key ? ' data-visual-key="' + escape(key) + '"' : '') +
     (inspect ? ' data-visual-inspect="" data-visual-label="' + escape(label) + '" data-visual-description="' +
       escape(info.description ?? '') + '"' + (info.link ? ' data-visual-link="' + escape(info.link) + '"' : '') +
+      (info.inspector ? ' data-visual-details="' + escape(JSON.stringify(info.inspector)) + '"' : '') +
       ' tabindex="0" role="button" aria-pressed="false" aria-label="' + escape(label) + '"' : '') +
     '>' + title + content + '</g>';
 }
@@ -654,7 +657,7 @@ function paintPlot(layout: Layout, theme: Theme) {
     if (w >= 14) segmentMarkup += label(name, sx+w/2, y+40, textWidth(name,14,false) <= w-6 ? 14 : 11, textColor);
     if (w >= 28) segmentMarkup += label(segment.bytes + ' B', sx+w/2, y+59, 11, textColor);
     const key = element.id && segment.id ? 'segment:' + element.id + ':' + segment.id : undefined;
-    const details = { link: segment.link, description: segment.description };
+    const details = { link: segment.link, description: segment.description, inspector: segment.inspector };
     result += visualGroup(segmentMarkup, theme, key, details, segment.name + ' · ' + offset + ' B · ' + segment.bytes + ' B');
     offset += segment.bytes;
   }
@@ -892,5 +895,5 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
   return '<figure class="book-diagram' + (controls.length ? ' book-diagram-interactive' : '') + '" style="--book-diagram-width:' + preferredWidth + 'px"' + (diagram.align ? ' data-diagram-align="' + diagram.align + '"' : '') + interactive + '>' + toolbar +
     (controlMarkup ? '<div class="book-diagram-controls">' + controlMarkup + '</div>' : '') +
     '<div class="book-diagram-scroll" role="region" tabindex="0" aria-label="' + (ru ? 'Схема' : 'Diagram') + '">' +
-    renderDiagramView(source, state).svg + '</div><div class="book-visual-inspector" data-visual-inspector hidden><div data-visual-inspector-label></div><div data-visual-inspector-description></div><button type="button" data-visual-clear aria-label="' + (ru ? 'Снять выделение' : 'Clear selection') + '">×</button></div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
+    renderDiagramView(source, state).svg + '</div><div class="book-visual-inspector" data-visual-inspector hidden><div data-visual-inspector-label></div><div data-visual-inspector-description></div><div data-visual-inspector-details></div><button type="button" data-visual-clear aria-label="' + (ru ? 'Снять выделение' : 'Clear selection') + '">×</button></div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
 }
