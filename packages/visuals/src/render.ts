@@ -863,7 +863,7 @@ function toolbarIcon(name: 'more' | 'download' | 'expand' | 'copy' | 'source') {
     (name === 'more' ? 'none' : 'currentColor') + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + content + '</svg>';
 }
 
-export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: string, originalSource = source): string {
+export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: string, originalSource = source, format: 'json' | 'toml' = 'json'): string {
   const controls = getControls(source);
   const state = getState(controls);
   const actions = getActions(source);
@@ -897,7 +897,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<button type="button" data-diagram-action="' + action.id + '"' + (isActionEnabled(source, state, action) ? '' : ' disabled') +
     '>' + escape(action.label) + '</button>').join('') + '</div>' : '';
   const controlMarkup = renderControls(controls, filename, ru, source, state) + actionMarkup;
-  const markdown = '\x60\x60\x60diagram\n' + originalSource + '\n\x60\x60\x60';
+  const markdown = '\x60\x60\x60diagram' + (format === 'toml' ? ' toml' : '') + '\n' + originalSource + '\n\x60\x60\x60';
   const sourceLabel = ru ? 'Исходник схемы' : 'Diagram source';
   const sourcePanel = '<dialog class="book-diagram-source-dialog" aria-label="' + sourceLabel + '">' +
     '<header><strong>' + sourceLabel + '</strong><div class="book-diagram-source-actions">' +

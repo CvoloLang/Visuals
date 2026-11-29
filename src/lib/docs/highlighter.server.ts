@@ -14,6 +14,7 @@ function getHighlighter() {
       { ...layoutGrammar, name: 'cvolo-layout', aliases: ['layout'] } as any,
       { ...projectGrammar, name: 'cvolo-project', aliases: ['cvolo-project', 'cvproj'] } as any,
       'json',
+      'toml',
       'xml',
       'c',
       'llvm',
@@ -38,7 +39,7 @@ function inferLanguage(code: string, requested?: string) {
     return 'text';
   }
   if (lang === 'antlr') return 'text';
-  if (['json', 'xml', 'c', 'llvm', 'markdown', 'md', 'bash', 'sh', 'javascript', 'js', 'typescript', 'ts', 'diff', 'patch'].includes(lang)) {
+  if (['json', 'toml', 'xml', 'c', 'llvm', 'markdown', 'md', 'bash', 'sh', 'javascript', 'js', 'typescript', 'ts', 'diff', 'patch'].includes(lang)) {
     const aliases: Record<string, string> = { md: 'markdown', sh: 'bash', js: 'javascript', ts: 'typescript', patch: 'diff' };
     return aliases[lang] ?? lang;
   }
