@@ -463,7 +463,10 @@ function route(edge: Edge, items: Layout[], canvas: Rect): Point[] {
   // from obstacle boundaries; no pixel-based search or unbounded recursion.
   const xs = [(a.x + b.x) / 2, 10, canvas.w - 10, ...corridors.flatMap((r) => [r.x - 3, r.x + r.w + 3])];
   const ys = [(a.y + b.y) / 2, 10, canvas.h - 10, ...corridors.flatMap((r) => [r.y - 3, r.y + r.h + 3])];
+  const middleY = (start.y + end.y) / 2;
+  const centeredBranch = !edge.arrow && fromSide === 'bottom' && toSide === 'top' && start.y < end.y;
   const candidates: Point[][] = [
+    ...(centeredBranch ? [[a, { x: a.x, y: middleY }, { x: b.x, y: middleY }, b]] : []),
     [a, { x: a.x, y: b.y }, b],
     [a, { x: b.x, y: a.y }, b],
     ...xs.map((x) => [a, { x, y: a.y }, { x, y: b.y }, b]),
@@ -490,7 +493,14 @@ function route(edge: Edge, items: Layout[], canvas: Rect): Point[] {
     const clearance = edge.arrow && points.length > 2
       ? 4 * (Math.max(0, edge.gap + 12 - firstLeg) + Math.max(0, edge.gap + 18 - lastLeg))
       : 0;
-    const score = length + intersections * 8 + clearance;
+    // Prefer a shared horizontal branch centered in the whitespace rather
+    // than a short terminal leg right against a child node.
+    const branchPenalty = centeredBranch && start.x !== end.x
+      ? points.slice(1).reduce((sum, point, index) => {
+        const previous = points[index];
+        return sum + (point.y === previous.y ? Math.abs(point.y - middleY) * .25 : 0);
+      }, 0) : 0;
+    const score = length + intersections * 8 + clearance + branchPenalty;
     if (score < cost) { best = points; cost = score; }
   }
   if (!best) fail('cannot route ' + edge.from + ' → ' + edge.to + '; increase gaps or specify edge sides');

@@ -1,10 +1,10 @@
-import { createHighlighter, type Highlighter } from 'shiki';
+import { createHighlighter, type HighlighterCore } from 'shiki';
 import type { CodeTokens } from '../../../packages/visuals/src/index.ts';
 import cvoloGrammar from '../grammars/cvolo.tmLanguage.json' with { type: 'json' };
 import layoutGrammar from '../grammars/cvolo-layout.tmLanguage.json' with { type: 'json' };
 import projectGrammar from '../grammars/cvolo-project.tmLanguage.json' with { type: 'json' };
 
-let highlighterPromise: Promise<Highlighter> | undefined;
+let highlighterPromise: Promise<HighlighterCore> | undefined;
 
 function getHighlighter() {
   highlighterPromise ??= createHighlighter({

@@ -3,8 +3,8 @@
   import { Check, ChevronDown } from '@lucide/svelte';
 
   let { select }: { select: HTMLSelectElement } = $props();
-  const items = Array.from(select.options, (option) => ({ value: option.value, label: option.text }));
-  let value = $state(select.value);
+  const items = $derived(Array.from(select.options, (option) => ({ value: option.value, label: option.text })));
+  let value = $state('');
   let disabled = $state(false);
 
   $effect(() => {
@@ -19,9 +19,11 @@
   });
 
   $effect(() => {
-    const sync = () => { value = select.value; };
-    select.addEventListener('input', sync);
-    return () => select.removeEventListener('input', sync);
+    const element = select;
+    const sync = () => { value = element.value; };
+    sync();
+    element.addEventListener('input', sync);
+    return () => element.removeEventListener('input', sync);
   });
 
   function change(next: string) {

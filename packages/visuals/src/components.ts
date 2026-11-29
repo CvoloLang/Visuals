@@ -56,7 +56,7 @@ function lowerLegend(element: DocumentObject): DocumentObject {
 
 function lowerTree(element: DocumentObject, edges: DocumentObject[]): DocumentObject {
   allowed(element, ['kind', 'root', 'levelGap', 'siblingGap', 'id'], 'tree');
-  const levelGap = gap(element.levelGap, 44, 'tree levelGap');
+  const levelGap = gap(element.levelGap, 56, 'tree levelGap');
   const siblingGap = gap(element.siblingGap, 18, 'tree siblingGap');
   let nodeCount = 0;
   const identifiers = new Set<string>();
