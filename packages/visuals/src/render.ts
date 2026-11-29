@@ -742,7 +742,13 @@ function build(source: string, state: State = {}, embedded = false, windows: Num
   if (width > 1800 || height > 2400) fail('diagram exceeds 1800 × 2400 units; split it into smaller figures');
   shift(layout, (width - layout.bounds.w) / 2, 24 + headerHeight);
   const items = collect(layout);
-  const edges = diagram.edges.map((edge) => ({ edge, points: route(edge, items, { x: 0, y: 0, w: width, h: height }) }));
+  const edgeOccurrences = new Map<string, number>();
+  const edges = diagram.edges.map(edge => {
+    const pair = edge.from + ':' + edge.to;
+    const occurrence = edgeOccurrences.get(pair) ?? 0;
+    edgeOccurrences.set(pair, occurrence + 1);
+    return { edge, key: pair + ':' + occurrence, points: route(edge, items, { x: 0, y: 0, w: width, h: height }) };
+  });
 
   function svg(theme: Theme) {
     const title = diagram.title || 'Diagram';
@@ -755,7 +761,10 @@ function build(source: string, state: State = {}, embedded = false, windows: Num
       '" font-family="system-ui, sans-serif"><title>' + escape(title) + '</title><desc>' + escape(diagram.caption) + '</desc>' +
       '<rect x="1" y="1" width="' + (width - 2) + '" height="' + (height - 2) +
       '" rx="' + (diagram.style.radius ?? 12) + '" fill="' + (diagram.style.fill ?? color(theme, 'background')) + '" fill-opacity="' + (diagram.style.fillOpacity ?? 1) + '" stroke="' + (diagram.style.stroke ?? color(theme, 'frame')) + '" stroke-opacity="' + (diagram.style.strokeOpacity ?? 1) + '"/>' +
-      header + paint(layout, theme) + edges.map(({ edge, points }) => paintEdge(points, edge, theme, edgeAnnotations(edge, items))).join('') +
+      header + paint(layout, theme) + edges.map(({ edge, key, points }) => {
+        const markup = paintEdge(points, edge, theme, edgeAnnotations(edge, items));
+        return theme === 'book' ? '<g data-visual-edge="' + escape(key) + '">' + markup + '</g>' : markup;
+      }).join('') +
       footer + '</svg>';
   }
   return { svg, width, height, title: diagram.title, align: diagram.align };

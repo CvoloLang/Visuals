@@ -3,7 +3,7 @@ import { getSharedScope, projectSharedState } from './shared-state.ts';
 import { applyAction, getActions, isActionEnabled, supportsStateUpdates } from './state-actions.ts';
 import { enhanceMaskEditors } from './mask-editor-view.ts';
 import { readMask } from './mask-editor.ts';
-import { replaceVisualSvg } from './motion.ts';
+import { replaceVisualSvg, cancelVisualMotion } from './motion.ts';
 import { enhanceVisualInspection } from './inspection.ts';
 import { enhanceNumberEditors, numberEditorWindows } from './number-editor-view.ts';
 import { readNumberGrid } from './number-editor.ts';
@@ -401,6 +401,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     article.removeEventListener('change',onInput);
     article.removeEventListener('click',onAction);
     article.removeEventListener('click',onNumberStep);
+    for (const scroll of article.querySelectorAll<HTMLElement>('.book-diagram-scroll')) cancelVisualMotion(scroll);
     destroyPlayback();
     inspection.destroy();
     destroyFieldEditors();

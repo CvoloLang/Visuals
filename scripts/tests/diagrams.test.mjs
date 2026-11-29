@@ -689,3 +689,12 @@ test('inspector metadata validates nested properties, source ranges and safe lin
   document.body.inspector.links[0].href = 'javascript:alert(1)';
   assert.throws(() => renderDiagramSvg(JSON.stringify(document)), /unsafe inspector link/);
 });
+
+test('embedded edges have stable keys while exported edges remain plain SVG', async () => {
+  const { renderDiagramView } = await import('../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({ body: { kind: 'column', children: [
+    { kind: 'node', id: 'a', title: 'A' }, { kind: 'node', id: 'b', title: 'B' }
+  ] }, edges: [{ from: 'a', to: 'b' }] });
+  assert.match(renderDiagramView(source).svg, /data-visual-edge="a:b:0"/);
+  assert.doesNotMatch(renderDiagramSvg(source), /data-visual-edge/);
+});

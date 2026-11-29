@@ -1,72 +1,226 @@
-/** Animate independent SVG groups by stable keys. The final SVG remains
- * authoritative: animation is a browser-only enhancement, never exported. */
-type Snapshot = { box: DOMRect; node: SVGGElement; clone: SVGGElement };
+/** Animate independent SVG groups by stable keys. All animation state
+ * belongs to the host, not the authored model or the portable SVG. */
+type ShapeStyle = { fill: string; stroke: string };
+type Snapshot = { box: DOMRect; node: SVGGElement; clone: SVGGElement; colors: ShapeStyle[]; opacity: string };
+type Motion = { animations: Set<Animation>; cancelFrames: Set<() => void> };
+const activeMotion = new WeakMap<HTMLElement, Motion>();
+const timing = { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' };
+
+export function cancelVisualMotion(host: HTMLElement) {
+  const motion = activeMotion.get(host);
+  if (!motion) return;
+  for (const cancel of motion.cancelFrames) cancel();
+  for (const animation of motion.animations) animation.cancel();
+  activeMotion.delete(host);
+}
+
+function shapes(node: SVGGElement) {
+  return Array.from(node.querySelectorAll<SVGElement>('rect,ellipse,path,polygon,polyline,text,tspan'));
+}
 
 function snapshots(svg: SVGSVGElement): Map<string, Snapshot> {
   const result = new Map<string, Snapshot>();
   for (const node of svg.querySelectorAll<SVGGElement>('[data-visual-key]')) {
     const box = node.getBoundingClientRect();
-    if (box.width > 0 && box.height > 0) {
-      result.set(node.dataset.visualKey!, { box, node, clone: node.cloneNode(true) as SVGGElement });
-    }
+    if (box.width <= 0 || box.height <= 0) continue;
+    const colors = shapes(node).map(shape => {
+      const style = getComputedStyle(shape);
+      return { fill: style.fill, stroke: style.stroke };
+    });
+    result.set(node.dataset.visualKey!, { box, node, clone: node.cloneNode(true) as SVGGElement, colors,
+      opacity: getComputedStyle(node).opacity });
   }
   return result;
 }
 
 function transform(from: DOMRect, to: DOMRect, screen: DOMMatrix): string {
-  // Convert screen-space displacement to SVG user units. Use the viewport
-  // origin so resizing the figure and changing its viewBox both work.
   const inverse = screen.inverse();
-  const a = new DOMPoint(from.left, from.top).matrixTransform(inverse);
-  const b = new DOMPoint(to.left, to.top).matrixTransform(inverse);
-  const sx = from.width / to.width, sy = from.height / to.height;
-  return 'matrix('+sx+',0,0,'+sy+','+(a.x-b.x*sx)+','+(a.y-b.y*sy)+')';
+  const origin = new DOMPoint(from.left, from.top).matrixTransform(inverse);
+  const target = new DOMPoint(to.left, to.top).matrixTransform(inverse);
+  const scaleX = from.width / to.width;
+  const scaleY = from.height / to.height;
+  return 'matrix(' + scaleX + ',0,0,' + scaleY + ',' +
+    (origin.x - target.x * scaleX) + ',' + (origin.y - target.y * scaleY) + ')';
+}
+
+function animate(motion: Motion, node: SVGElement, frames: Keyframe[], complete?: () => void) {
+  const animation = node.animate(frames, timing);
+  motion.animations.add(animation);
+  const cleanup = () => {
+    motion.animations.delete(animation);
+    complete?.();
+  };
+  animation.onfinish = cleanup;
+  animation.oncancel = cleanup;
+}
+
+function prepareGhost(node: SVGGElement) {
+  for (const attribute of Array.from(node.attributes)) {
+    if (attribute.name.startsWith('data-visual-') || ['tabindex', 'role', 'aria-pressed', 'aria-label'].includes(attribute.name)) {
+      node.removeAttribute(attribute.name);
+    }
+  }
+  node.setAttribute('aria-hidden', 'true');
+  node.style.pointerEvents = 'none';
+  node.style.transformOrigin = '0 0';
+  node.style.transformBox = 'view-box';
+}
+
+function animateColors(motion: Motion, previous: Snapshot, current: Snapshot) {
+  const before = shapes(previous.clone);
+  const after = shapes(current.node);
+  if (before.length !== after.length || before.some((shape, index) => shape.tagName !== after[index].tagName)) return;
+  after.forEach((shape, index) => {
+    const oldColors = previous.colors[index];
+    const newColors = current.colors[index];
+    const from: Keyframe = {};
+    const to: Keyframe = {};
+    for (const property of ['fill', 'stroke'] as const) {
+      if (oldColors[property] !== newColors[property] && oldColors[property] !== 'none' && newColors[property] !== 'none') {
+        from[property] = oldColors[property];
+        to[property] = newColors[property];
+      }
+    }
+    if (Object.keys(from).length) animate(motion, shape, [from, to]);
+  });
+}
+
+type EdgeSnapshot = { key: string; clone: SVGGElement; markup: string };
+function edgeSnapshots(svg: SVGSVGElement): Map<string, EdgeSnapshot> {
+  return new Map(Array.from(svg.querySelectorAll<SVGGElement>('[data-visual-edge]'), node => [
+    node.dataset.visualEdge!, { key: node.dataset.visualEdge!, clone: node.cloneNode(true) as SVGGElement, markup: node.innerHTML }
+  ]));
+}
+
+function points(value: string | null): number[] {
+  return (value ?? '').trim().split(/[\s,]+/).filter(Boolean).map(Number);
+}
+
+/** Interpolate only compatible paths (same count and orientation of
+ * segments, no labels or clipping changes). Otherwise cross-fade. */
+function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGElement, conversion: DOMMatrix): boolean {
+  if (previous.querySelector('text') || current.querySelector('text')) return false;
+  if (previous.querySelectorAll('polyline').length !== 1 || current.querySelectorAll('polyline').length !== 1) return false;
+  const oldShapes = Array.from(previous.children);
+  const newShapes = Array.from(current.children);
+  if (oldShapes.length !== newShapes.length) return false;
+  const transitions: { shape: Element; from: number[]; to: number[]; final: string }[] = [];
+  for (const [index, shape] of newShapes.entries()) {
+    const oldShape = oldShapes[index];
+    if (shape.tagName !== oldShape.tagName || !['polyline', 'polygon'].includes(shape.tagName)) return false;
+    if (['fill', 'stroke', 'stroke-width', 'stroke-opacity', 'fill-opacity', 'stroke-dasharray'].some(attribute =>
+      shape.getAttribute(attribute) !== oldShape.getAttribute(attribute))) return false;
+    const raw = points(oldShape.getAttribute('points'));
+    const final = shape.getAttribute('points') ?? '';
+    const to = points(final);
+    if (raw.length !== to.length || raw.length < 4 || raw.length % 2 || [...raw, ...to].some(value => !Number.isFinite(value))) return false;
+    const from: number[] = [];
+    for (let position = 0; position < raw.length; position += 2) {
+      const point = new DOMPoint(raw[position], raw[position + 1]).matrixTransform(conversion);
+      from.push(point.x, point.y);
+    }
+    if (shape.tagName === 'polyline') {
+      for (let position = 2; position < to.length; position += 2) {
+        const oldVertical = Math.abs(from[position] - from[position - 2]) < .001;
+        const newVertical = Math.abs(to[position] - to[position - 2]) < .001;
+        if (oldVertical !== newVertical) return false;
+      }
+    }
+    transitions.push({ shape, from, to, final });
+  }
+  let frame = 0;
+  const start = performance.now();
+  function restore() {
+    cancelAnimationFrame(frame);
+    for (const transition of transitions) transition.shape.setAttribute('points', transition.final);
+    motion.cancelFrames.delete(restore);
+  }
+  function draw(progress: number) {
+    const eased = 1 - (1 - progress) ** 3;
+    for (const { shape, from, to } of transitions) {
+      const coordinates = from.map((value, index) => value + (to[index] - value) * eased);
+      const pairs: string[] = [];
+      for (let index = 0; index < coordinates.length; index += 2) pairs.push(coordinates[index] + ',' + coordinates[index + 1]);
+      shape.setAttribute('points', pairs.join(' '));
+    }
+  }
+  function tick(now: number) {
+    const progress = Math.min(1, Math.max(0, (now - start) / timing.duration));
+    if (progress >= 1) { restore(); return; }
+    draw(progress);
+    frame = requestAnimationFrame(tick);
+  }
+  draw(0);
+  motion.cancelFrames.add(restore);
+  frame = requestAnimationFrame(tick);
+  return true;
 }
 
 export function replaceVisualSvg(host: HTMLElement, markup: string) {
   const old = host.querySelector('svg');
-  const animate = old && typeof old.animate === 'function' &&
+  const shouldAnimate = old && typeof old.animate === 'function' &&
     !host.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const before = animate ? snapshots(old) : new Map<string, Snapshot>();
+  const before = shouldAnimate ? snapshots(old) : new Map<string, Snapshot>();
+  const previousEdges = shouldAnimate ? edgeSnapshots(old) : new Map<string, EdgeSnapshot>();
+  const oldScreen = shouldAnimate ? old.getScreenCTM() : null;
+  // Capture the actual in-flight geometry before canceling the old motion.
+  cancelVisualMotion(host);
   host.innerHTML = markup;
   const svg = host.querySelector('svg');
   const screen = svg?.getScreenCTM();
-  if (!animate || !svg || !screen || !screen.is2D || !screen.a || !screen.d) return;
+  if (!shouldAnimate || !svg || !screen || !screen.is2D || !screen.a || !screen.d) return;
+
+  const motion: Motion = { animations: new Set(), cancelFrames: new Set() };
+  activeMotion.set(host, motion);
   const after = snapshots(svg);
-  const timing = { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' };
   for (const [key, current] of after) {
     const previous = before.get(key);
     current.node.style.transformOrigin = '0 0';
     current.node.style.transformBox = 'view-box';
     if (!previous) {
-      current.node.animate([{opacity:0},{opacity:1}],timing);
+      animate(motion, current.node, [{ opacity: 0 }, { opacity: 1 }]);
       continue;
     }
-    const a=previous.box,b=current.box;
-    if (Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.width-b.width)+Math.abs(a.height-b.height) > .5) {
-      current.node.animate([{transform:transform(a,b,screen)},{transform:'none'}],timing);
+    const a = previous.box;
+    const b = current.box;
+    const displaced = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.width - b.width) + Math.abs(a.height - b.height) > .5;
+    if (displaced || Number(previous.opacity) < .99) {
+      animate(motion, current.node, [
+        { transform: displaced ? transform(a, b, screen) : 'none', opacity: Number(previous.opacity) },
+        { transform: 'none', opacity: 1 }
+      ]);
     }
+    animateColors(motion, previous, current);
   }
   for (const [key, previous] of before) {
     if (after.has(key)) continue;
     const ghost = previous.clone;
-    ghost.removeAttribute('data-visual-key');
-    ghost.removeAttribute('data-visual-inspect');
-    ghost.removeAttribute('data-visual-link');
-    ghost.removeAttribute('tabindex');
-    ghost.removeAttribute('role');
-    ghost.removeAttribute('aria-pressed');
-    ghost.setAttribute('aria-hidden','true');
-    ghost.style.pointerEvents='none';
-    ghost.style.transformOrigin='0 0';
-    ghost.style.transformBox='view-box';
+    prepareGhost(ghost);
     svg.append(ghost);
-    const box=ghost.getBoundingClientRect();
+    const box = ghost.getBoundingClientRect();
     if (!box.width || !box.height) { ghost.remove(); continue; }
-    const matrix=transform(previous.box,box,screen);
-    ghost.style.transform=matrix;
-    const animation=ghost.animate([{opacity:1},{opacity:0}],timing);
-    animation.onfinish=()=>ghost.remove();
-    animation.oncancel=()=>ghost.remove();
+    ghost.style.transform = transform(previous.box, box, screen);
+    animate(motion, ghost, [{ opacity: Number(previous.opacity) }, { opacity: 0 }], () => ghost.remove());
   }
+
+  if (!oldScreen || !oldScreen.is2D) return;
+  const conversion = screen.inverse().multiply(oldScreen);
+  const currentEdges = Array.from(svg.querySelectorAll<SVGGElement>('[data-visual-edge]'));
+  function fadeOld(previous: EdgeSnapshot) {
+    const ghost = previous.clone;
+    prepareGhost(ghost);
+    ghost.setAttribute('transform', 'matrix(' + [conversion.a, conversion.b, conversion.c, conversion.d, conversion.e, conversion.f].join(' ') + ')');
+    svg!.append(ghost);
+    animate(motion, ghost, [{ opacity: 1 }, { opacity: 0 }], () => ghost.remove());
+  }
+  for (const edge of currentEdges) {
+    const key = edge.dataset.visualEdge!;
+    const previous = previousEdges.get(key);
+    previousEdges.delete(key);
+    if (previous?.markup === edge.innerHTML && conversion.isIdentity) continue;
+    if (previous && interpolateEdge(motion, previous.clone, edge, conversion)) continue;
+    if (previous) fadeOld(previous);
+    animate(motion, edge, [{ opacity: 0 }, { opacity: 1 }]);
+  }
+  for (const previous of previousEdges.values()) fadeOld(previous);
 }
