@@ -645,3 +645,24 @@ test('code blocks preserve whitespace and safely render prepared dual-theme toke
   assert.throws(() => renderDiagramSvg(prepared.replace('#112233', 'url(evil)')), /hex color/);
   assert.throws(() => renderDiagramSvg(prepared.replace('"text":"int X;"', '"text":"different"')), /source exactly/);
 });
+
+for (const locale of ['ru', 'en']) {
+  test('component examples render in both themes (' + locale + ')', async () => {
+    const { getVariants, getControls, getState, applyAction, prepareCodeHighlights } = await import('../../packages/visuals/src/index.ts');
+    const url = new URL('../../src/content/main/' + locale + '/authoring/02-code-and-sources/2-13-visual-components.md', import.meta.url);
+    const diagrams = extractDiagrams(await readFile(url, 'utf8'));
+    assert.equal(diagrams.length, 3);
+    for (const { source } of diagrams) {
+      const prepared = await prepareCodeHighlights(source, async code =>
+        code.split('\n').map(line => line ? [{ text: line, light: '#112233', dark: '#AABBCC' }] : []));
+      for (const state of getVariants(prepared)) {
+        for (const theme of ['light', 'dark']) assert.match(renderDiagramSvg(prepared, theme, state), /<\/svg>$/);
+      }
+      assert.match(renderDiagramFigure(prepared, locale, 'components', source), /book-diagram/);
+    }
+    const queue = diagrams[0].source;
+    const state = getState(getControls(queue));
+    assert.deepEqual(applyAction(queue, state, 'dequeue').queue, [20, 30]);
+    assert.deepEqual(applyAction(queue, state, 'enqueue').queue, [10, 20, 30, 40]);
+  });
+}

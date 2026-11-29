@@ -24,7 +24,9 @@ Implementation in feature branch; full browser acceptance remains pending.
 
 ## 2. Component completion
 
-- Finish reusable number/text/boolean inputs and action buttons (basic implementation delivered with state engine).
+Implementation in feature branch; full browser and Shiki integration acceptance remains pending.
+
+- Reusable number/text/boolean inputs and action buttons, including bounded numeric steppers.
 - Common control visibility and disabled conditions; validate on both rendering and interaction.
 - Legend and status indicators using existing primitives where possible; a small, safe icon set.
 - Code representation with line numbers and highlighting; reuse the existing Book highlighter through an adapter, not a separate syntax grammar.

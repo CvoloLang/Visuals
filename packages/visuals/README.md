@@ -38,3 +38,7 @@ Stable node IDs and memory-strip/segment ID pairs enable browser-only transition
 ## State and actions
 
 The state engine supports scalar inputs, bounded homogeneous lists, safe expressions, conditional views, bounded mapping, and transactional declarative actions. Explicit shared scopes synchronize compatible scalar/list controls within an article or standalone HTML document. See authoring section 2.12 for examples in both locales. The API remains framework-independent. See [ROADMAP.md](ROADMAP.md) for the agreed release scope.
+
+## Visual components
+
+Controls support boolean visibility and enable conditions. Number controls have bounded steppers. Legends and trees lower to the existing primitives and router; icons use fixed SVG paths. Code blocks support numbered lines and highlighted line ranges. `prepareCodeHighlights` accepts an optional host token adapter, shared by Book and its CLI, while the renderer remains independent of Shiki. See authoring section 2.13.
