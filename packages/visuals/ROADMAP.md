@@ -74,6 +74,8 @@ PNG export is deferred unless documentation actually needs it.
 - Verify large data windows, bounds, security, keyboard behavior, reduced motion, listener cleanup, and portable HTML.
 - Verify generated English SVG gallery against source.
 
+The authoring guide is organized as a dedicated Visuals chapter (3). Section 3.12 adds indexed list, LIFO stack, FIFO queue and deque acceptance scenarios using existing state operations, with boundary and transition tests.
+
 Reference scenarios: stack/heap, array/slice, structure layout and optimization, ownership, generic specialization, AoS/SoA, bitwise operations, endianness, fixed-block allocator, stack/queue, sorting, AST, constraints, matrix multiplication, diagnostics. Implement examples using general primitives; do not make one new engine per scenario.
 
 ## 7. Release

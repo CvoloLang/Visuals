@@ -836,3 +836,60 @@ test('TOML rejects unsafe keys and unrepresentable integers', async () => {
   assert.throws(() => normalizeDiagramDocument('__proto__ = {}', 'toml'));
   assert.throws(() => normalizeDiagramDocument('width = 9007199254740993', 'toml'), /non-JSON value/);
 });
+
+for (const locale of ['en', 'ru']) {
+  test('collection examples implement indexed, LIFO, FIFO and deque operations (' + locale + ')', async () => {
+    const { getControls, getState, getActions, applyAction, isActionEnabled } = await import('../../packages/visuals/src/index.ts');
+    const url = new URL('../../src/content/main/' + locale + '/authoring/03-visuals/3-12-collection-simulations.md', import.meta.url);
+    const diagrams = extractDiagrams(await readFile(url, 'utf8'));
+    assert.equal(diagrams.length, 4);
+    const scenarios = [
+      { actions: [['insert', [10, 40, 20, 30]], ['replace', [10, 40, 20, 30]], ['remove', [10, 20, 30]], ['add', [10, 20, 30, 40]]], add: 'add', remove: 'remove' },
+      { actions: [['push', [10, 20, 30, 40]], ['pop', [10, 20, 30]]], add: 'push', remove: 'pop' },
+      { actions: [['enqueue', [10, 20, 30, 40]], ['dequeue', [20, 30, 40]]], add: 'enqueue', remove: 'dequeue' },
+      { actions: [['pushFront', [40, 10, 20, 30]], ['pushBack', [40, 10, 20, 30, 40]], ['popFront', [10, 20, 30, 40]], ['popBack', [10, 20, 30]]], add: 'pushBack', remove: 'popFront' }
+    ];
+    for (const [index, { source }] of diagrams.entries()) {
+      const controls = getControls(source);
+      const actions = getActions(source);
+      const scenario = scenarios[index];
+      let state = getState(controls);
+      function checkSvg() {
+        for (const theme of ['light', 'dark']) assert.match(renderDiagramSvg(source, theme, state), /<\/svg>$/);
+      }
+      function step(action, expected) {
+        state = applyAction(source, state, action);
+        assert.deepEqual(state.items, expected);
+        checkSvg();
+      }
+      function enabled(id) {
+        return isActionEnabled(source, state, actions.find(action => action.id === id));
+      }
+      checkSvg();
+      assert.match(renderDiagramFigure(source, locale, 'collection-' + index), /data-diagram-action/);
+      for (const [action, expected] of scenario.actions) step(action, expected);
+      step('reset', [10, 20, 30]);
+      if (index === 0) {
+        state = getState(controls, { ...state, value: 99 });
+        step('replace', [10, 99, 30]);
+        state = getState(controls, { ...state, index: 3 });
+        assert.equal(enabled('replace'), false);
+        assert.equal(enabled('remove'), false);
+        step('insert', [10, 99, 30, 99]);
+        state = getState(controls, { ...state, index: 5 });
+        assert.equal(enabled('insert'), false);
+        step('reset', [10, 20, 30]);
+      }
+      while (state.items.length < 6) {
+        state = applyAction(source, state, scenario.add);
+        checkSvg();
+      }
+      assert.equal(enabled(scenario.add), false);
+      assert.throws(() => applyAction(source, state, scenario.add), /disabled/);
+      step('clear', []);
+      assert.equal(enabled(scenario.remove), false);
+      assert.throws(() => applyAction(source, state, scenario.remove), /disabled/);
+      step('reset', [10, 20, 30]);
+    }
+  });
+}

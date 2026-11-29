@@ -1,2 +1,2 @@
 order = 3
-pages = ["3-1-diagrams","3-2-interactive-diagrams","3-3-step-diagrams","3-4-interactive-editors","3-5-animated-diagrams","3-6-memory-visualizations","3-7-state-and-actions","3-8-visual-components","3-9-visual-interactions","3-10-visual-styles","3-11-visual-portability"]
+pages = ["3-1-diagrams","3-2-interactive-diagrams","3-3-step-diagrams","3-4-interactive-editors","3-5-animated-diagrams","3-6-memory-visualizations","3-7-state-and-actions","3-8-visual-components","3-9-visual-interactions","3-10-visual-styles","3-11-visual-portability", "3-12-collection-simulations"]
