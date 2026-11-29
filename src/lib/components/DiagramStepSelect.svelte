@@ -5,6 +5,18 @@
   let { select }: { select: HTMLSelectElement } = $props();
   const items = Array.from(select.options, (option) => ({ value: option.value, label: option.text }));
   let value = $state(select.value);
+  let disabled = $state(false);
+
+  $effect(() => {
+    const slot = select.closest<HTMLElement>('[data-diagram-control-slot]');
+    if (!slot) return;
+    const synchronize = () => { disabled = slot.inert || slot.hidden || select.disabled; };
+    synchronize();
+    const observer = new MutationObserver(synchronize);
+    observer.observe(slot, { attributes: true, attributeFilter: ['inert', 'hidden'] });
+    observer.observe(select, { attributes: true, attributeFilter: ['disabled'] });
+    return () => observer.disconnect();
+  });
 
   $effect(() => {
     const sync = () => { value = select.value; };
@@ -13,14 +25,14 @@
   });
 
   function change(next: string) {
-    if (!next || !items.some((item) => item.value === next)) return;
+    if (disabled || !next || !items.some((item) => item.value === next)) return;
     value = next;
     select.value = next;
     select.dispatchEvent(new Event('input', { bubbles: true }));
   }
 </script>
 
-<Select.Root type="single" {value} {items} onValueChange={change}>
+<Select.Root type="single" {value} {items} {disabled} onValueChange={change}>
   <Select.Trigger aria-label={select.getAttribute('aria-label') ?? 'Step'}
     class="group flex min-h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-left text-sm text-zinc-700 outline-none hover:border-zinc-400 focus-visible:ring-2 focus-visible:ring-violet-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
     <span class="min-w-0 flex-1 truncate">{items.find((item) => item.value === value)?.label ?? ''}</span>

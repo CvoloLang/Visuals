@@ -588,3 +588,24 @@ for (const lang of ['ru', 'en']) {
     assert.match(renderDiagramSvg(stack, 'light', empty), /<\/svg>$/);
   });
 }
+
+test('control conditions preserve values and validate boolean expressions', async () => {
+  const { getControls, getState, getControlAvailability } = await import('../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({
+    controls: [
+      { kind: 'toggle', id: 'advanced', label: 'Advanced', default: false },
+      { kind: 'number', id: 'size', label: 'Size', min: 1, max: 16, default: 4,
+        visibleWhen: { $var: 'advanced' }, enabledWhen: { $var: 'advanced' } },
+      { kind: 'bits', id: 'flags', label: 'Flags', default: 0, enabledWhen: false }
+    ],
+    body: { kind: 'node', title: 'Example' }
+  });
+  const controls = getControls(source);
+  const initial = getState(controls);
+  assert.deepEqual(getControlAvailability(source, initial, controls[1]), { visible: false, enabled: false });
+  assert.deepEqual(getControlAvailability(source, getState(controls, { advanced: true }), controls[1]), { visible: true, enabled: true });
+  assert.equal(initial.size, 4);
+  assert.match(renderDiagramFigure(source, 'en', 'conditions'), /data-diagram-control-slot="size" hidden inert/);
+  assert.match(renderDiagramFigure(source, 'en', 'conditions'), /data-diagram-number-step="1"/);
+  assert.throws(() => renderDiagramFigure(source.replace('"enabledWhen":false', '"enabledWhen":1'), 'en', 'invalid'), /boolean/);
+});

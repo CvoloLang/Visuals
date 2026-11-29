@@ -8,7 +8,7 @@ import { enhanceNumberEditors, numberEditorWindows } from './number-editor-view.
 import { readNumberGrid } from './number-editor.ts';
 import { enhanceFieldEditors } from './field-editor-view.ts';
 import { readFieldRows } from './field-editor.ts';
-import { getControls, getState, type State } from './model.ts';
+import { getControls, getState, getControlAvailability, type State } from './model.ts';
 import { renderDiagramSvg, renderDiagramView } from './render.ts';
 
 /** One delegated listener per article; native form controls retain focus. */
@@ -26,6 +26,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
       const controls = getControls(source);
       const state = states.get(figure) ?? getState(controls);
       syncActions(figure, source, state);
+      syncAvailability(figure, source, state);
       const windows = numberEditorWindows(figure);
       const view = renderDiagramView(source, state, windows);
       const exports = ['light','dark'].map((theme) => ({
@@ -70,6 +71,25 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
       pending = new Set();
       for (const item of current) if (article.contains(item)) redraw(item);
     });
+  }
+
+  function syncAvailability(figure: HTMLElement, source: string, state: State) {
+    for (const control of getControls(source)) {
+      const slot = figure.querySelector<HTMLElement>('[data-diagram-control-slot="' + control.id + '"]');
+      if (!slot) continue;
+      const availability = getControlAvailability(source, state, control);
+      slot.hidden = !availability.visible;
+      slot.inert = !availability.enabled;
+      slot.toggleAttribute('aria-disabled', !availability.enabled);
+      if (!availability.enabled) slot.setAttribute('aria-disabled', 'true');
+      if (control.kind === 'number') {
+        const value = Number(state[control.id]);
+        const previous = slot.querySelector<HTMLButtonElement>('[data-diagram-number-step="-1"]');
+        const next = slot.querySelector<HTMLButtonElement>('[data-diagram-number-step="1"]');
+        if (previous) previous.disabled = value <= control.min;
+        if (next) next.disabled = value >= control.max;
+      }
+    }
   }
 
   function syncActions(figure: HTMLElement, source: string, state: State) {
@@ -133,6 +153,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     // Validate every peer and every action condition before publishing any
     // state. Rendering can then remain batched in the existing animation frame.
     for (const update of updates) {
+      for (const control of getControls(update.source)) getControlAvailability(update.source, update.state, control);
       for (const action of getActions(update.source)) {
         isActionEnabled(update.source, update.state, action);
       }
@@ -141,6 +162,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     for (const update of updates) {
       if (update.sync) syncControls(update.figure, update.source, update.state, update.changed);
       syncActions(update.figure, update.source, update.state);
+      syncAvailability(update.figure, update.source, update.state);
       queueRedraw(update.figure);
     }
   }
@@ -184,6 +206,11 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     if (control.kind !== 'number' && event.type === 'change') return;
     const previous = states.get(figure) ?? getState(controls);
     try {
+      const availability = getControlAvailability(source, previous, control);
+      if (!availability.visible || !availability.enabled) {
+        if (supportsStateUpdates(control)) syncControls(figure, source, previous, [id]);
+        return;
+      }
       let value: unknown;
       if (control.kind === 'bits' || control.kind === 'blocks') {
         value = readMask(control, Number(input.value));
@@ -214,6 +241,19 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
       showError(figure, cause);
     }
   }
+  function onNumberStep(event: MouseEvent) {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('[data-diagram-number-step]');
+    const slot = button?.closest<HTMLElement>('[data-diagram-control-slot]');
+    const input = slot?.querySelector<HTMLInputElement>('input[type="number"]');
+    if (!button || button.disabled || !slot || slot.hidden || slot.inert || !input) return;
+    // Native stepUp/stepDown apply the same min/max/step rules as typing.
+    if (button.dataset.diagramNumberStep === '1') input.stepUp();
+    else input.stepDown();
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    if (button.disabled) input.focus({ preventScroll: true });
+  }
+
   function syncSteps(select: HTMLSelectElement) {
     const steps = select.closest('.book-diagram-steps');
     if (!steps) return;
@@ -346,6 +386,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
   article.addEventListener('input',onInput);
   article.addEventListener('change',onInput);
   article.addEventListener('click',onAction);
+  article.addEventListener('click',onNumberStep);
   const destroyFieldEditors = enhanceFieldEditors(article);
   const destroyNumberEditors = enhanceNumberEditors(article);
   const destroyMaskEditors = enhanceMaskEditors(article);
@@ -357,6 +398,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     article.removeEventListener('input',onInput);
     article.removeEventListener('change',onInput);
     article.removeEventListener('click',onAction);
+    article.removeEventListener('click',onNumberStep);
     inspection.destroy();
     destroyFieldEditors();
     destroyNumberEditors();

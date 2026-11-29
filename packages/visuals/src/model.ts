@@ -17,7 +17,11 @@ export type State = Record<string, Scalar | Scalar[] | FieldRow[] | NumberGrid>;
 export type Option = { label: string; value: string | number };
 export type ChoiceControl = { kind: 'tabs' | 'select' | 'steps'; id: string; label: string; options: Option[]; default: string | number };
 export type RangeControl = { id: string; label: string; min: number; max: number; step: number; default: number } & ({ kind: 'slider' } | { kind: 'number' });
-export type Control = ChoiceControl | RangeControl | FieldControl | NumberControl | MaskControl | ValueControl;
+export type ControlConditions = {
+  visibleWhen?: unknown;
+  enabledWhen?: unknown;
+};
+export type Control = (ChoiceControl | RangeControl | FieldControl | NumberControl | MaskControl | ValueControl) & ControlConditions;
 type JsonObject = Record<string, unknown>;
 
 function fail(message: string): never { throw new Error('Diagram: ' + message); }
@@ -57,22 +61,23 @@ function controlsFrom(value: unknown): Control[] {
   if (!Array.isArray(value) || value.length > 12) fail('controls must be an array of at most 12 controls');
   const ids = new Set<string>();
   return value.map((raw): Control => {
-    const item = object(raw, 'control');
+    const { visibleWhen, enabledWhen, ...item } = object(raw, 'control');
+    const conditions = { visibleWhen, enabledWhen };
     const id = validId(item.id);
     if (ids.has(id)) fail('duplicate control ' + id);
     ids.add(id);
     const label = text(item.label, 'control label');
-    if (item.kind === 'bits' || item.kind === 'blocks') return parseMaskControl(item,id,label);
-    if (item.kind === 'array' || item.kind === 'matrix') return parseNumberControl(item,id,label);
-    if (item.kind === 'fields') return parseFieldControl(item,id,label);
-    if (item.kind === 'toggle' || item.kind === 'text' || item.kind === 'list') return parseValueControl(item, id, label);
+    if (item.kind === 'bits' || item.kind === 'blocks') return { ...parseMaskControl(item,id,label), ...conditions };
+    if (item.kind === 'array' || item.kind === 'matrix') return { ...parseNumberControl(item,id,label), ...conditions };
+    if (item.kind === 'fields') return { ...parseFieldControl(item,id,label), ...conditions };
+    if (item.kind === 'toggle' || item.kind === 'text' || item.kind === 'list') return { ...parseValueControl(item, id, label), ...conditions };
     if (item.kind === 'slider' || item.kind === 'number') {
       allowed(item, ['kind','id','label','min','max','step','default'], 'slider');
       const min = finite(item.min, 'min'), max = finite(item.max, 'max'), step = finite(item.step ?? 1, 'step');
       const initial = finite(item.default, 'default');
       if (max <= min || step <= 0 || initial < min || initial > max || !onStep(initial,min,step) ||
         !onStep(max,min,step) || (max-min)/step > 1000000) fail('invalid slider range or default');
-      return { kind: item.kind, id, label, min, max, step, default:initial };
+      return { kind: item.kind, id, label, min, max, step, default:initial, ...conditions };
     }
     if (item.kind !== 'tabs' && item.kind !== 'select' && item.kind !== 'steps') fail('unknown control kind');
     allowed(item, ['kind','id','label','options','default'], 'choice');
@@ -86,7 +91,7 @@ function controlsFrom(value: unknown): Control[] {
     if (new Set(options.map((option) => String(option.value))).size !== options.length) fail('duplicate option value');
     const initial = options.find((option) => option.value === item.default);
     if (!initial) fail('default must match an option value');
-    return { kind:item.kind, id, label, options, default:initial.value };
+    return { kind:item.kind, id, label, options, default:initial.value, ...conditions };
   });
 }
 
@@ -366,6 +371,17 @@ function createContext(input: JsonObject, overrides: State, windows: NumberWindo
 /** Evaluate a data expression using the same rules as diagram rendering. */
 export function evaluateExpression(source: string, state: State, expression: unknown): unknown {
   return expand(expression, createContext(root(source), state, {}), 0, { remaining: 16000 });
+}
+
+export type ControlAvailability = { visible: boolean; enabled: boolean };
+
+/** Conditions affect user interaction, not the lifetime of the stored value.
+ * A hidden control can still be used by expressions or an explicit action. */
+export function getControlAvailability(source: string, state: State, control: Control): ControlAvailability {
+  return {
+    visible: control.visibleWhen === undefined || boolean(evaluateExpression(source, state, control.visibleWhen)),
+    enabled: control.enabledWhen === undefined || boolean(evaluateExpression(source, state, control.enabledWhen))
+  };
 }
 
 /** Resolve one state into a plain, validated-by-renderer diagram JSON. */

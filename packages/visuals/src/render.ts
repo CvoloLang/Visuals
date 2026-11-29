@@ -3,7 +3,7 @@ import { getActions, isActionEnabled } from './state-actions.ts';
 import { renderMaskEditor } from './mask-editor-view.ts';
 import { renderNumberEditor } from './number-editor-view.ts';
 import { renderFieldEditor } from './field-editor-view.ts';
-import { getControls, getState, getVariants, materializeDiagram, type State, type Control, type NumberWindows } from './model.ts';
+import { getControls, getState, getVariants, getControlAvailability, materializeDiagram, type State, type Control, type NumberWindows } from './model.ts';
 
 /**
  * Declarative documentation diagrams. No browser, font measurement API,
@@ -729,8 +729,8 @@ export function renderDiagramView(source: string, state: State = {}, windows: Nu
 }
 
 /** Server-rendered controls, default SVG and portable downloads. */
-function renderControls(controls: Control[], id: string, ru: boolean) {
-  return controls.map((control) => {
+function renderControls(controls: Control[], id: string, ru: boolean, source: string, state: State) {
+  function renderControl(control: Control): string {
     const name = escape(id + '-' + control.id);
     const label = escape(control.label);
     if (control.kind === 'bits' || control.kind === 'blocks') return renderMaskEditor(control,ru);
@@ -745,8 +745,15 @@ function renderControls(controls: Control[], id: string, ru: boolean) {
       const attributes = control.kind === 'number'
         ? 'type="number" min="' + control.min + '" max="' + control.max + '" step="' + control.step + '"'
         : 'type="text" maxlength="' + control.maxLength + '"';
-      return '<label class="book-diagram-control"><span>' + label + '</span><input class="book-diagram-value-input" ' + attributes +
-        ' data-diagram-control="' + control.id + '" value="' + escape(String(control.default)) + '"></label>';
+      const input = '<input class="book-diagram-value-input" aria-label="' + label + '" ' + attributes +
+        ' data-diagram-control="' + control.id + '" value="' + escape(String(control.default)) + '">';
+      if (control.kind === 'text') return '<label class="book-diagram-control"><span>' + label + '</span>' + input + '</label>';
+      const button = (direction: number, disabled: boolean) =>
+        '<button type="button" data-diagram-number-step="' + direction + '" aria-label="' +
+        (direction < 0 ? (ru ? 'Уменьшить' : 'Decrease') : (ru ? 'Увеличить' : 'Increase')) +
+        ' ' + label + '"' + (disabled ? ' disabled' : '') + '>' + (direction < 0 ? '−' : '+') + '</button>';
+      return '<div class="book-diagram-control"><span>' + label + '</span><div class="book-number-stepper book-scalar-stepper">' +
+        button(-1, control.default <= control.min) + input + button(1, control.default >= control.max) + '</div></div>';
     }
     if (control.kind === 'slider') {
       return '<label class="book-diagram-control"><span>' + label + ' <output data-diagram-output="' + control.id + '">' + control.default + '</output></span>' +
@@ -768,6 +775,15 @@ function renderControls(controls: Control[], id: string, ru: boolean) {
     return '<fieldset class="book-diagram-control"><legend>' + label + '</legend><div class="book-diagram-options">' +
       control.options.map((option,i) => '<label><input type="radio" name="' + name + '" data-diagram-control="' + control.id + '" value="' + i + '"' +
         (option.value === control.default ? ' checked' : '') + '><span>' + escape(option.label) + '</span></label>').join('') + '</div></fieldset>';
+  }
+
+  return controls.map(control => {
+    const markup = renderControl(control);
+    if (!markup) return '';
+    const availability = getControlAvailability(source, state, control);
+    return '<div class="book-diagram-control-slot" data-diagram-control-slot="' + control.id + '"' +
+      (availability.visible ? '' : ' hidden') + (availability.enabled ? '' : ' inert aria-disabled="true"') +
+      '>' + markup + '</div>';
   }).join('');
 }
 
@@ -795,7 +811,10 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
   const diagram = build(source,state);
   // Validate every finite option combination (slider uses its default).
   let preferredWidth = diagram.width;
-  for (const variant of getVariants(source)) preferredWidth = Math.max(preferredWidth, build(source,variant).width);
+  for (const variant of getVariants(source)) {
+    for (const control of controls) getControlAvailability(source, variant, control);
+    preferredWidth = Math.max(preferredWidth, build(source, variant).width);
+  }
   const ru = locale === 'ru';
   const filename = 'diagram-' + id.replace(/[^a-zA-Z0-9_-]/g, '-');
   function link(theme: 'light' | 'dark', label: string) {
@@ -817,7 +836,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
   const actionMarkup = actions.length ? '<div class="book-diagram-actions">' + actions.map(action =>
     '<button type="button" data-diagram-action="' + action.id + '"' + (isActionEnabled(source, state, action) ? '' : ' disabled') +
     '>' + escape(action.label) + '</button>').join('') + '</div>' : '';
-  const controlMarkup = renderControls(controls, filename, ru) + actionMarkup;
+  const controlMarkup = renderControls(controls, filename, ru, source, state) + actionMarkup;
   const markdown = '\x60\x60\x60diagram\n' + source + '\n\x60\x60\x60';
   const sourceLabel = ru ? 'Исходник схемы' : 'Diagram source';
   const sourcePanel = '<dialog class="book-diagram-source-dialog" aria-label="' + sourceLabel + '">' +

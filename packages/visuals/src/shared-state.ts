@@ -35,7 +35,7 @@ export function getSharedScope(source: string): SharedScope | undefined {
 /** Captions may differ between views, but shared values must have the same
  * default, type, options and constraints. Never silently pick one schema. */
 function controlSignature(control: Control): string {
-  const { label: _label, ...definition } = control;
+  const { label: _label, visibleWhen: _visible, enabledWhen: _enabled, ...definition } = control;
   if ('options' in definition) {
     return JSON.stringify({ ...definition, options: definition.options.map(option => option.value) });
   }
