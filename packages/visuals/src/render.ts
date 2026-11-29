@@ -1,3 +1,4 @@
+import { validateStyle } from './styles.ts';
 import { parseInspector, type InspectorDetails } from './inspector-model.ts';
 import { renderPlayback } from './playback.ts';
 import { parseCodeBlock, codeBlockSize, paintCodeBlock } from './code-block.ts';
@@ -24,7 +25,7 @@ type Theme = 'book' | 'light' | 'dark';
 type Style = {
   color?: string; fill?: string; stroke?: string; textColor?: string;
   fillOpacity?: number; strokeOpacity?: number; strokeWidth?: number;
-  radius?: number; fontSize?: number; valueSize?: number; dashed?: boolean; textAlign?: Align;
+  radius?: number; fontSize?: number; valueSize?: number; padding?: number; dashed?: boolean; textAlign?: Align;
 };
 type Segment = { inspector?: InspectorDetails; id?: string; link?: string; description?: string; name: string; bytes: number; tone: Tone; style: Style; padding: boolean };
 type Element = {
@@ -129,19 +130,7 @@ function hex(value: unknown, name: string): string | undefined {
 function parseStyle(value: unknown): Style {
   if (value === undefined) return {};
   const item = record(value, 'style');
-  keys(item, ['color', 'fill', 'stroke', 'textColor', 'fillOpacity', 'strokeOpacity', 'strokeWidth', 'radius', 'fontSize', 'valueSize', 'dashed', 'textAlign'], 'style');
-  if (item.dashed !== undefined && typeof item.dashed !== 'boolean') fail('style.dashed must be boolean');
-  return {
-    color: hex(item.color, 'style.color'), fill: hex(item.fill, 'style.fill'),
-    stroke: hex(item.stroke, 'style.stroke'), textColor: hex(item.textColor, 'style.textColor'),
-    fillOpacity: number(item.fillOpacity, 'style.fillOpacity', 0, 1),
-    strokeOpacity: number(item.strokeOpacity, 'style.strokeOpacity', 0, 1),
-    strokeWidth: number(item.strokeWidth, 'style.strokeWidth', 0, 8),
-    radius: number(item.radius, 'style.radius', 0, 80),
-    fontSize: number(item.fontSize, 'style.fontSize', 10, 32),
-    valueSize: number(item.valueSize, 'style.valueSize', 10, 40),
-    dashed: item.dashed === true, textAlign: choice(item.textAlign, aligns, 'style.textAlign')
-  };
+  return validateStyle(Object.fromEntries(Object.entries(item).filter(([, property]) => property !== undefined))) as Style;
 }
 
 function parseSegments(value: unknown, kind: Kind): Segment[] {
@@ -176,7 +165,17 @@ function parse(source: string): Diagram {
   const ids = new Set<string>();
   let count = 0;
 
-  function element(value: unknown, depth: number): Element {
+  function element(value: unknown, depth: number, location: string): Element {
+    try {
+      return parseElement(value, depth, location);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      if (message.startsWith('Diagram at ')) throw cause;
+      throw new Error('Diagram at ' + location + ': ' + message.replace(/^Diagram: /, ''), { cause });
+    }
+  }
+
+  function parseElement(value: unknown, depth: number, location: string): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
     keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
@@ -189,7 +188,7 @@ function parse(source: string): Diagram {
     }
     if (item.moved !== undefined && typeof item.moved !== 'boolean') fail('moved must be boolean');
     if (item.children !== undefined && !Array.isArray(item.children)) fail('children must be an array');
-    const children = (item.children as unknown[] | undefined ?? []).map((child) => element(child, depth + 1));
+    const children = (item.children as unknown[] | undefined ?? []).map((child, index) => element(child, depth + 1, location + '.children[' + index + ']'));
     const container = ['row', 'column', 'group', 'cells', 'ellipse'].includes(kind);
     if (container && !children.length) fail(kind + ' requires children');
     if (!container && children.length) fail(kind + ' cannot contain children');
@@ -214,7 +213,7 @@ function parse(source: string): Diagram {
     };
   }
 
-  const body = element(root.body, 0);
+  const body = element(root.body, 0, 'body');
   if (root.edges !== undefined && !Array.isArray(root.edges)) fail('edges must be an array');
   const rawEdges = root.edges as unknown[] | undefined ?? [];
   if (rawEdges.length > 40) fail('maximum 40 edges');
@@ -280,6 +279,10 @@ function shift(layout: Layout, x: number, y: number) {
   for (const child of layout.children) shift(child, x, y);
 }
 
+function elementPadding(element: Element): number {
+  return element.style.padding ?? (element.kind === 'ellipse' ? 44 : element.kind === 'group' ? 18 : element.kind === 'node' ? 14 : 0);
+}
+
 function measure(element: Element, minimumWidth = 0): Layout {
   const { kind } = element;
   if (element.codeBlock) {
@@ -288,7 +291,7 @@ function measure(element: Element, minimumWidth = 0): Layout {
   }
   if (kind === 'icon') return { element, bounds: { x: 0, y: 0, w: element.width ?? 24, h: element.height ?? 24 }, children: [], lines: [] };
   const framed = kind === 'group' || kind === 'node' || kind === 'ellipse';
-  const padding = kind === 'ellipse' ? 44 : kind === 'group' ? 18 : kind === 'node' ? 14 : 0;
+  const padding = elementPadding(element);
   const horizontal = kind === 'row' || kind === 'cells';
   let children = element.children.map((child) => measure(child));
   // A simple vertical flow of nodes should have one consistent width.
@@ -581,7 +584,9 @@ function paint(layout: Layout, theme: Theme, cell = false): string {
     const fontSize = style.fontSize ?? 14;
     const background = '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h +
       '" rx="' + (style.radius ?? 8) + '" fill="' + (style.fill ?? color(theme, 'background')) +
-      '" stroke="' + (style.stroke ?? color(theme, 'frame')) + '"/>';
+      '" fill-opacity="' + (style.fillOpacity ?? 1) + '" stroke="' + (style.stroke ?? color(theme, 'frame')) +
+      '" stroke-opacity="' + (style.strokeOpacity ?? 1) + '" stroke-width="' + (style.strokeWidth ?? 1) + '"' +
+      (style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>';
     const content = paintCodeBlock(element.codeBlock, {
       x: r.x, y: r.y, width: r.w, fontSize, theme,
       foreground: style.textColor ?? color(theme, 'foreground'), muted: color(theme, 'muted'), accent
@@ -598,7 +603,7 @@ function paint(layout: Layout, theme: Theme, cell = false): string {
   if (kind === 'divider') return '<path d="M' + r.x + ' ' + (r.y+r.h/2) + ' H' + (r.x+r.w) + '" stroke="' + (style.stroke ?? color(theme,'frame')) + '" stroke-width="' + (style.strokeWidth ?? 1) + '"/>';
   if (kind === 'memory-layout' || kind === 'bar') return paintPlot(layout, theme);
   if (kind === 'ellipse') {
-    parts.push('<ellipse cx="' + (r.x+r.w/2) + '" cy="' + (r.y+r.h/2) + '" rx="' + r.w/2 + '" ry="' + r.h/2 + '" fill="' + (style.fill ?? accent) + '" fill-opacity="' + (style.fillOpacity ?? .06) + '" stroke="' + stroke + '" stroke-width="' + (style.strokeWidth ?? 1.5) + '"/>');
+    parts.push('<ellipse cx="' + (r.x+r.w/2) + '" cy="' + (r.y+r.h/2) + '" rx="' + r.w/2 + '" ry="' + r.h/2 + '" fill="' + (style.fill ?? accent) + '" fill-opacity="' + (style.fillOpacity ?? .06) + '" stroke="' + stroke + '" stroke-width="' + (style.strokeWidth ?? 1.5) + '" stroke-opacity="' + (style.strokeOpacity ?? 1) + '"' + (style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>');
   } else if (framed) {
     parts.push('<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h +
       '" rx="' + (style.radius ?? (cell ? 0 : 8)) + '" fill="' + (style.fill ?? accent) + '" fill-opacity="' + (style.fillOpacity ?? (kind === 'group' ? .035 : .085)) +
@@ -606,8 +611,8 @@ function paint(layout: Layout, theme: Theme, cell = false): string {
   }
   if (lines.length) {
     const left = kind === 'group' || style.textAlign === 'start';
-    const y = children.length ? r.y + (kind === 'ellipse' ? 44 : left ? 18 : 0) : r.y + (r.h - linesHeight(lines)) / 2;
-    const inset = kind === 'group' ? 18 : kind === 'node' ? 14 : 0;
+    const y = children.length ? r.y + elementPadding(element) : r.y + (r.h - linesHeight(lines)) / 2;
+    const inset = elementPadding(element);
     const x = style.textAlign === 'end' ? r.x + r.w - inset : left ? r.x + inset : r.x + r.w / 2;
     parts.push(paintText(lines, x, y, !left, theme, moved ? 'error' : tone, style.textColor, style.textAlign));
   }

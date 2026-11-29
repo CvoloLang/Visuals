@@ -725,3 +725,10 @@ test('named styles resolve local overrides and reject invalid references', async
   assert.throws(() => materializeDiagram(prepared.replace('"styleRef":"value"', '"styleRef":"missing"')), /body.styleRef/);
   assert.throws(() => materializeDiagram(prepared.replace('"strokeWidth":3', '"strokeWidth":-1')), /body.style.strokeWidth/);
 });
+
+test('renderer reports nested element locations and validates shared styling properties', () => {
+  const source = JSON.stringify({ body: { kind: 'column', children: [{ kind: 'node', title: 'Item', width: -1 }] } });
+  assert.throws(() => renderDiagramSvg(source), /body\.children\[0\].*width/);
+  const styled = JSON.stringify({ body: { kind: 'ellipse', style: { padding: 24, dashed: true, strokeOpacity: .5 }, children: [{ kind: 'node', title: 'Item' }] } });
+  assert.match(renderDiagramSvg(styled), /stroke-dasharray="6 4"/);
+});

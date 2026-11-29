@@ -15,9 +15,27 @@ export async function resolveDiagramStyleLibrary(source, directory = path.resolv
   if (path.dirname(file) !== root) throw new Error('Diagram: style library must be inside config/visuals');
   const input = await readFile(file, 'utf8');
   if (input.length > 32000) throw new Error('Diagram: style library exceeds 32,000 characters');
-  // Reject reserved keys before using the existing small TOML parser.
-  if (/^\s*(?:\[\[?|)(?:[A-Za-z0-9_.-]*\.)?(?:__proto__|constructor|prototype)(?:\s*[=\].])/m.test(input)) {
-    throw new Error('Diagram: reserved TOML key');
+  // This deliberately accepts Book's simple scalar TOML subset, not
+  // arbitrary TOML tables. Duplicate definitions are errors.
+  const declared = new Set();
+  let table = '';
+  for (const [index, raw] of input.split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const header = line.match(/^\[styles\.([A-Za-z][A-Za-z0-9_-]{0,63})\]\s*(?:#.*)?$/);
+    if (header) {
+      table = styleName(header[1], 'style library');
+      if (declared.has(table)) throw new Error('Duplicate style table at line ' + (index + 1));
+      declared.add(table);
+      continue;
+    }
+    const assignment = line.match(/^([A-Za-z][A-Za-z0-9]*)\s*=/);
+    if (!table || !assignment || ['constructor', 'prototype'].includes(assignment[1])) {
+      throw new Error('Invalid style library property at line ' + (index + 1));
+    }
+    const key = table + '.' + assignment[1];
+    if (declared.has(key)) throw new Error('Duplicate style property at line ' + (index + 1));
+    declared.add(key);
   }
   const tables = parseToml(input);
   const styles = Object.create(null);

@@ -5,7 +5,7 @@ export type StyleMap = Record<string, Record<string, unknown>>;
 const colorProperties = ['color', 'fill', 'stroke', 'textColor'] as const;
 const numericRanges = {
   fillOpacity: [0, 1], strokeOpacity: [0, 1], strokeWidth: [0, 8],
-  radius: [0, 80], fontSize: [10, 32], valueSize: [10, 40]
+  radius: [0, 80], fontSize: [10, 32], valueSize: [10, 40], padding: [0, 80]
 } as const;
 
 function object(value: unknown, location: string): Record<string, unknown> {
