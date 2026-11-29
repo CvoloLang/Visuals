@@ -50,3 +50,7 @@ Inspector metadata supports nested properties, safe links and article-local sour
 ## Authoring styles
 
 Use `styles`, `styleRef` and local `style` overrides. Book and CLI optionally resolve `styleLibrary` from `config/visuals/*.toml` before rendering. The core remains independent of files and TOML. See `diagram.schema.json` and authoring section 2.15 for the format. The runtime validates dynamic values beyond static schema checks.
+
+## Portable authoring
+
+Use `diagram json` (or `diagram`) and `diagram toml` fences. CLI accepts Markdown, `.json` and `.toml`; style libraries accept either extension. A full TOML parser is used only in Book's host preparation layer; the core and bundled runtime continue to consume JSON. See sections 2.15 and 2.16 for equivalent examples and export commands. Explicit `visual-id` source fences are included in standalone HTML.

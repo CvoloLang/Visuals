@@ -36,7 +36,7 @@ Acceptance: stack/queue, constraints, and an AST can be described without a dedi
 
 ## 3. Interaction
 
-Implementation in feature branch; browser acceptance and portable Markdown source linking remain pending.
+Implementation in feature branch; browser acceptance remains pending. Portable Markdown source linking is implemented in stage 5.
 
 - Structured inspector properties, links, hover/focus details and nested expansion.
 - Link diagram elements with separate Markdown code blocks by explicit block ID and line range; support both directions.
@@ -50,7 +50,7 @@ Acceptance: ownership, layout optimization, a sorting sequence, and a source-to-
 Named JSON/TOML styles, local overrides, shared property validation, layout padding, nested element diagnostics and an authoring JSON Schema are implemented. Schema/runtime parity, typography consistency and browser acceptance still need verification during stabilization.
 
 - Add named styles and local overrides; no CSS-like inheritance or arbitrary CSS.
-- Support optional TOML style libraries as an authoring convenience alongside inline JSON. Book/CLI resolve the TOML to the same canonical style map before validation and rendering. The core and standalone runtime need not parse TOML. Avoid remote includes and arbitrary file paths.
+- Support JSON and TOML for complete diagram documents and optional external style libraries. Book/CLI resolve the TOML to the same canonical style map before validation and rendering. The core and standalone runtime need not parse TOML. Avoid remote includes and arbitrary file paths.
 - Normalize semantic tones, hex/alpha, opacity, borders, typography, gaps, padding, alignment and theme behavior.
 - Add JSON Schema and property-path diagnostics, with parity between schema and runtime validation.
 
@@ -58,8 +58,10 @@ Acceptance: two diagrams can reuse the same style library, both themes export wi
 
 ## 5. Portability
 
+Implemented in the feature branch; full npm build, offline browser acceptance and CLI end-to-end verification remain pending.
+
 - Standalone light/dark SVG, standalone interactive HTML, export current state and finite variants, Markdown source viewer and copy.
-- CLI supports Markdown and JSON; resolve style libraries consistently with Book.
+- CLI and Book accept JSON and TOML diagram documents and style libraries through one preparation pipeline. Standalone HTML preserves explicitly linked Markdown code blocks in source order.
 - One runtime for Book and HTML, no separate implementation. Keep current-state SVG truthful and dependency-free.
 
 PNG export is deferred unless documentation actually needs it.

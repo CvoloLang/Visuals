@@ -798,3 +798,16 @@ test('portable extraction preserves linked code and explicit diagram formats in 
   assert.equal(blocks[1].format, 'toml');
   assert.equal(blocks[2].format, 'json');
 });
+
+test('localized JSON and TOML authoring examples are equivalent', async () => {
+  const { prepareDiagram } = await import('../lib/prepare-diagram.ts');
+  for (const locale of ['ru', 'en']) {
+    for (const article of ['2-15-visual-styles', '2-16-visual-portability']) {
+      const url = new URL('../../src/content/main/' + locale + '/authoring/02-code-and-sources/' + article + '.md', import.meta.url);
+      const blocks = extractDiagrams(await readFile(url, 'utf8'));
+      assert.equal(blocks.length, 2);
+      const [json, toml] = await Promise.all(blocks.map(block => prepareDiagram(block.source, block.format)));
+      for (const theme of ['light', 'dark']) assert.equal(renderDiagramSvg(json, theme), renderDiagramSvg(toml, theme));
+    }
+  }
+});
