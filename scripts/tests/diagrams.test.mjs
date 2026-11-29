@@ -455,3 +455,22 @@ test('field identities survive layout reordering',async()=>{
   assert.deepEqual(after.body.segments.filter(s=>!s.padding).map(s=>s.id),['field-Value','field-Kind','field-Flags']);
   assert.match(renderDiagramView(source).svg,/data-visual-key="segment:memory:field-Value"/);
 });
+
+for(const lang of ['ru','en']) {
+  test('animation and memory examples render every finite state ('+lang+')',async()=>{
+    const {getControls,getVariants}=await import('../../packages/visuals/src/index.ts');
+    for(const name of ['2-10-animated-diagrams','2-11-memory-visualizations']) {
+      const url=new URL('../../src/content/main/'+lang+'/authoring/02-code-and-sources/'+name+'.md',import.meta.url);
+      const blocks=extractDiagrams(await readFile(url,'utf8'));
+      assert.equal(blocks.length,2);
+      for(const {source} of blocks) {
+        const controls=getControls(source);
+        for(const state of getVariants(source)) {
+          const extra=controls.filter(c=>c.kind==='bits'||c.kind==='blocks').flatMap(c=>[{...state,[c.id]:0},{...state,[c.id]:2**c.count-1}]);
+          for(const value of [state,...extra]) for(const theme of ['light','dark']) assert.match(renderDiagramSvg(source,theme,value),/<\/svg>$/);
+        }
+        assert.match(renderDiagramFigure(source,lang,'visual'),/book-diagram/);
+      }
+    }
+  });
+}

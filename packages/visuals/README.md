@@ -30,3 +30,7 @@ From the Book root, run `npm run diagrams:test` or `npx tsc -p packages/visuals/
 ## Editors
 
 The `fields` control supports author-defined type catalogs, drag-and-drop ordering, and an optional declaration-only code editor. `array` and `matrix` edit bounded rectangular integer grids. All editors use validated state and the existing SVG renderer. The localized authoring guide (`2-9-interactive-editors.md`) includes six examples: structure, array, matrix, generic arguments, memory usage, and field declarations. No arbitrary source code is executed.
+
+## Animation, inspection and memory tools
+
+Stable node IDs and memory-strip/segment ID pairs enable browser-only transitions. `link` groups highlight associated inspectable elements within a figure; `description` adds text-only details. SVG exports are static. The `bits` and `blocks` controls provide editable bit masks and fixed-block allocation examples. Large numeric grids are paginated in the input editor; visual windows are bounded separately. See authoring sections 2.9–2.11 for localized examples.
