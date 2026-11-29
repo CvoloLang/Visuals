@@ -2,7 +2,7 @@ import { enhanceMaskEditors } from './mask-editor-view.ts';
 import { readMask } from './mask-editor.ts';
 import { replaceVisualSvg } from './motion.ts';
 import { enhanceVisualInspection } from './inspection.ts';
-import { enhanceNumberEditors } from './number-editor-view.ts';
+import { enhanceNumberEditors, numberEditorWindows } from './number-editor-view.ts';
 import { readNumberGrid } from './number-editor.ts';
 import { enhanceFieldEditors } from './field-editor-view.ts';
 import { readFieldRows } from './field-editor.ts';
@@ -22,9 +22,10 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     try {
       const controls = getControls(source);
       const state = states.get(figure) ?? getState(controls);
-      const view = renderDiagramView(source, state);
+      const windows = numberEditorWindows(figure);
+      const view = renderDiagramView(source, state, windows);
       const exports = ['light','dark'].map((theme) => ({
-        theme, svg:renderDiagramSvg(source,theme as 'light' | 'dark',state)
+        theme, svg:renderDiagramSvg(source,theme as 'light' | 'dark',state,windows)
       }));
       const scroll = figure.querySelector<HTMLElement>('.book-diagram-scroll');
       if (scroll) {

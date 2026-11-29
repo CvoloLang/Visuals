@@ -8,6 +8,8 @@ import { parseNumberControl, readNumberGrid, transposeNumberGrid, numberGridDiag
 
 import { parseMaskControl, readMask, maskProjection, type MaskControl } from './mask-editor.ts';
 
+/** View-only paging is separate from authored numerical state. */
+export type NumberWindows = Record<string, { rowOffset: number; columnOffset: number }>;
 export type State = Record<string, string | number | FieldRow[] | NumberGrid>;
 export type Option = { label: string; value: string | number };
 export type ChoiceControl = { kind: 'tabs' | 'select' | 'steps'; id: string; label: string; options: Option[]; default: string | number };
@@ -181,7 +183,7 @@ function formatted(value: unknown, format: unknown): string {
   }
 }
 
-type Context = { state: State; controls: Control[]; data: JsonObject; cache: Map<string, unknown>; active: Set<string> };
+type Context = { state: State; controls: Control[]; windows: NumberWindows; data: JsonObject; cache: Map<string, unknown>; active: Set<string> };
 
 function expand(value: unknown, context: Context, depth: number, budget: { remaining: number }): unknown {
   const { state, data, cache, active } = context;
@@ -247,8 +249,9 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
         const control=context.controls.find(entry=>entry.id===id);
         if (!control || (control.kind!=='array' && control.kind!=='matrix')) fail('expected an array or matrix control: '+id);
         const grid=readNumberGrid(control,state[id]);
-        const rowOffset=item.rowOffset===undefined?0:finite(next(item.rowOffset),'row offset');
-        const columnOffset=item.columnOffset===undefined?0:finite(next(item.columnOffset),'column offset');
+        const window=Object.hasOwn(context.windows,id)?context.windows[id]:undefined;
+        const rowOffset=item.rowOffset===undefined?(item.pick==='transpose'?window?.columnOffset:window?.rowOffset)??0:finite(next(item.rowOffset),'row offset');
+        const columnOffset=item.columnOffset===undefined?(item.pick==='transpose'?window?.rowOffset:window?.columnOffset)??0:finite(next(item.columnOffset),'column offset');
         switch (item.pick) {
           case 'grid': return numberGridDiagram(grid,control.kind==='array',rowOffset,columnOffset);
           case 'transpose': return numberGridDiagram(transposeNumberGrid(grid),false,rowOffset,columnOffset);
@@ -326,7 +329,7 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
 }
 
 /** Resolve one state into a plain, validated-by-renderer diagram JSON. */
-export function materializeDiagram(source: string, overrides: State = {}): string {
+export function materializeDiagram(source: string, overrides: State = {}, windows: NumberWindows = {}): string {
   const input = root(source);
   const {controls, data: rawData, ...diagram} = input;
   const parsedControls = controlsFrom(controls);
@@ -334,7 +337,7 @@ export function materializeDiagram(source: string, overrides: State = {}): strin
   const data = rawData === undefined ? {} : object(rawData,'data');
   if (Object.keys(data).length > 64) fail('at most 64 named data entries');
   for (const key of Object.keys(data)) validId(key);
-  const context: Context = {state,controls:parsedControls,data,cache:new Map(),active:new Set()};
+  const context: Context = {state,controls:parsedControls,windows,data,cache:new Map(),active:new Set()};
   const resolved = expand(diagram,context,0,{remaining:16000});
   // References may share a subtree. Bound serialization too, so a graph of
   // repeated references cannot expand into an unbounded JSON document.

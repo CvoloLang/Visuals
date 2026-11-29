@@ -474,3 +474,13 @@ for(const lang of ['ru','en']) {
     }
   });
 }
+
+test('numeric editor pages select the exported window without changing the full array',()=>{
+  const source=JSON.stringify({controls:[{kind:'array',id:'a',label:'Array',default:[Array.from({length:30},(_,i)=>i)]}],
+    title:{$format:'number',value:{$numbers:'a',pick:'length'}},body:{$numbers:'a',pick:'grid'}});
+  const svg=renderDiagramSvg(source,'dark',{}, {a:{rowOffset:0,columnOffset:12}});
+  assert.match(svg,/\[12\]/);
+  assert.match(svg,/\[23\]/);
+  assert.doesNotMatch(svg,/\[0\]/);
+  assert.match(svg,/<title>30<\/title>/);
+});

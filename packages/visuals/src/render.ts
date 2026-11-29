@@ -1,7 +1,7 @@
 import { renderMaskEditor } from './mask-editor-view.ts';
 import { renderNumberEditor } from './number-editor-view.ts';
 import { renderFieldEditor } from './field-editor-view.ts';
-import { getControls, getState, getVariants, materializeDiagram, type State, type Control } from './model.ts';
+import { getControls, getState, getVariants, materializeDiagram, type State, type Control, type NumberWindows } from './model.ts';
 
 /**
  * Declarative documentation diagrams. No browser, font measurement API,
@@ -680,8 +680,8 @@ function paintEdge(points: Point[], edge: Edge, theme: Theme, annotations: Rect[
     ' ' + (base.x + halfHead * dy) + ',' + (base.y - halfHead * dx) + '" fill="' + stroke + '" fill-opacity="' + opacity + '"/>' : '') + label;
 }
 
-function build(source: string, state: State = {}, embedded = false) {
-  const diagram = parse(materializeDiagram(source, state));
+function build(source: string, state: State = {}, embedded = false, windows: NumberWindows = {}) {
+  const diagram = parse(materializeDiagram(source, state, windows));
   const layout = measure(diagram.body);
   const width = Math.ceil(Math.max(diagram.width ?? 320, layout.bounds.w + 48,
     Math.min(800, textWidth(diagram.title, 18, false) + 52),
@@ -715,14 +715,14 @@ function build(source: string, state: State = {}, embedded = false) {
 }
 
 /** Portable SVG with explicit colors and dimensions; usable as ![](file.svg). */
-export function renderDiagramSvg(source: string, theme: Theme = 'light', state: State = {}): string {
-  return build(source,state).svg(theme);
+export function renderDiagramSvg(source: string, theme: Theme = 'light', state: State = {}, windows: NumberWindows = {}): string {
+  return build(source,state,false,windows).svg(theme);
 }
 
 /** The embedded heading lives in HTML so it stays readable at every width.
  * Portable SVGs retain their own heading and accessible metadata. */
-export function renderDiagramView(source: string, state: State = {}) {
-  const view = build(source, state, true);
+export function renderDiagramView(source: string, state: State = {}, windows: NumberWindows = {}) {
+  const view = build(source, state, true, windows);
   return { title: view.title, svg: view.svg('book') };
 }
 

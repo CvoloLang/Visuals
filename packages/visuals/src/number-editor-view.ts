@@ -1,4 +1,4 @@
-import { getControls } from './model.ts';
+import { getControls, type NumberWindows } from './model.ts';
 import { readNumberGrid, resizeNumberGrid, type NumberGrid, type NumberControl } from './number-editor.ts';
 
 function escape(value: string) {
@@ -30,10 +30,24 @@ function gridHtml(control: NumberControl, grid: NumberGrid, ru: boolean, pageRow
 }
 
 export function renderNumberEditor(control: NumberControl, ru: boolean) {
-  return '<fieldset class="book-diagram-control book-number-editor" data-diagram-number-editor="'+escape(control.id)+'" data-number-locale="'+(ru?'ru':'en')+'"><legend>'+escape(control.label)+'</legend>'+
+  return '<fieldset class="book-diagram-control book-number-editor" data-diagram-number-editor="'+escape(control.id)+'" data-number-kind="'+control.kind+'" data-number-locale="'+(ru?'ru':'en')+'"><legend>'+escape(control.label)+'</legend>'+
     '<input type="hidden" data-diagram-control="'+escape(control.id)+'" data-number-state value="'+escape(JSON.stringify(control.default))+'">'+
     '<div data-number-content>'+gridHtml(control,control.default,ru)+'</div>'+
     '<button type="button" data-number-reset>'+ (ru?'Сбросить':'Reset') +'</button><div data-number-status role="status"></div></fieldset>';
+}
+
+/** Read the current editor page independently of its complete value array. */
+export function numberEditorWindows(figure: HTMLElement): NumberWindows {
+  const result: NumberWindows=Object.create(null);
+  for (const editor of figure.querySelectorAll<HTMLElement>('[data-diagram-number-editor]')) {
+    const view=editor.querySelector<HTMLElement>('[data-number-page-row]');
+    const id=editor.dataset.diagramNumberEditor;
+    if(!id||!view) continue;
+    const array=editor.dataset.numberKind==='array';
+    result[id]={rowOffset:Number(view.dataset.numberPageRow??0)*(array?1:4),
+      columnOffset:Number(view.dataset.numberPageColumn??0)*(array?12:4)};
+  }
+  return result;
 }
 
 export function enhanceNumberEditors(container: HTMLElement) {
@@ -114,6 +128,7 @@ export function enhanceNumberEditors(container: HTMLElement) {
       const axis=button.dataset.numberPage;
       const {row,column}=page(ctx);
       refreshGrid(ctx,ctx.grid,row+(axis==='rows'?delta:0),column+(axis==='columns'?delta:0));
+      ctx.state.dispatchEvent(new Event('input',{bubbles:true}));
       ctx.editor.querySelector<HTMLElement>('[data-number-page="'+axis+'"][data-number-delta="'+delta+'"]:not(:disabled),[data-number-cell]')?.focus();
     } else {
       const axis=button.dataset.numberResize;
