@@ -538,3 +538,27 @@ test('declarative actions update list and scalar controls transactionally', asyn
   assert.match(renderDiagramFigure(source, 'en', 'stack'), /data-diagram-action="push"/);
   assert.doesNotMatch(renderDiagramSvg(source, 'dark', filled), /data-diagram-action/);
 });
+
+test('shared scopes propagate only explicitly shared values and reject incompatible definitions', async () => {
+  const { getState, getControls, projectSharedState } = await import('../../packages/visuals/src/index.ts');
+  const document = (scope, maximum = 10) => JSON.stringify({
+    controls: [
+      { kind: 'number', id: 'count', label: 'Count', min: 0, max: maximum, default: 2 },
+      { kind: 'toggle', id: 'details', label: 'Details', default: false }
+    ],
+    shared: { scope, controls: ['count'] },
+    body: { kind: 'node', title: 'Count' }
+  });
+  const first = document('example');
+  const second = document('example');
+  const initial = getState(getControls(first));
+  const next = getState(getControls(first), { count: 4, details: true });
+  const peer = projectSharedState(first, next, second, initial, ['count', 'details']);
+  assert.equal(peer.count, 4);
+  assert.equal(peer.details, false);
+  assert.equal(initial.count, 2);
+  assert.equal(projectSharedState(first, next, document('other'), initial, ['count']), undefined);
+  assert.equal(projectSharedState(first, next, second, initial, ['details']), undefined);
+  assert.throws(() => projectSharedState(first, next, document('example', 20), initial, ['count']), /incompatible shared control/);
+  assert.doesNotMatch(renderDiagramSvg(first), /shared/);
+});

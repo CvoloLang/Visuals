@@ -1,3 +1,4 @@
+import { getSharedScope, projectSharedState } from './shared-state.ts';
 import { applyAction, getActions, isActionEnabled, supportsStateUpdates } from './state-actions.ts';
 import { enhanceMaskEditors } from './mask-editor-view.ts';
 import { readMask } from './mask-editor.ts';
@@ -108,13 +109,40 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     }
   }
 
+  function changedControls(previous: State, next: State): string[] {
+    return Object.keys(next).filter(id => JSON.stringify(previous[id]) !== JSON.stringify(next[id]));
+  }
+
   function commitState(figure: HTMLElement, source: string, previous: State, next: State, sync: boolean) {
-    const changed = Object.keys(next).filter(id => JSON.stringify(previous[id]) !== JSON.stringify(next[id]));
-    states.set(figure, next);
-    if (sync) syncControls(figure, source, next, changed);
-    // Action buttons are updated synchronously, not on the next animation frame.
-    syncActions(figure, source, next);
-    queueRedraw(figure);
+    const changed = changedControls(previous, next);
+    const updates = [{ figure, source, state: next, changed, sync }];
+
+    if (getSharedScope(source)) {
+      for (const peer of article.querySelectorAll<HTMLElement>('[data-diagram-source]')) {
+        const peerSource = peer.dataset.diagramSource;
+        if (peer === figure || !peerSource) continue;
+        const peerPrevious = states.get(peer) ?? getState(getControls(peerSource));
+        const peerNext = projectSharedState(source, next, peerSource, peerPrevious, changed);
+        if (peerNext) {
+          updates.push({ figure: peer, source: peerSource, state: peerNext,
+            changed: changedControls(peerPrevious, peerNext), sync: true });
+        }
+      }
+    }
+
+    // Validate every peer and every action condition before publishing any
+    // state. Rendering can then remain batched in the existing animation frame.
+    for (const update of updates) {
+      for (const action of getActions(update.source)) {
+        isActionEnabled(update.source, update.state, action);
+      }
+    }
+    for (const update of updates) states.set(update.figure, update.state);
+    for (const update of updates) {
+      if (update.sync) syncControls(update.figure, update.source, update.state, update.changed);
+      syncActions(update.figure, update.source, update.state);
+      queueRedraw(update.figure);
+    }
   }
 
   function showError(figure: HTMLElement, cause: unknown) {
@@ -181,10 +209,8 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
       input.removeAttribute('aria-invalid');
       commitState(figure, source, previous, next, false);
     } catch (cause) {
-      if (control.kind === 'number') {
-        input.value = String(previous[id]);
-        input.setAttribute('aria-invalid', 'true');
-      }
+      if (supportsStateUpdates(control)) syncControls(figure, source, previous, [id]);
+      input.setAttribute('aria-invalid', 'true');
       showError(figure, cause);
     }
   }

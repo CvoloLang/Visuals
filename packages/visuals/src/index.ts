@@ -11,3 +11,5 @@ export { getActions, isActionEnabled, applyAction } from './state-actions.ts';
 export type { DiagramAction } from './state-actions.ts';
 export type { ValueControl } from './state-values.ts';
 export type { Scalar } from './state-expressions.ts';
+export { getSharedScope, projectSharedState } from './shared-state.ts';
+export type { SharedScope } from './shared-state.ts';

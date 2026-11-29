@@ -1,3 +1,4 @@
+import { getSharedScope } from './shared-state.ts';
 import { getActions, isActionEnabled } from './state-actions.ts';
 import { renderMaskEditor } from './mask-editor-view.ts';
 import { renderNumberEditor } from './number-editor-view.ts';
@@ -790,6 +791,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
   const controls = getControls(source);
   const state = getState(controls);
   const actions = getActions(source);
+  getSharedScope(source);
   const diagram = build(source,state);
   // Validate every finite option combination (slider uses its default).
   let preferredWidth = diagram.width;
