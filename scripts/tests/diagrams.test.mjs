@@ -698,3 +698,18 @@ test('embedded edges have stable keys while exported edges remain plain SVG', as
   assert.match(renderDiagramView(source).svg, /data-visual-edge="a:b:0"/);
   assert.doesNotMatch(renderDiagramSvg(source), /data-visual-edge/);
 });
+
+for (const locale of ['ru', 'en']) {
+  test('interaction examples render all finite states (' + locale + ')', async () => {
+    const { getVariants } = await import('../../packages/visuals/src/index.ts');
+    const url = new URL('../../src/content/main/' + locale + '/authoring/02-code-and-sources/2-14-visual-interactions.md', import.meta.url);
+    const diagrams = extractDiagrams(await readFile(url, 'utf8'));
+    assert.equal(diagrams.length, 3);
+    for (const { source } of diagrams) {
+      for (const state of getVariants(source)) {
+        for (const theme of ['light', 'dark']) assert.match(renderDiagramSvg(source, theme, state), /<\/svg>$/);
+      }
+      assert.match(renderDiagramFigure(source, locale, 'interaction'), /book-diagram/);
+    }
+  });
+}

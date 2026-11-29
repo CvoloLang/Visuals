@@ -42,3 +42,7 @@ The state engine supports scalar inputs, bounded homogeneous lists, safe express
 ## Visual components
 
 Controls support boolean visibility and enable conditions. Number controls have bounded steppers. Legends and trees lower to the existing primitives and router; icons use fixed SVG paths. Code blocks support numbered lines and highlighted line ranges. `prepareCodeHighlights` accepts an optional host token adapter, shared by Book and its CLI, while the renderer remains independent of Shiki. See authoring section 2.13.
+
+## Interactions
+
+Inspector metadata supports nested properties, safe links and article-local source ranges. Book code fences opt in using `visual-id`. Step controls support optional playback. Stable element IDs and edge endpoint pairs enable interrupted motion, color transitions and compatible route interpolation. Expand/collapse can be expressed with a toggle and conditional branches. See authoring section 2.14.

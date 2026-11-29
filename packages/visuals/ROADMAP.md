@@ -36,6 +36,8 @@ Acceptance: stack/queue, constraints, and an AST can be described without a dedi
 
 ## 3. Interaction
 
+Implementation in feature branch; browser acceptance and portable Markdown source linking remain pending.
+
 - Structured inspector properties, links, hover/focus details and nested expansion.
 - Link diagram elements with separate Markdown code blocks by explicit block ID and line range; support both directions.
 - Complete stable-ID transitions: move, resize, fade, color, cancel interrupted motion and respect reduced motion. Interpolate compatible edge paths or cross-fade when incompatible.
