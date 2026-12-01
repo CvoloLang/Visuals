@@ -16,7 +16,7 @@ import { getControls, getState, getVariants, getControlAvailability, materialize
  * The same layout is used for the embedded figure and standalone SVG.
  */
 
-type Kind = 'row' | 'column' | 'group' | 'node' | 'cells' | 'text' | 'space' | 'memory-layout' | 'bar' | 'divider' | 'metric' | 'ellipse' | 'icon' | 'code';
+type Kind = 'row' | 'column' | 'group' | 'node' | 'cells' | 'text' | 'space' | 'memory-layout' | 'bar' | 'divider' | 'metric' | 'ellipse' | 'icon' | 'code' | 'grid';
 type Tone = 'neutral' | 'owner' | 'read' | 'write' | 'success' | 'error';
 type Side = 'top' | 'right' | 'bottom' | 'left';
 type Align = 'start' | 'center' | 'end';
@@ -50,6 +50,8 @@ type Element = {
   height?: number;
   gap: number;
   align: Align;
+  stretch: boolean;
+  columns?: number;
   children: Element[];
 };
 type Edge = { from: string; to: string; tone: Tone; style: Style; label?: string; arrow: boolean; gap: number; fromSide?: Side; toSide?: Side };
@@ -62,7 +64,7 @@ type Palette = Record<Tone | 'foreground' | 'muted' | 'background' | 'frame', st
 
 const tones = ['neutral', 'owner', 'read', 'write', 'success', 'error'] as const;
 const sides = ['top', 'right', 'bottom', 'left'] as const;
-const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code'] as const;
+const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code', 'grid'] as const;
 const aligns = ['start', 'center', 'end'] as const;
 
 const light: Palette = {
@@ -178,7 +180,7 @@ function parse(source: string): Diagram {
   function parseElement(value: unknown, depth: number, location: string): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
+    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
@@ -189,10 +191,14 @@ function parse(source: string): Diagram {
     if (item.moved !== undefined && typeof item.moved !== 'boolean') fail('moved must be boolean');
     if (item.children !== undefined && !Array.isArray(item.children)) fail('children must be an array');
     const children = (item.children as unknown[] | undefined ?? []).map((child, index) => element(child, depth + 1, location + '.children[' + index + ']'));
-    const container = ['row', 'column', 'group', 'cells', 'ellipse'].includes(kind);
+    const container = ['row', 'column', 'group', 'cells', 'ellipse', 'grid'].includes(kind);
     if (container && !children.length) fail(kind + ' requires children');
     if (!container && children.length) fail(kind + ' cannot contain children');
+    if (kind === 'grid' && children.some(child => child.kind !== 'node')) fail('grid accepts only node children');
     if (kind === 'cells' && children.some((child) => child.kind !== 'node')) fail('cells accepts only node children');
+    if (item.stretch !== undefined && (typeof item.stretch !== 'boolean' || !['column', 'group'].includes(kind))) fail('stretch requires a column or group and a boolean');
+    const columns = number(item.columns, 'columns', 1, 6);
+    if (kind === 'grid' ? columns === undefined || !Number.isInteger(columns) : columns !== undefined) fail('grid requires integer columns');
     if (kind === 'space' && id) fail('a space cannot have an id');
     const codeBlock = kind === 'code' ? parseCodeBlock(item) : undefined;
     if (!codeBlock && ['language', 'lineNumbers', 'highlightLines', 'codeTokens'].some(key => item[key] !== undefined)) fail('code options require kind code');
@@ -209,7 +215,7 @@ function parse(source: string): Diagram {
       moved: item.moved === true,
       width: number(item.width, 'width', 8, 1200), height: number(item.height, 'height', 0, 800),
       gap: number(item.gap, 'gap', 0, 160) ?? (kind === 'cells' ? 0 : 18),
-      align: choice(item.align, aligns, 'align') ?? 'center'
+      align: choice(item.align, aligns, 'align') ?? 'center', stretch: item.stretch === true, columns
     };
   }
 
@@ -283,7 +289,34 @@ function elementPadding(element: Element): number {
   return element.style.padding ?? (element.kind === 'ellipse' ? 44 : element.kind === 'group' ? 18 : element.kind === 'node' ? 14 : 0);
 }
 
+/** Measure every cell against a common width, then align each row on one
+ * common height. Grid width can grow to fit content instead of clipping it. */
+function measureGrid(element: Element, minimumWidth: number): Layout {
+  const columns = Math.min(element.columns!, element.children.length);
+  const gap = element.gap;
+  const children = element.children.map(child => measure(child));
+  const padding = elementPadding(element);
+  const cellWidth = Math.ceil(Math.max(...children.map(child => child.bounds.w),
+    (Math.max(minimumWidth, element.width ?? 0) - 2 * padding - (columns - 1) * gap) / columns));
+  const cells = element.children.map((child, index) =>
+    children[index].bounds.w === cellWidth ? children[index] : measure(child, cellWidth));
+  const cellHeight = Math.max(...cells.map(cell => cell.bounds.h));
+  const rows = Math.ceil(cells.length / columns);
+  for (const [index, cell] of cells.entries()) {
+    // Recenter descendants if a cell needs additional vertical space.
+    const extra = cellHeight - cell.bounds.h;
+    for (const child of cell.children) shift(child, 0, extra / 2);
+    cell.bounds.h = cellHeight;
+    shift(cell, padding + index % columns * (cellWidth + gap),
+      padding + Math.floor(index / columns) * (cellHeight + gap));
+  }
+  const w = columns * cellWidth + (columns - 1) * gap + 2 * padding;
+  const h = rows * cellHeight + (rows - 1) * gap + 2 * padding;
+  return { element, bounds: { x: 0, y: 0, w, h }, children: cells, lines: [] };
+}
+
 function measure(element: Element, minimumWidth = 0): Layout {
+  if (element.kind === 'grid') return measureGrid(element, minimumWidth);
   const { kind } = element;
   if (element.codeBlock) {
     const size = codeBlockSize(element.codeBlock, element.style.fontSize ?? 14);
@@ -311,10 +344,10 @@ function measure(element: Element, minimumWidth = 0): Layout {
   }
   if (kind === 'space') return { element, bounds: { x: 0, y: 0, w: element.width ?? 8, h: element.height ?? 24 }, children, lines: [] };
 
-  const childWidth = horizontal
+  let childWidth = horizontal
     ? children.reduce((sum, child) => sum + child.bounds.w, 0) + Math.max(0, children.length - 1) * gap
     : Math.max(0, ...children.map((child) => child.bounds.w));
-  const childHeight = horizontal
+  let childHeight = horizontal
     ? Math.max(0, ...children.map((child) => child.bounds.h))
     : children.reduce((sum, child) => sum + child.bounds.h, 0) + Math.max(0, children.length - 1) * gap;
 
@@ -329,8 +362,26 @@ function measure(element: Element, minimumWidth = 0): Layout {
   );
   const longestWord = Math.max(0, ...[ [element.title, titleSize, false], [element.code, codeSize, true], [element.text, textSize, false] ].flatMap(([value, size, mono]) =>
     String(value ?? '').split(/\s+/).map((word) => textWidth(word, Number(size), Boolean(mono)))));
-  const w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, framed && element.width === undefined ? 94 : 0,
+  let w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, framed && element.width === undefined ? 94 : 0,
     childWidth + 2 * padding, Math.min(naturalText, 310) + 2 * padding + 2, codeWidth + 2 * padding + 2, longestWord + 2 * padding + 2));
+  if (element.stretch && children.length) {
+    // A grid rounds its cell widths up. Iterate until the containing width
+    // accommodates the rounded result without growing it on each pass.
+    children = element.children.map((child, index) =>
+      children[index].bounds.w >= w - 2 * padding ? children[index] : measure(child, w - 2 * padding));
+    childWidth = Math.max(...children.map(child => child.bounds.w));
+    w = Math.max(w, childWidth + 2 * padding);
+    // Grids can leave up to columns-1 spare units; align all section
+    // frames to the resulting common width without re-rounding their grids.
+    for (const child of children) {
+      if (child.element.kind === 'group' && child.bounds.w < w - 2 * padding) {
+        const extra = w - 2 * padding - child.bounds.w;
+        for (const nested of child.children) shift(nested, extra / 2, 0);
+        child.bounds.w += extra;
+      }
+    }
+    childHeight = children.reduce((sum, child) => sum + child.bounds.h, 0) + Math.max(0, children.length - 1) * gap;
+  }
   const lines = textLines(element, Math.max(20, w - 2 * padding));
   const header = linesHeight(lines);
   const separation = header && children.length ? 12 : 0;

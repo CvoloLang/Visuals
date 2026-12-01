@@ -61,7 +61,19 @@ export function resolveNamedStyles(value: unknown): Record<string, unknown> {
   const document = object(value, 'root');
   if (document.styleLibrary !== undefined) invalid('styleLibrary', 'resolve the library in the host before rendering');
   const styles = readStyles(document.styles);
-  const { styles: _styles, ...diagram } = document;
+  const { styles: _styles, layout, sections, ...diagram } = document;
+  // Root shorthand is normalized before resolving references; the body form
+  // remains the canonical composable representation.
+  if (layout !== undefined || sections !== undefined) {
+    if (layout !== 'stackFlow' || !Array.isArray(sections) || diagram.body !== undefined) {
+      invalid('root', 'layout stackFlow requires sections instead of body');
+    }
+    diagram.body = { kind: 'stackFlow', children: sections.map(section => {
+      const entry = object(section, 'section');
+      if (entry.kind !== undefined && entry.kind !== 'section') invalid('section.kind', 'expected section');
+      return { ...entry, kind: 'section' };
+    }) };
+  }
 
   function apply(value: unknown, location: string): Record<string, unknown> {
     const item = object(value, location);
@@ -77,6 +89,15 @@ export function resolveNamedStyles(value: unknown): Record<string, unknown> {
 
   function element(value: unknown, location: string): Record<string, unknown> {
     const result = apply(value, location);
+    if (result.kind === 'section' && result.rows !== undefined) {
+      if (result.children !== undefined) invalid(location, 'use either rows or children');
+      result.children = result.rows;
+      delete result.rows;
+    }
+    if (result.kind === 'stackFlow' && result.connector !== undefined) result.connector = apply(result.connector, location + '.connector');
+    if ((result.kind === 'cardRow' || result.kind === 'chipGrid') && Array.isArray(result.items)) {
+      result.items = result.items.map((item, index) => typeof item === 'string' ? item : apply(item, location + '.items[' + index + ']'));
+    }
     if (Array.isArray(result.children)) result.children = result.children.map((child, index) => element(child, location + '.children[' + index + ']'));
     if (Array.isArray(result.segments)) result.segments = result.segments.map((segment, index) => apply(segment, location + '.segments[' + index + ']'));
     // Tree branches contain ordinary visual nodes before lowering.

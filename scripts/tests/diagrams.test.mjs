@@ -893,3 +893,40 @@ for (const locale of ['en', 'ru']) {
     }
   });
 }
+
+test('architecture recipes lower to equal-size cells and routed sections', async () => {
+  const { materializeDiagram } = await import('../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({
+    styles: { card: { radius: 7 }, selected: { strokeWidth: 2 } },
+    body: { kind: 'stackFlow', children: [
+      { kind: 'section', id: 'libraries', title: 'Libraries', subtitle: 'User types',
+        children: [{ kind: 'cardRow', styleRef: 'card', items: ['List<T>', { label: 'Dictionary<K,V>', styleRef: 'selected' }, 'Pool<T>'] }] },
+      { kind: 'section', id: 'storage', title: 'Storage' },
+      { kind: 'section', title: 'Lifetime', children: [{ kind: 'chipGrid', columns: 3, items: ['Initialize', 'Move', 'Replace', 'Destroy', 'Borrow', 'IsLive'] }] }
+    ] }
+  });
+  const document = JSON.parse(materializeDiagram(source));
+  assert.equal(document.body.kind, 'column');
+  assert.equal(document.body.children[0].children[1].kind, 'grid');
+  assert.equal(document.body.children[0].children[1].children[1].style.radius, 7);
+  assert.equal(document.body.children[0].children[1].children[1].style.strokeWidth, 2);
+  assert.equal(document.edges.length, 2);
+  assert.deepEqual([document.edges[0].from, document.edges[0].to], ['libraries', 'storage']);
+  for (const theme of ['light', 'dark']) {
+    const svg = renderDiagramSvg(source, theme);
+    assert.equal([...svg.matchAll(/<polygon /g)].length, 2);
+    assert.match(svg, /List&lt;T&gt;/);
+    const rectangles = [...svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map(match => match.slice(1).map(Number));
+    const sections = rectangles.filter(rect => rect[2] >= 760 && rect[2] < rectangles[0][2]);
+    assert.equal(sections.length, 3);
+    assert.equal(new Set(sections.map(rect => rect[2])).size, 1);
+    const cards = rectangles.filter(rect => rect[2] > 100 && rect[2] < 300);
+    assert.equal(cards.length, 9);
+    assert.equal(new Set(cards.slice(0, 3).map(rect => rect[2])).size, 1);
+    assert.equal(new Set(cards.slice(3).map(rect => rect[2])).size, 1);
+    assert.equal(new Set(cards.slice(3).map(rect => rect[3])).size, 1);
+  }
+  assert.throws(() => renderDiagramSvg(JSON.stringify({ body: { kind: 'chipGrid', columns: 0, items: ['A'] } })), /columns/);
+  assert.throws(() => renderDiagramSvg(JSON.stringify({ body: { kind: 'stackFlow', children: [{ kind: 'node', title: 'A' }] } })), /only sections/);
+  assert.throws(() => renderDiagramSvg(JSON.stringify({ body: { kind: 'section', title: 'A', children: [], rows: [] } })), /either rows or children/);
+});
