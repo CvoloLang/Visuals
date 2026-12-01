@@ -27,6 +27,31 @@ test('standalone SVG has fixed theme, dimensions, accessible title and an arrow'
   assert.equal(svg, renderDiagramSvg(source));
 });
 
+test('group headings honor explicit alignment and preserve the default start alignment', () => {
+  const cases = [
+    [undefined, 'start', 12],
+    ['start', 'start', 12],
+    ['center', 'middle', 120],
+    ['end', 'end', 228]
+  ];
+  for (const [textAlign, anchor, offset] of cases) {
+    const source = JSON.stringify({
+      body: { kind: 'group', title: 'Group heading', width: 240,
+        style: { padding: 12, radius: 13, textAlign },
+        children: [{ kind: 'node', title: 'Child' }] }
+    });
+    const variants = [renderDiagramSvg(source, 'light'), renderDiagramSvg(source, 'dark'), renderDiagramView(source).svg];
+    for (const svg of variants) {
+      const frame = svg.match(/<rect x="([^"]+)" y="[^"]+" width="240" height="[^"]+" rx="13"/);
+      const heading = svg.match(/<text x="([^"]+)"[^>]*text-anchor="([^"]+)"[^>]*>Group heading<\/text>/);
+      assert.ok(frame, 'group frame');
+      assert.ok(heading, 'group heading');
+      assert.equal(Number(heading[1]), Number(frame[1]) + offset, String(textAlign));
+      assert.equal(heading[2], anchor, String(textAlign));
+    }
+  }
+});
+
 test('embedded figure uses theme variables and exports both standalone SVG variants', () => {
   const figure = renderDiagramFigure(source, 'ru', 'sample');
   assert.match(figure, /var\(--book-diagram-owner/);
