@@ -661,11 +661,11 @@ function paint(layout: Layout, theme: Theme, cell = false): string {
       '" stroke="' + stroke + '" stroke-opacity="' + (style.strokeOpacity ?? 1) + '" stroke-width="' + (style.strokeWidth ?? 1.5) + '"' + (moved || style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>');
   }
   if (lines.length) {
-    const left = kind === 'group' || style.textAlign === 'start';
+    const align = style.textAlign ?? (kind === 'group' ? 'start' : 'center');
     const y = children.length ? r.y + elementPadding(element) : r.y + (r.h - linesHeight(lines)) / 2;
     const inset = elementPadding(element);
-    const x = style.textAlign === 'end' ? r.x + r.w - inset : left ? r.x + inset : r.x + r.w / 2;
-    parts.push(paintText(lines, x, y, !left, theme, moved ? 'error' : tone, style.textColor, style.textAlign));
+    const x = align === 'end' ? r.x + r.w - inset : align === 'start' ? r.x + inset : r.x + r.w / 2;
+    parts.push(paintText(lines, x, y, align === 'center', theme, moved ? 'error' : tone, style.textColor, align));
   }
   const own = visualGroup(parts.join(''), theme, element.id ? 'element:' + element.id : undefined,
     element, element.title ?? element.code ?? element.text ?? element.id ?? kind);
