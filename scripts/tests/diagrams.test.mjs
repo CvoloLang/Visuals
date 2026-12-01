@@ -930,3 +930,30 @@ test('architecture recipes lower to equal-size cells and routed sections', async
   assert.throws(() => renderDiagramSvg(JSON.stringify({ body: { kind: 'stackFlow', children: [{ kind: 'node', title: 'A' }] } })), /only sections/);
   assert.throws(() => renderDiagramSvg(JSON.stringify({ body: { kind: 'section', title: 'A', children: [], rows: [] } })), /either rows or children/);
 });
+
+test('architecture recipes support both root shorthand and the composable body form', () => {
+  const sections = [
+    { title: 'Libraries', rows: [{ kind: 'cardRow', items: ['List', 'Queue'] }] },
+    { title: 'Storage' }
+  ];
+  const short = JSON.stringify({ layout: 'stackFlow', sections });
+  const body = JSON.stringify({ body: { kind: 'stackFlow', children: sections.map(section => ({ kind: 'section', ...section })) } });
+  assert.equal(renderDiagramSvg(short), renderDiagramSvg(body));
+});
+
+for (const locale of ['en', 'ru']) {
+  test('layout recipe examples render and match across JSON and TOML (' + locale + ')', async () => {
+    const { prepareDiagram } = await import('../lib/prepare-diagram.ts');
+    const url = new URL('../../src/content/main/' + locale + '/authoring/03-visuals/3-13-layout-recipes.md', import.meta.url);
+    const blocks = extractDiagrams(await readFile(url, 'utf8'));
+    assert.equal(blocks.length, 4);
+    const prepared = await Promise.all(blocks.map(block => prepareDiagram(block.source, block.format)));
+    for (const theme of ['light', 'dark']) {
+      assert.equal(renderDiagramSvg(prepared[0], theme), renderDiagramSvg(prepared[1], theme));
+      for (const source of prepared) assert.match(renderDiagramSvg(source, theme), /<\/svg>$/);
+    }
+    for (const [index, source] of prepared.entries()) {
+      assert.match(renderDiagramFigure(source, locale, 'recipe-' + index, blocks[index].source, blocks[index].format), /book-diagram/);
+    }
+  });
+}

@@ -54,3 +54,7 @@ Use `styles`, `styleRef` and local `style` overrides. Book and CLI optionally re
 ## Portable authoring
 
 Use `diagram json` (or `diagram`) and `diagram toml` fences. CLI accepts Markdown, `.json` and `.toml`; style libraries accept either extension. A full TOML parser is used only in Book's host preparation layer; the core and bundled runtime continue to consume JSON. See sections 3.10 and 3.11 for equivalent examples and export commands. Explicit `visual-id` source fences are included in standalone HTML.
+
+## Architecture layouts
+
+`stackFlow`, `section`, `cardRow` and `chipGrid` compose ordinary containers, equal-size grids and edges. See authoring section 3.13 for equivalent JSON/TOML architecture diagrams, pipelines and capability grids. Shared example styles live in `config/visuals/architecture.toml` and `.json`.
