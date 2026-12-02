@@ -76,6 +76,7 @@ export function syncSteps(select: HTMLSelectElement) {
   if (next) next.disabled = select.selectedIndex >= select.options.length - 1;
   if (counter) counter.textContent = (select.selectedIndex + 1) + ' / ' + select.options.length;
 }
+
 export function onStepClick(event: MouseEvent) {
   if (!(event.target instanceof Element)) return;
   const button = event.target.closest<HTMLButtonElement>('[data-diagram-step]');
@@ -91,5 +92,3 @@ export function onStepClick(event: MouseEvent) {
     (trigger ?? select).focus();
   }
 }
-// A download immediately following a slider change must use that exact
-// state, even if the scheduled animation frame has not run yet.

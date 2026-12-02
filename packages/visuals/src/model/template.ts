@@ -23,7 +23,15 @@ function formatted(value: unknown, format: unknown): string {
   }
 }
 
-type Context = { locals: Record<string, unknown>; state: State; controls: Control[]; windows: NumberWindows; data: JsonObject; cache: Map<string, unknown>; active: Set<string> };
+type Context = {
+  locals: Record<string, unknown>;
+  state: State;
+  controls: Control[];
+  windows: NumberWindows;
+  data: JsonObject;
+  cache: Map<string, unknown>;
+  active: Set<string>;
+};
 
 function expand(value: unknown, context: Context, depth: number, budget: { remaining: number }): unknown {
   const { state, data, cache, active } = context;
@@ -108,25 +116,8 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
         if(!control||(control.kind!=='bits'&&control.kind!=='blocks')) fail('expected mask control: '+id);
         return maskProjection(control,state[id],item.pick);
       }
-      case '$numbers': {
-        allowed(item,['$numbers','pick','rowOffset','columnOffset'],'number grid expression');
-        const id=validId(item.$numbers);
-        const control=context.controls.find(entry=>entry.id===id);
-        if (!control || (control.kind!=='array' && control.kind!=='matrix')) fail('expected an array or matrix control: '+id);
-        const grid=readNumberGrid(control,state[id]);
-        const window=Object.hasOwn(context.windows,id)?context.windows[id]:undefined;
-        const rowOffset=item.rowOffset===undefined?(item.pick==='transpose'?window?.columnOffset:window?.rowOffset)??0:finite(next(item.rowOffset),'row offset');
-        const columnOffset=item.columnOffset===undefined?(item.pick==='transpose'?window?.rowOffset:window?.columnOffset)??0:finite(next(item.columnOffset),'column offset');
-        switch (item.pick) {
-          case 'grid': return numberGridDiagram(grid,control.kind==='array',rowOffset,columnOffset);
-          case 'transpose': return numberGridDiagram(transposeNumberGrid(grid),false,rowOffset,columnOffset);
-          case 'rows': return grid.length;
-          case 'columns': return grid[0].length;
-          case 'length': return grid.length*grid[0].length;
-          case 'sum': return grid.flat().reduce((a,b)=>a+b,0);
-          default: return fail('unknown number grid projection');
-        }
-      }
+      case '$numbers':
+        return expandNumberGrid(item, context, next);
       case '$fields':
       case '$fieldCode': {
         const directive = directives[0];
@@ -136,30 +127,69 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
         if (!control || control.kind !== 'fields') fail('expected a fields control: ' + id);
         return directive === '$fields' ? fieldsForLayout(control,state[id]) : fieldDeclarations(control,state[id]);
       }
-      case '$layout': {
-        allowed(item,['$layout','pick'],'layout');
-        const raw = next(item.$layout);
-        if (!Array.isArray(raw)) fail('layout requires a field array');
-        const fields = raw.map((field): Field => {
-          const f = object(field,'field');
-          allowed(f,['id','name','size','alignment','tone','style'],'field');
-          return {id:f.id===undefined?undefined:validId(f.id),name:text(f.name,'field name'),size:finite(f.size,'field size'),alignment:finite(f.alignment,'field alignment'),
-            tone:f.tone === undefined ? undefined : text(f.tone,'field tone'),style:f.style === undefined ? undefined : object(f.style,'field style')};
-        });
-        const layout = computeMemoryLayout(fields);
-        switch (item.pick) {
-          case 'size': return layout.size;
-          case 'alignment': return layout.alignment;
-          case 'padding': return layout.padding;
-          case 'segments': return layout.segments;
-          default: return fail('layout pick must be size, alignment, padding or segments');
-        }
-      }
+      case '$layout':
+        return expandMemoryLayout(item, next);
       default: return fail('unknown template directive ' + directives[0]);
     }
   }
   const result = Object.fromEntries(Object.entries(item).map(([key, child]) => [key,next(child)]));
   return lowerPrimitiveLayout(result);
+}
+
+/** Matrix windows follow the visible orientation, not the stored row order. */
+function expandNumberGrid(item: JsonObject, context: Context, next: (value: unknown) => unknown): unknown {
+  allowed(item, ['$numbers', 'pick', 'rowOffset', 'columnOffset'], 'number grid expression');
+  const id = validId(item.$numbers);
+  const control = context.controls.find(entry => entry.id === id);
+  if (!control || (control.kind !== 'array' && control.kind !== 'matrix')) {
+    fail('expected an array or matrix control: ' + id);
+  }
+
+  const grid = readNumberGrid(control, context.state[id]);
+  const window = Object.hasOwn(context.windows, id) ? context.windows[id] : undefined;
+  const transposed = item.pick === 'transpose';
+  const defaultRowOffset = (transposed ? window?.columnOffset : window?.rowOffset) ?? 0;
+  const defaultColumnOffset = (transposed ? window?.rowOffset : window?.columnOffset) ?? 0;
+  const rowOffset = item.rowOffset === undefined ? defaultRowOffset : finite(next(item.rowOffset), 'row offset');
+  const columnOffset = item.columnOffset === undefined ? defaultColumnOffset : finite(next(item.columnOffset), 'column offset');
+
+  switch (item.pick) {
+    case 'grid': return numberGridDiagram(grid, control.kind === 'array', rowOffset, columnOffset);
+    case 'transpose': return numberGridDiagram(transposeNumberGrid(grid), false, rowOffset, columnOffset);
+    case 'rows': return grid.length;
+    case 'columns': return grid[0].length;
+    case 'length': return grid.length * grid[0].length;
+    case 'sum': return grid.flat().reduce((a, b) => a + b, 0);
+    default: return fail('unknown number grid projection');
+  }
+}
+
+function expandMemoryLayout(item: JsonObject, next: (value: unknown) => unknown): unknown {
+  allowed(item, ['$layout', 'pick'], 'layout');
+  const raw = next(item.$layout);
+  if (!Array.isArray(raw)) fail('layout requires a field array');
+
+  const fields = raw.map((field): Field => {
+    const value = object(field, 'field');
+    allowed(value, ['id', 'name', 'size', 'alignment', 'tone', 'style'], 'field');
+    return {
+      id: value.id === undefined ? undefined : validId(value.id),
+      name: text(value.name, 'field name'),
+      size: finite(value.size, 'field size'),
+      alignment: finite(value.alignment, 'field alignment'),
+      tone: value.tone === undefined ? undefined : text(value.tone, 'field tone'),
+      style: value.style === undefined ? undefined : object(value.style, 'field style')
+    };
+  });
+
+  const layout = computeMemoryLayout(fields);
+  switch (item.pick) {
+    case 'size': return layout.size;
+    case 'alignment': return layout.alignment;
+    case 'padding': return layout.padding;
+    case 'segments': return layout.segments;
+    default: return fail('layout pick must be size, alignment, padding or segments');
+  }
 }
 
 function createContext(input: JsonObject, overrides: State, windows: NumberWindows): Context {
@@ -191,7 +221,10 @@ export function getControlAvailability(source: string, state: State, control: Co
 export function materializeDiagram(source: string, overrides: State = {}, windows: NumberWindows = {}): string {
   const input = root(source);
   const { $schema: _schema, controls: _controls, data: _data, actions: _actions, shared: _shared, ...diagram } = input;
-  const resolved = lowerComponents(resolveNamedStyles(expand(diagram, createContext(input, overrides, windows), 0, { remaining: 16000 })));
+  const context = createContext(input, overrides, windows);
+  const expanded = expand(diagram, context, 0, { remaining: 16000 });
+  const styled = resolveNamedStyles(expanded);
+  const resolved = lowerComponents(styled);
   // References may share a subtree. Bound serialization too, so a graph of
   // repeated references cannot expand into an unbounded JSON document.
   let remaining = 64000;

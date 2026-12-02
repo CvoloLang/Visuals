@@ -14,7 +14,7 @@ import { renderDiagramSvg, renderDiagramView } from './render.ts';
 import { syncAvailability, syncActions, syncControlInputs, onNumberStep, syncSteps, onStepClick } from './client/controls.ts';
 import { enhanceDiagramToolbar, type DiagramClientOptions } from './client/toolbar.ts';
 
-/** One delegated listener per article; native form controls retain focus. */
+/** Coordinate delegated article events, validated state and batched redraws. */
 export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOptions = {}) {
   const inspection = enhanceVisualInspection(article);
   const states = new WeakMap<HTMLElement, State>();
@@ -198,6 +198,8 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
     }
   }
 
+  // A download immediately following a slider change must use that exact
+  // state, even if the scheduled animation frame has not run yet.
   function beforeDownload(event: MouseEvent) {
     if (!(event.target instanceof Element)) return;
     const link = event.target.closest<HTMLAnchorElement>('[data-diagram-export]');
