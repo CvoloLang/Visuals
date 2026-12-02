@@ -1,6 +1,7 @@
+import { escapeXml } from '../markup.ts';
 import type { Edge, Layout, Point, Rect, Side, Theme } from './types.ts';
 import { linesHeight, textWidth } from './layout.ts';
-import { color, escape } from './svg.ts';
+import { color } from './svg.ts';
 import { fail } from './validation.ts';
 
 function contains(outer: Rect, inner: Rect) {
@@ -224,7 +225,7 @@ export function paintEdge(points: Point[], edge: Edge, theme: Theme, annotations
   const opacity = edge.style.strokeOpacity ?? 1;
   const width = edge.style.strokeWidth ?? 1.8;
   const longest = points.slice(1).map((p, i) => ({a: points[i], b: p, length: Math.abs(p.x - points[i].x) + Math.abs(p.y - points[i].y)})).sort((a,b) => b.length - a.length)[0];
-  const label = edge.label ? '<text x="' + ((longest.a.x + longest.b.x)/2 + (longest.a.x === longest.b.x ? 8 : 0)) + '" y="' + ((longest.a.y + longest.b.y)/2 - 7) + '" font-size="13" text-anchor="' + (longest.a.x === longest.b.x ? 'start' : 'middle') + '" fill="' + (edge.style.textColor ?? color(theme, 'foreground')) + '">' + escape(edge.label) + '</text>' : '';
+  const label = edge.label ? '<text x="' + ((longest.a.x + longest.b.x)/2 + (longest.a.x === longest.b.x ? 8 : 0)) + '" y="' + ((longest.a.y + longest.b.y)/2 - 7) + '" font-size="13" text-anchor="' + (longest.a.x === longest.b.x ? 'start' : 'middle') + '" fill="' + (edge.style.textColor ?? color(theme, 'foreground')) + '">' + escapeXml(edge.label) + '</text>' : '';
   const shaft = visibleShaft([...points.slice(0, -1), base], annotations);
   return shaft.map((part) => '<polyline points="' + part.map((p) => p.x + ',' + p.y).join(' ') +
     '" fill="none" stroke="' + stroke + '" stroke-opacity="' + opacity + '" stroke-width="' + width + '" stroke-linejoin="round" stroke-linecap="round"' + (edge.style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>').join('') +

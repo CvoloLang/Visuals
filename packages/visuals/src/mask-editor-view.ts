@@ -1,18 +1,16 @@
+import { escapeHtml } from './markup.ts';
 import { getControls } from './model.ts';
 import { changeMask, maskBit, readMask, type MaskControl } from './mask-editor.ts';
 
-function escape(value: string) {
-  return value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]!);
-}
 export function renderMaskEditor(control: MaskControl,ru: boolean) {
   const button=(action: string,label: string)=>'<button type="button" data-mask-action="'+action+'"'+
-    ((action==='allocate'&&control.default===2**control.count-1)||(action==='free'&&control.default===0)?' disabled':'')+'>'+escape(label)+'</button>';
+    ((action==='allocate'&&control.default===2**control.count-1)||(action==='free'&&control.default===0)?' disabled':'')+'>'+escapeHtml(label)+'</button>';
   const grid=control.kind==='bits'?Array.from({length:control.count},(_,i)=>{
     const bit=control.count-1-i;
     return '<button type="button" data-mask-action="toggle" data-mask-index="'+bit+'" aria-label="'+(ru?'Бит ':'Bit ')+bit+'" aria-pressed="'+maskBit(control.default,bit)+'"><small>'+bit+'</small><span>'+Number(maskBit(control.default,bit))+'</span></button>';
   }).join(''):Array.from({length:control.count},(_,i)=>'<button type="button" data-mask-action="release" data-mask-index="'+i+'" aria-label="'+(ru?'Освободить блок ':'Free block ')+i+'"'+(maskBit(control.default,i)?'':' disabled')+'><small>'+i+'</small><span>'+ (maskBit(control.default,i)?(ru?'Занят':'Used'):(ru?'Свободен':'Free'))+'</span></button>').join('');
-  return '<fieldset class="book-diagram-control book-mask-editor" data-mask-editor="'+escape(control.id)+'" data-mask-locale="'+(ru?'ru':'en')+'"><legend>'+escape(control.label)+'</legend>'+
-    '<input type="hidden" data-diagram-control="'+escape(control.id)+'" data-mask-state value="'+control.default+'">'+
+  return '<fieldset class="book-diagram-control book-mask-editor" data-mask-editor="'+escapeHtml(control.id)+'" data-mask-locale="'+(ru?'ru':'en')+'"><legend>'+escapeHtml(control.label)+'</legend>'+
+    '<input type="hidden" data-diagram-control="'+escapeHtml(control.id)+'" data-mask-state value="'+control.default+'">'+
     '<div class="book-mask-grid">'+grid+'</div><div class="book-mask-actions">'+
     (control.kind==='blocks'?button('allocate',ru?'Выделить блок':'Allocate block')+button('free',ru?'Освободить первый':'Free first'):'')+
     button('reset',ru?'Сбросить':'Reset')+'</div></fieldset>';

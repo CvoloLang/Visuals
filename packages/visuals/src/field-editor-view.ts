@@ -1,9 +1,7 @@
+import { escapeHtml } from './markup.ts';
 import { readFieldRows, orderFields, moveField, parseFieldDeclarations, fieldDeclarations, type FieldControl, type FieldRow } from './field-editor.ts';
 import { getControls } from './model.ts';
 
-function escape(value: string) {
-  return value.replace(/[&<>"']/g,(char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]!);
-}
 
 function labels(ru: boolean) {
   return ru ? {name:'Имя поля',type:'Тип',drag:'Перетащить поле. Для клавиатуры: стрелки вверх и вниз.',remove:'Удалить поле',
@@ -28,9 +26,9 @@ function rowsHtml(control: FieldControl, rows: FieldRow[], ru: boolean) {
     }
     return '<div class="book-field-row" data-field-row="' + index + '">' +
       '<button type="button" data-field-drag aria-label="' + l.drag + '" title="' + l.drag + '">' + icon('drag') + '</button>' +
-      '<input type="text" maxlength="24" autocomplete="off" spellcheck="false" data-field-name aria-label="' + l.name + ' ' + (index+1) + '" value="' + escape(row.name) + '">' +
+      '<input type="text" maxlength="24" autocomplete="off" spellcheck="false" data-field-name aria-label="' + l.name + ' ' + (index+1) + '" value="' + escapeHtml(row.name) + '">' +
       '<div class="book-field-types" role="group" aria-label="' + l.type + ' ' + (index+1) + '">' +
-      control.types.map((type) => '<button type="button" data-field-action="type" data-field-type="' + escape(type.name) + '" aria-pressed="' + (row.type===type.name) + '" title="' + type.size + ' B · Align ' + type.alignment + '">' + escape(type.name) + '</button>').join('') +
+      control.types.map((type) => '<button type="button" data-field-action="type" data-field-type="' + escapeHtml(type.name) + '" aria-pressed="' + (row.type===type.name) + '" title="' + type.size + ' B · Align ' + type.alignment + '">' + escapeHtml(type.name) + '</button>').join('') +
       '</div><div class="book-field-row-actions">' + button('remove',rows.length===1) + '</div></div>';
   }).join('');
 }
@@ -38,12 +36,12 @@ function rowsHtml(control: FieldControl, rows: FieldRow[], ru: boolean) {
 export function renderFieldEditor(control: FieldControl,ru: boolean) {
   const l = labels(ru);
   const code = control.editor === 'code';
-  return '<fieldset class="book-diagram-control book-field-editor" data-diagram-field-editor="' + escape(control.id) + '" data-field-locale="' + (ru?'ru':'en') + '"><legend>' + escape(control.label) + '</legend>' +
-    '<input type="hidden" data-diagram-control="' + escape(control.id) + '" data-field-state value="' + escape(JSON.stringify(control.default)) + '">' +
-    (code ? '<div class="book-field-code"><textarea data-field-code spellcheck="false" maxlength="2048" rows="7" aria-label="' + escape(control.label) + '">' + escape(fieldDeclarations(control,control.default)) + '</textarea><button type="button" data-field-action="apply">' + (ru?'Применить':'Apply') + '</button><button type="button" data-field-action="reset">' + escape(l.reset) + '</button></div>' :
+  return '<fieldset class="book-diagram-control book-field-editor" data-diagram-field-editor="' + escapeHtml(control.id) + '" data-field-locale="' + (ru?'ru':'en') + '"><legend>' + escapeHtml(control.label) + '</legend>' +
+    '<input type="hidden" data-diagram-control="' + escapeHtml(control.id) + '" data-field-state value="' + escapeHtml(JSON.stringify(control.default)) + '">' +
+    (code ? '<div class="book-field-code"><textarea data-field-code spellcheck="false" maxlength="2048" rows="7" aria-label="' + escapeHtml(control.label) + '">' + escapeHtml(fieldDeclarations(control,control.default)) + '</textarea><button type="button" data-field-action="apply">' + (ru?'Применить':'Apply') + '</button><button type="button" data-field-action="reset">' + escapeHtml(l.reset) + '</button></div>' :
     '<div class="book-field-rows" data-field-rows>' + rowsHtml(control,control.default,ru) + '</div>' +
-    '<div class="book-field-actions"><button type="button" data-field-action="add"' + (control.default.length>=control.maxFields?' disabled':'') + '>' + icon('add') + escape(l.add) + '</button>' +
-    '<button type="button" data-field-action="optimize">' + escape(l.optimize) + '</button><button type="button" data-field-action="reset">' + escape(l.reset) + '</button></div>') +
+    '<div class="book-field-actions"><button type="button" data-field-action="add"' + (control.default.length>=control.maxFields?' disabled':'') + '>' + icon('add') + escapeHtml(l.add) + '</button>' +
+    '<button type="button" data-field-action="optimize">' + escapeHtml(l.optimize) + '</button><button type="button" data-field-action="reset">' + escapeHtml(l.reset) + '</button></div>') +
     '<div role="status" data-field-status></div></fieldset>';
 }
 

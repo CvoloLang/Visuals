@@ -1,3 +1,4 @@
+import { escapeXml } from '../markup.ts';
 import { paintCodeBlock } from '../code-block.ts';
 import { paintIcon } from '../icons.ts';
 import type { InspectorDetails } from '../inspector-model.ts';
@@ -15,9 +16,6 @@ const dark: Palette = {
   success: '#4ade80', error: '#f87171'
 };
 
-export function escape(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!);
-}
 
 export function color(theme: Theme, name: keyof Palette) {
   return theme === 'book' ? 'var(--book-diagram-' + name + ',' + light[name] + ')' :
@@ -33,7 +31,7 @@ export function paintText(lines: TextLine[], x: number, y: number, centered: boo
       '" font-weight="' + (line.strong ? '600' : '400') + '" text-anchor="' + (align === 'end' ? 'end' : align === 'start' ? 'start' : centered ? 'middle' : 'start') +
       '" fill="' + fill + '"' +
       (line.mono ? ' font-family="ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace" xml:space="preserve"' : '') +
-      (line.strike ? ' text-decoration="line-through"' : '') + '>' + escape(line.value) + '</text>';
+      (line.strike ? ' text-decoration="line-through"' : '') + '>' + escapeXml(line.value) + '</text>';
     y += 6;
     return result;
   }).join('');
@@ -45,14 +43,14 @@ function visualGroup(content: string, theme: Theme, key: string | undefined,
   info: { link?: string; description?: string; inspector?: InspectorDetails }, label: string): string {
   if (!content) return content;
   const inspect = Boolean(info.link || info.description || info.inspector);
-  const title = inspect ? '<title>' + escape(label + (info.description ? ': ' + info.description : '')) + '</title>' : '';
+  const title = inspect ? '<title>' + escapeXml(label + (info.description ? ': ' + info.description : '')) + '</title>' : '';
   if (theme !== 'book') return inspect ? '<g>' + title + content + '</g>' : content;
   if (!key && !inspect) return content;
-  return '<g' + (key ? ' data-visual-key="' + escape(key) + '"' : '') +
-    (inspect ? ' data-visual-inspect="" data-visual-label="' + escape(label) + '" data-visual-description="' +
-      escape(info.description ?? '') + '"' + (info.link ? ' data-visual-link="' + escape(info.link) + '"' : '') +
-      (info.inspector ? ' data-visual-details="' + escape(JSON.stringify(info.inspector)) + '"' : '') +
-      ' tabindex="0" role="button" aria-pressed="false" aria-label="' + escape(label) + '"' : '') +
+  return '<g' + (key ? ' data-visual-key="' + escapeXml(key) + '"' : '') +
+    (inspect ? ' data-visual-inspect="" data-visual-label="' + escapeXml(label) + '" data-visual-description="' +
+      escapeXml(info.description ?? '') + '"' + (info.link ? ' data-visual-link="' + escapeXml(info.link) + '"' : '') +
+      (info.inspector ? ' data-visual-details="' + escapeXml(JSON.stringify(info.inspector)) + '"' : '') +
+      ' tabindex="0" role="button" aria-pressed="false" aria-label="' + escapeXml(label) + '"' : '') +
     '>' + title + content + '</g>';
 }
 
@@ -123,7 +121,7 @@ function paintPlot(layout: Layout, theme: Theme) {
   const total = element.segments.reduce((sum, segment) => sum + segment.bytes, 0);
   const scale = element.scale ?? Math.min(64, 600 / total);
   const label = (value: string, cx: number, cy: number, size: number, fill: string, anchor = 'middle') =>
-    '<text x="' + cx + '" y="' + cy + '" font-size="' + size + '" text-anchor="' + anchor + '" fill="' + fill + '">' + escape(value) + '</text>';
+    '<text x="' + cx + '" y="' + cy + '" font-size="' + size + '" text-anchor="' + anchor + '" fill="' + fill + '">' + escapeXml(value) + '</text>';
   let offset = 0;
   let lastLabelEnd = -Infinity;
   const finalLabelStart = x + total * scale - textWidth(String(total),12,false);

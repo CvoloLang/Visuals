@@ -1,8 +1,9 @@
+import { escapeXml } from '../markup.ts';
 import { materializeDiagram, type State, type NumberWindows } from '../model.ts';
 import type { Theme } from './types.ts';
 import { parse } from './parse.ts';
 import { collect, measure, shift, textWidth, wrap } from './layout.ts';
-import { color, escape, paint, paintText } from './svg.ts';
+import { color, paint, paintText } from './svg.ts';
 import { edgeAnnotations, paintEdge, route } from './edges.ts';
 import { fail } from './validation.ts';
 
@@ -37,13 +38,13 @@ export function buildDiagram(source: string, state: State = {}, embedded = false
     const footer = diagram.caption ? paintText(captionLines.map((value) =>
       ({ value, size: 13, mono: false, strong: false, muted: true, strike: false })), 24, height - 19 * captionLines.length - 12, false, theme) : '';
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' +
-      width + ' ' + height + '" role="' + (embedded ? 'group' : 'img') + '" aria-label="' + escape(title) +
-      '" font-family="system-ui, sans-serif"><title>' + escape(title) + '</title><desc>' + escape(diagram.caption) + '</desc>' +
+      width + ' ' + height + '" role="' + (embedded ? 'group' : 'img') + '" aria-label="' + escapeXml(title) +
+      '" font-family="system-ui, sans-serif"><title>' + escapeXml(title) + '</title><desc>' + escapeXml(diagram.caption) + '</desc>' +
       '<rect x="1" y="1" width="' + (width - 2) + '" height="' + (height - 2) +
       '" rx="' + (diagram.style.radius ?? 12) + '" fill="' + (diagram.style.fill ?? color(theme, 'background')) + '" fill-opacity="' + (diagram.style.fillOpacity ?? 1) + '" stroke="' + (diagram.style.stroke ?? color(theme, 'frame')) + '" stroke-opacity="' + (diagram.style.strokeOpacity ?? 1) + '"/>' +
       header + paint(layout, theme) + edges.map(({ edge, key, points }) => {
         const markup = paintEdge(points, edge, theme, edgeAnnotations(edge, items));
-        return theme === 'book' ? '<g data-visual-edge="' + escape(key) + '">' + markup + '</g>' : markup;
+        return theme === 'book' ? '<g data-visual-edge="' + escapeXml(key) + '">' + markup + '</g>' : markup;
       }).join('') +
       footer + '</svg>';
   }

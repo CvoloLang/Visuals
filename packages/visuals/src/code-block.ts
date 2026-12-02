@@ -1,3 +1,4 @@
+import { escapeHtml } from './markup.ts';
 /** Portable code blocks consume validated token data, never HTML or a grammar. */
 export type CodeToken = { text: string; light?: string; dark?: string };
 export type CodeTokens = CodeToken[][];
@@ -13,9 +14,6 @@ function fail(message: string): never {
   throw new Error('Diagram: ' + message);
 }
 
-function escape(value: string): string {
-  return value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
-}
 
 export function normalizeCode(source: string): string {
   return source.replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
@@ -88,7 +86,7 @@ export function paintCodeBlock(block: CodeBlock, options: CodePaintOptions): str
       const darkStyle = theme === 'book' && token.dark
         ? ' class="book-code-token" style="--book-token-dark:' + token.dark + '"'
         : '';
-      return '<tspan fill="' + fill + '"' + darkStyle + '>' + escape(token.text) + '</tspan>';
+      return '<tspan fill="' + fill + '"' + darkStyle + '>' + escapeHtml(token.text) + '</tspan>';
     }).join('');
     return highlight + number + '<text x="' + textX + '" y="' + baseline + '" fill="' + foreground + '" xml:space="preserve">' + content + '</text>';
   }).join('');

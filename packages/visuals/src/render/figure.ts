@@ -1,9 +1,9 @@
+import { escapeXml } from '../markup.ts';
 import { getSharedScope } from '../shared-state.ts';
 import { getActions, isActionEnabled } from '../state-actions.ts';
 import { getControls, getState, getVariants, getControlAvailability } from '../model.ts';
 import { buildDiagram, renderDiagramView } from './document.ts';
 import { renderControls } from './controls.ts';
-import { escape } from './svg.ts';
 
 // The toolbar is HTML, not part of the exported SVG. Keep its actions
 // accessible without introducing an additional UI dependency.
@@ -39,10 +39,10 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     return '<a data-diagram-export="' + theme + '" download="' + filename + '-' + theme + '.svg" href="data:image/svg+xml;charset=utf-8,' +
       encodeURIComponent(diagram.svg(theme)) + '">' + toolbarIcon('download') + '<span>' + label + '</span></a>';
   }
-  const interactive = controls.length ? ' data-diagram-source="' + escape(source) + '"' : '';
+  const interactive = controls.length ? ' data-diagram-source="' + escapeXml(source) + '"' : '';
   const actionsLabel = ru ? 'Действия со схемой' : 'Diagram actions';
   const fallbackTitle = ru ? 'Схема' : 'Diagram';
-  const toolbar = '<div class="book-diagram-toolbar"><div class="book-diagram-heading" data-diagram-title data-fallback-title="' + fallbackTitle + '">' + escape(diagram.title || fallbackTitle) + '</div><details class="book-diagram-menu">' +
+  const toolbar = '<div class="book-diagram-toolbar"><div class="book-diagram-heading" data-diagram-title data-fallback-title="' + fallbackTitle + '">' + escapeXml(diagram.title || fallbackTitle) + '</div><details class="book-diagram-menu">' +
     '<summary aria-label="' + actionsLabel + '" title="' + actionsLabel + '">' + toolbarIcon('more') + '</summary>' +
     '<div class="book-diagram-menu-panel">' +
     '<button type="button" data-diagram-open-source>' + toolbarIcon('source') + '<span>' + (ru ? 'Посмотреть исходник' : 'View source') + '</span></button>' +
@@ -53,7 +53,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<span class="book-diagram-show-fit">' + (ru ? 'Вписать в ширину' : 'Fit to width') + '</span></button></div></details></div>';
   const actionMarkup = actions.length ? '<div class="book-diagram-actions">' + actions.map(action =>
     '<button type="button" data-diagram-action="' + action.id + '"' + (isActionEnabled(source, state, action) ? '' : ' disabled') +
-    '>' + escape(action.label) + '</button>').join('') + '</div>' : '';
+    '>' + escapeXml(action.label) + '</button>').join('') + '</div>' : '';
   const controlMarkup = renderControls(controls, filename, ru, source, state) + actionMarkup;
   const markdown = '\x60\x60\x60diagram' + (format === 'toml' ? ' toml' : '') + '\n' + originalSource + '\n\x60\x60\x60';
   const sourceLabel = ru ? 'Исходник схемы' : 'Diagram source';
@@ -63,7 +63,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '" data-copy-failure="' + (ru ? 'Выделите код вручную' : 'Select the source manually') + '">' + toolbarIcon('copy') +
     '<span>' + (ru ? 'Копировать' : 'Copy') + '</span></button>' +
     '<button type="button" data-diagram-close-source aria-label="' + (ru ? 'Закрыть' : 'Close') + '">×</button></div></header>' +
-    '<pre tabindex="0" data-diagram-markdown>' + escape(markdown) + '</pre><div data-diagram-copy-status role="status"></div></dialog>';
+    '<pre tabindex="0" data-diagram-markdown>' + escapeXml(markdown) + '</pre><div data-diagram-copy-status role="status"></div></dialog>';
   return '<figure class="book-diagram' + (controls.length ? ' book-diagram-interactive' : '') + '" style="--book-diagram-width:' + preferredWidth + 'px"' + (diagram.align ? ' data-diagram-align="' + diagram.align + '"' : '') + interactive + '>' + toolbar +
     (controlMarkup ? '<div class="book-diagram-controls">' + controlMarkup + '</div>' : '') +
     '<div class="book-diagram-scroll" role="region" tabindex="0" aria-label="' + (ru ? 'Схема' : 'Diagram') + '">' +

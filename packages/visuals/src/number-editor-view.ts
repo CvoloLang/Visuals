@@ -1,9 +1,7 @@
+import { escapeHtml } from './markup.ts';
 import { getControls, type NumberWindows } from './model.ts';
 import { readNumberGrid, resizeNumberGrid, type NumberGrid, type NumberControl } from './number-editor.ts';
 
-function escape(value: string) {
-  return value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]!);
-}
 
 function gridHtml(control: NumberControl, grid: NumberGrid, ru: boolean, pageRow=0, pageColumn=0) {
   const rowSize=control.kind==='array'?1:4, columnSize=control.kind==='array'?12:4;
@@ -30,8 +28,8 @@ function gridHtml(control: NumberControl, grid: NumberGrid, ru: boolean, pageRow
 }
 
 export function renderNumberEditor(control: NumberControl, ru: boolean) {
-  return '<fieldset class="book-diagram-control book-number-editor" data-diagram-number-editor="'+escape(control.id)+'" data-number-kind="'+control.kind+'" data-number-locale="'+(ru?'ru':'en')+'"><legend>'+escape(control.label)+'</legend>'+
-    '<input type="hidden" data-diagram-control="'+escape(control.id)+'" data-number-state value="'+escape(JSON.stringify(control.default))+'">'+
+  return '<fieldset class="book-diagram-control book-number-editor" data-diagram-number-editor="'+escapeHtml(control.id)+'" data-number-kind="'+control.kind+'" data-number-locale="'+(ru?'ru':'en')+'"><legend>'+escapeHtml(control.label)+'</legend>'+
+    '<input type="hidden" data-diagram-control="'+escapeHtml(control.id)+'" data-number-state value="'+escapeHtml(JSON.stringify(control.default))+'">'+
     '<div data-number-content>'+gridHtml(control,control.default,ru)+'</div>'+
     '<button type="button" data-number-reset>'+ (ru?'Сбросить':'Reset') +'</button><div data-number-status role="status"></div></fieldset>';
 }
