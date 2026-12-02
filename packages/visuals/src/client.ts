@@ -11,9 +11,11 @@ import { enhanceFieldEditors } from './field-editor-view.ts';
 import { readFieldRows } from './field-editor.ts';
 import { getControls, getState, getControlAvailability, type State } from './model.ts';
 import { renderDiagramSvg, renderDiagramView } from './render.ts';
+import { syncAvailability, syncActions, syncControlInputs, onNumberStep, syncSteps, onStepClick } from './client/controls.ts';
+import { enhanceDiagramToolbar, type DiagramClientOptions } from './client/toolbar.ts';
 
 /** One delegated listener per article; native form controls retain focus. */
-export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (markdown: string, title: string) => void } = {}) {
+export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOptions = {}) {
   const inspection = enhanceVisualInspection(article);
   const states = new WeakMap<HTMLElement, State>();
   let frame = 0;
@@ -74,57 +76,10 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     });
   }
 
-  function syncAvailability(figure: HTMLElement, source: string, state: State) {
-    for (const control of getControls(source)) {
-      const slot = figure.querySelector<HTMLElement>('[data-diagram-control-slot="' + control.id + '"]');
-      if (!slot) continue;
-      const availability = getControlAvailability(source, state, control);
-      slot.hidden = !availability.visible;
-      slot.inert = !availability.enabled;
-      slot.toggleAttribute('aria-disabled', !availability.enabled);
-      if (!availability.enabled) slot.setAttribute('aria-disabled', 'true');
-      if (control.kind === 'number') {
-        const value = Number(state[control.id]);
-        const previous = slot.querySelector<HTMLButtonElement>('[data-diagram-number-step="-1"]');
-        const next = slot.querySelector<HTMLButtonElement>('[data-diagram-number-step="1"]');
-        if (previous) previous.disabled = value <= control.min;
-        if (next) next.disabled = value >= control.max;
-      }
-    }
-  }
-
-  function syncActions(figure: HTMLElement, source: string, state: State) {
-    for (const action of getActions(source)) {
-      const button = figure.querySelector<HTMLButtonElement>('[data-diagram-action="' + action.id + '"]');
-      if (button) button.disabled = !isActionEnabled(source, state, action);
-    }
-  }
-
   function syncControls(figure: HTMLElement, source: string, state: State, changed: string[]) {
     synchronizingControls = true;
     try {
-      for (const control of getControls(source)) {
-        if (!changed.includes(control.id) || !supportsStateUpdates(control) || control.kind === 'list') continue;
-        const value = state[control.id];
-        for (const input of figure.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-diagram-control="' + control.id + '"]')) {
-          if (control.kind === 'toggle' && input instanceof HTMLInputElement) input.checked = value === true;
-          else if (control.kind === 'tabs' || control.kind === 'select' || control.kind === 'steps') {
-            const index = control.options.findIndex(option => option.value === value);
-            if (input instanceof HTMLInputElement && input.type === 'radio') input.checked = Number(input.value) === index;
-            else input.value = String(index);
-            if (input instanceof HTMLSelectElement) {
-              if (control.kind === 'steps') syncSteps(input);
-              // Notify Book's optional custom select without applying a second update.
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-          } else {
-            input.value = String(value);
-            input.removeAttribute('aria-invalid');
-          }
-        }
-        const output = figure.querySelector<HTMLOutputElement>('[data-diagram-output="' + control.id + '"]');
-        if (output) output.value = String(value);
-      }
+      syncControlInputs(figure, source, state, changed);
     } finally {
       synchronizingControls = false;
     }
@@ -242,46 +197,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
       showError(figure, cause);
     }
   }
-  function onNumberStep(event: MouseEvent) {
-    if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLButtonElement>('[data-diagram-number-step]');
-    const slot = button?.closest<HTMLElement>('[data-diagram-control-slot]');
-    const input = slot?.querySelector<HTMLInputElement>('input[type="number"]');
-    if (!button || button.disabled || !slot || slot.hidden || slot.inert || !input) return;
-    // Native stepUp/stepDown apply the same min/max/step rules as typing.
-    if (button.dataset.diagramNumberStep === '1') input.stepUp();
-    else input.stepDown();
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    if (button.disabled) input.focus({ preventScroll: true });
-  }
 
-  function syncSteps(select: HTMLSelectElement) {
-    const steps = select.closest('.book-diagram-steps');
-    if (!steps) return;
-    const previous = steps.querySelector<HTMLButtonElement>('[data-diagram-step="-1"]');
-    const next = steps.querySelector<HTMLButtonElement>('[data-diagram-step="1"]');
-    const counter = steps.querySelector<HTMLElement>('[data-diagram-step-count]');
-    if (previous) previous.disabled = select.selectedIndex <= 0;
-    if (next) next.disabled = select.selectedIndex >= select.options.length - 1;
-    if (counter) counter.textContent = (select.selectedIndex + 1) + ' / ' + select.options.length;
-  }
-  function onStepClick(event: MouseEvent) {
-    if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLButtonElement>('[data-diagram-step]');
-    if (!button || button.disabled) return;
-    const select = button.closest('.book-diagram-steps')?.querySelector<HTMLSelectElement>('select');
-    if (!select) return;
-    const index = select.selectedIndex + Number(button.dataset.diagramStep);
-    if (index < 0 || index >= select.options.length) return;
-    select.selectedIndex = index;
-    select.dispatchEvent(new Event('input', { bubbles: true }));
-    if (button.disabled) {
-      const trigger = select.parentElement?.querySelector<HTMLElement>('[data-diagram-select-host] button');
-      (trigger ?? select).focus();
-    }
-  }
-  // A download immediately following a slider change must use that exact
-  // state, even if the scheduled animation frame has not run yet.
   function beforeDownload(event: MouseEvent) {
     if (!(event.target instanceof Element)) return;
     const link = event.target.closest<HTMLAnchorElement>('[data-diagram-export]');
@@ -289,100 +205,8 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
     if (figure && pending.delete(figure)) redraw(figure);
     if (link?.getAttribute('aria-disabled') === 'true') event.preventDefault();
   }
-  // Native details handles Enter/Space and works before hydration. The
-  // delegated listeners add dismissal and the optional original-size view.
-  const owner = article.ownerDocument;
-  function closeMenu(menu: HTMLDetailsElement, restoreFocus = false) {
-    menu.open = false;
-    if (restoreFocus) menu.querySelector('summary')?.focus();
-  }
-  function openSource(figure: HTMLElement) {
-    const code = figure.querySelector<HTMLElement>('[data-diagram-markdown]');
-    if (!code) return;
-    if (options.openSource) {
-      options.openSource(code.textContent ?? '', figure.querySelector('[data-diagram-title]')?.textContent ?? '');
-      return;
-    }
-    const dialog = figure.querySelector<HTMLDialogElement>('.book-diagram-source-dialog');
-    if (dialog && !dialog.open) dialog.showModal();
-  }
-  async function copySource(figure: HTMLElement, button: HTMLButtonElement) {
-    const code = figure.querySelector<HTMLElement>('[data-diagram-markdown]');
-    const status = (button.closest('dialog') ?? figure).querySelector<HTMLElement>(button.closest('dialog') ? '[data-diagram-copy-status]' : '.book-diagram-copy-status');
-    if (!code || !status) return;
-    try {
-      const clipboard = owner.defaultView?.navigator.clipboard;
-      if (!clipboard) throw new Error('Clipboard unavailable');
-      await clipboard.writeText(code.textContent ?? '');
-      status.textContent = button.dataset.copySuccess ?? 'Source copied';
-    } catch {
-      openSource(figure);
-      if (options.openSource) return;
-      const range = owner.createRange();
-      range.selectNodeContents(code);
-      const selection = owner.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-      status.textContent = button.dataset.copyFailure ?? 'Copy failed';
-    }
-  }
-  function onMenuClick(event: MouseEvent) {
-    if (!(event.target instanceof Element)) return;
-    const target = event.target;
-    const menu = target.closest<HTMLDetailsElement>('.book-diagram-menu');
-    for (const open of article.querySelectorAll<HTMLDetailsElement>('.book-diagram-menu[open]')) {
-      if (open !== menu) closeMenu(open);
-    }
-    const dialog = target.closest<HTMLDialogElement>('.book-diagram-source-dialog');
-    if (dialog && article.contains(dialog)) {
-      if (target === dialog || target.closest('[data-diagram-close-source]')) dialog.close();
-      else {
-        const button = target.closest<HTMLButtonElement>('[data-diagram-copy]');
-        const figure = dialog.closest<HTMLElement>('.book-diagram');
-        if (button && figure) void copySource(figure, button);
-      }
-      return;
-    }
-    if (!menu || !article.contains(menu)) return;
-    if (target.closest('[data-diagram-open-source]')) {
-      const figure = menu.closest<HTMLElement>('.book-diagram');
-      closeMenu(menu, true);
-      if (figure) openSource(figure);
-      return;
-    }
-    const copyButton = target.closest<HTMLButtonElement>('[data-diagram-copy]');
-    if (copyButton) {
-      const figure = menu.closest<HTMLElement>('.book-diagram');
-      if (figure) void copySource(figure, copyButton);
-      closeMenu(menu, true);
-      return;
-    }
-    const sizeButton = target.closest<HTMLButtonElement>('[data-diagram-size]');
-    if (sizeButton) {
-      const figure = menu.closest<HTMLElement>('.book-diagram');
-      if (!figure) return;
-      const scroll = figure.querySelector<HTMLElement>('.book-diagram-scroll');
-      if (!scroll) return;
-      // Read the current CSS mode so the responsive breakpoint has one source
-      // of truth. A manual choice overrides the default for this figure only.
-      const native = owner.defaultView?.getComputedStyle(scroll).overflowX === 'auto';
-      figure.dataset.diagramSizeMode = native ? 'fit' : 'native';
-      if (native) scroll.scrollLeft = 0;
-      closeMenu(menu, true);
-    } else if (target.closest('[data-diagram-export]')) {
-      closeMenu(menu, true);
-    }
-  }
-  function onMenuKeydown(event: KeyboardEvent) {
-    if (event.key !== 'Escape') return;
-    const menu = article.querySelector<HTMLDetailsElement>('.book-diagram-menu[open]');
-    if (!menu) return;
-    const restoreFocus = menu.contains(owner.activeElement);
-    closeMenu(menu, restoreFocus);
-    event.preventDefault();
-  }
-  owner.addEventListener('click', onMenuClick);
-  owner.addEventListener('keydown', onMenuKeydown);
+
+  const destroyToolbar = enhanceDiagramToolbar(article, options);
   article.addEventListener('click',beforeDownload);
   article.addEventListener('input',onInput);
   article.addEventListener('change',onInput);
@@ -394,8 +218,7 @@ export function enhanceDiagrams(article: HTMLElement, options: { openSource?: (m
   article.addEventListener('click',onStepClick);
   const destroyPlayback = enhancePlayback(article);
   return () => {
-    owner.removeEventListener('click', onMenuClick);
-    owner.removeEventListener('keydown', onMenuKeydown);
+    destroyToolbar();
     article.removeEventListener('click',beforeDownload);
     article.removeEventListener('input',onInput);
     article.removeEventListener('change',onInput);
