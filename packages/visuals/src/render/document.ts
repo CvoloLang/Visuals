@@ -1,0 +1,63 @@
+import { materializeDiagram, type State, type NumberWindows } from '../model.ts';
+import type { Theme } from './types.ts';
+import { parse } from './parse.ts';
+import { collect, measure, shift, textWidth, wrap } from './layout.ts';
+import { color, escape, paint, paintText } from './svg.ts';
+import { edgeAnnotations, paintEdge, route } from './edges.ts';
+import { fail } from './validation.ts';
+
+/** Compose the validated tree, geometry and SVG painter for both export and Book. */
+export function buildDiagram(source: string, state: State = {}, embedded = false, windows: NumberWindows = {}) {
+  const diagram = parse(materializeDiagram(source, state, windows));
+  const layout = measure(diagram.body);
+  const width = Math.ceil(Math.max(diagram.width ?? 320, layout.bounds.w + 48,
+    Math.min(800, textWidth(diagram.title, 18, false) + 52),
+    ...diagram.title.split(/\s+/).map((word) => Math.ceil(textWidth(word, 18, false)) + 52),
+    ...diagram.caption.split(/\s+/).map((word) => Math.ceil(textWidth(word, 13, false)) + 52)));
+  const titleLines = wrap(diagram.title, width - 48, 18, false);
+  const captionLines = wrap(diagram.caption, width - 48, 13, false);
+  const headerHeight = !embedded && diagram.title ? titleLines.length * 24 + 12 : 0;
+  const footerHeight = diagram.caption ? captionLines.length * 19 + 12 : 0;
+  const height = layout.bounds.h + 48 + headerHeight + footerHeight;
+  if (width > 1800 || height > 2400) fail('diagram exceeds 1800 × 2400 units; split it into smaller figures');
+  shift(layout, (width - layout.bounds.w) / 2, 24 + headerHeight);
+  const items = collect(layout);
+  const edgeOccurrences = new Map<string, number>();
+  const edges = diagram.edges.map(edge => {
+    const pair = edge.from + ':' + edge.to;
+    const occurrence = edgeOccurrences.get(pair) ?? 0;
+    edgeOccurrences.set(pair, occurrence + 1);
+    return { edge, key: pair + ':' + occurrence, points: route(edge, items, { x: 0, y: 0, w: width, h: height }) };
+  });
+
+  function svg(theme: Theme) {
+    const title = diagram.title || 'Diagram';
+    const header = !embedded && diagram.title ? paintText(titleLines.map((value) =>
+      ({ value, size: 18, mono: false, strong: true, muted: false, strike: false })), 24, 16, false, theme) : '';
+    const footer = diagram.caption ? paintText(captionLines.map((value) =>
+      ({ value, size: 13, mono: false, strong: false, muted: true, strike: false })), 24, height - 19 * captionLines.length - 12, false, theme) : '';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' +
+      width + ' ' + height + '" role="' + (embedded ? 'group' : 'img') + '" aria-label="' + escape(title) +
+      '" font-family="system-ui, sans-serif"><title>' + escape(title) + '</title><desc>' + escape(diagram.caption) + '</desc>' +
+      '<rect x="1" y="1" width="' + (width - 2) + '" height="' + (height - 2) +
+      '" rx="' + (diagram.style.radius ?? 12) + '" fill="' + (diagram.style.fill ?? color(theme, 'background')) + '" fill-opacity="' + (diagram.style.fillOpacity ?? 1) + '" stroke="' + (diagram.style.stroke ?? color(theme, 'frame')) + '" stroke-opacity="' + (diagram.style.strokeOpacity ?? 1) + '"/>' +
+      header + paint(layout, theme) + edges.map(({ edge, key, points }) => {
+        const markup = paintEdge(points, edge, theme, edgeAnnotations(edge, items));
+        return theme === 'book' ? '<g data-visual-edge="' + escape(key) + '">' + markup + '</g>' : markup;
+      }).join('') +
+      footer + '</svg>';
+  }
+  return { svg, width, height, title: diagram.title, align: diagram.align };
+}
+
+/** Portable SVG with explicit colors and dimensions; usable as ![](file.svg). */
+export function renderDiagramSvg(source: string, theme: Theme = 'light', state: State = {}, windows: NumberWindows = {}): string {
+  return buildDiagram(source,state,false,windows).svg(theme);
+}
+
+/** The embedded heading lives in HTML so it stays readable at every width.
+ * Portable SVGs retain their own heading and accessible metadata. */
+export function renderDiagramView(source: string, state: State = {}, windows: NumberWindows = {}) {
+  const view = buildDiagram(source, state, true, windows);
+  return { title: view.title, svg: view.svg('book') };
+}
