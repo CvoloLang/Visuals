@@ -2,12 +2,14 @@
 
 Framework-independent TypeScript engine for declarative technical diagrams.
 
-- `src/model.ts`: state, data expressions and natural-alignment memory calculations.
-- `src/render.ts`: layout, SVG generation and portable figure markup.
-- `src/client.ts`: browser enhancement for controls, source viewer and downloads.
-- `src/diagram.css`: responsive styles and theme tokens.
 - `src/index.ts`: server-safe public API.
+- `src/model/`: authored controls, state validation, template expansion and memory layout.
+- `src/render/`: validated render tree, geometry, edge routing, SVG and figure markup.
+- `src/client/`: browser controls and toolbar. `src/client.ts` coordinates their lifecycle and redraws.
+- `src/diagram.css`: responsive styles and theme tokens.
 - `src/standalone.ts`: entry for the portable HTML bundle.
+
+The original `model.ts` and `render.ts` entry points re-export the existing APIs. Start with [ARCHITECTURE.md](ARCHITECTURE.md) when changing the engine; it describes the render pipeline, dependencies, invariants and test suites.
 
 The package does not depend on Svelte, Book or a Markdown parser. Book owns Markdown extraction and the CLI integration.
 

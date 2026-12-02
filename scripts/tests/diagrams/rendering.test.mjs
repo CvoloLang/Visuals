@@ -74,6 +74,15 @@ test('author-supplied text is escaped and schema rejects injection or invalid ed
   ] } })), /duplicate id/);
 });
 
+test('markup escaping preserves the established HTML and SVG entity encodings', async () => {
+  const { escapeHtml, escapeXml } = await import('../../../packages/visuals/src/markup.ts');
+  const value = '<&>"\x27';
+  assert.equal(escapeHtml(value), '&lt;&amp;&gt;&quot;&#39;');
+  assert.equal(escapeXml(value), '&lt;&amp;&gt;&quot;&apos;');
+  const svg = renderDiagramSvg(JSON.stringify({ body: { kind: 'node', title: value } }));
+  assert.match(svg, /&lt;&amp;&gt;&quot;&apos;/);
+});
+
 test('export extracts only actual diagram fences, not examples inside other fences', () => {
   const tick = String.fromCharCode(96);
   const fence = tick.repeat(3);
