@@ -40,27 +40,57 @@ export function changeMask(control: MaskControl,value: unknown,action: string,in
   }
   return fail('unknown mask action');
 }
-export function maskProjection(control: MaskControl,value: unknown,pick: unknown): unknown {
-  const mask=readMask(control,value);
-  const used=Array.from({length:control.count},(_,i)=>maskBit(mask,i)).filter(Boolean).length;
-  switch(pick) {
+export function maskProjection(control: MaskControl, value: unknown, pick: unknown): unknown {
+  const mask = readMask(control, value);
+  const used = Array.from({ length: control.count }, (_, index) => maskBit(mask, index)).filter(Boolean).length;
+  switch (pick) {
     case 'unsigned': return mask;
-    case 'signed': return mask>=2**(control.count-1)?mask-2**control.count:mask;
-    case 'binary': return '0b'+mask.toString(2).padStart(control.count,'0');
-    case 'hex': return '0x'+mask.toString(16).toUpperCase().padStart(Math.ceil(control.count/4),'0');
-    case 'used': return used*control.blockBytes;
-    case 'free': return (control.count-used)*control.blockBytes;
-    case 'capacity': return control.count*control.blockBytes;
-    case 'layout': {
-      if(control.kind==='blocks') return {kind:'memory-layout',id:'heap-'+control.id,segments:Array.from({length:control.count},(_,i)=>({
-        id:'block-'+i,name:maskBit(mask,i)?'Used':'Free',bytes:control.blockBytes,tone:maskBit(mask,i)?'owner':'success',
-        link:control.id+'-block-'+i,description:'Offset: '+i*control.blockBytes+' B'
-      }))};
-      return {kind:'row',gap:4,children:Array.from({length:control.count},(_,i)=>{
-        const index=control.count-1-i;
-        return {kind:'node',id:control.id+'-bit-'+index,title:maskBit(mask,index)?'1':'0',text:String(index),width:38,tone:maskBit(mask,index)?'success':'neutral'};
-      })};
-    }
+    case 'signed': return mask >= 2 ** (control.count - 1) ? mask - 2 ** control.count : mask;
+    case 'binary': return '0b' + mask.toString(2).padStart(control.count, '0');
+    case 'hex': return '0x' + mask.toString(16).toUpperCase().padStart(Math.ceil(control.count / 4), '0');
+    case 'used': return used * control.blockBytes;
+    case 'free': return (control.count - used) * control.blockBytes;
+    case 'capacity': return control.count * control.blockBytes;
+    case 'layout': return control.kind === 'blocks' ? blockLayout(control, mask) : bitLayout(control, mask);
     default: return fail('unknown mask projection');
   }
+}
+
+/** Blocks are displayed in address order; the low bit represents block zero. */
+function blockLayout(control: MaskControl, mask: number) {
+  return {
+    kind: 'memory-layout',
+    id: 'heap-' + control.id,
+    segments: Array.from({ length: control.count }, (_, index) => {
+      const occupied = maskBit(mask, index);
+      return {
+        id: 'block-' + index,
+        name: occupied ? 'Used' : 'Free',
+        bytes: control.blockBytes,
+        tone: occupied ? 'owner' : 'success',
+        link: control.id + '-block-' + index,
+        description: 'Offset: ' + index * control.blockBytes + ' B'
+      };
+    })
+  };
+}
+
+/** Binary notation displays the most significant bit on the left. */
+function bitLayout(control: MaskControl, mask: number) {
+  return {
+    kind: 'row',
+    gap: 4,
+    children: Array.from({ length: control.count }, (_, position) => {
+      const index = control.count - 1 - position;
+      const set = maskBit(mask, index);
+      return {
+        kind: 'node',
+        id: control.id + '-bit-' + index,
+        title: set ? '1' : '0',
+        text: String(index),
+        width: 38,
+        tone: set ? 'success' : 'neutral'
+      };
+    })
+  };
 }

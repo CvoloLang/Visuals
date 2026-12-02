@@ -42,17 +42,39 @@ export function transposeNumberGrid(grid: NumberGrid): NumberGrid {
 
 /** Restrict only the visual projection, never the numerical model. */
 export function numberGridDiagram(grid: NumberGrid, array: boolean, rowOffset = 0, columnOffset = 0) {
-  const rowSize=array?1:4, columnSize=array?12:4;
-  const startRow=Math.min(boundedInteger(rowOffset,0,1023,'row offset'),Math.max(0,grid.length-1));
-  const startColumn=Math.min(boundedInteger(columnOffset,0,1023,'column offset'),Math.max(0,grid[0].length-1));
-  const rows=grid.slice(startRow,startRow+rowSize).map((row,i)=>({kind:'cells',children:row.slice(startColumn,startColumn+columnSize).map((value,j)=>({
-    kind:'node',code:array?'['+(startColumn+j)+']':'['+(startRow+i)+','+(startColumn+j)+']',text:String(value),
-    tone:'read',width:array?64:92,height:66,style:{radius:0,fontSize:13}
-  }))}));
-  const truncated=startRow>0||startColumn>0||grid.length>rowSize||grid[0].length>columnSize;
-  return {kind:'column',gap:array?4:5,children:[
-    ...rows,
-    ...(truncated?[{kind:'text',text:array?'Indices '+startColumn+'–'+Math.min(grid[0].length-1,startColumn+columnSize-1)+' / '+grid[0].length:
-      'Rows '+startRow+'–'+Math.min(grid.length-1,startRow+rowSize-1)+', columns '+startColumn+'–'+Math.min(grid[0].length-1,startColumn+columnSize-1)+' · '+grid.length+' × '+grid[0].length}]:[])
-  ]};
+  const rowSize = array ? 1 : 4;
+  const columnSize = array ? 12 : 4;
+  const startRow = Math.min(boundedInteger(rowOffset, 0, 1023, 'row offset'), Math.max(0, grid.length - 1));
+  const startColumn = Math.min(boundedInteger(columnOffset, 0, 1023, 'column offset'), Math.max(0, grid[0].length - 1));
+
+  const rows = grid.slice(startRow, startRow + rowSize).map((row, rowIndex) => ({
+    kind: 'cells',
+    children: row.slice(startColumn, startColumn + columnSize).map((value, columnIndex) => {
+      const absoluteRow = startRow + rowIndex;
+      const absoluteColumn = startColumn + columnIndex;
+      const index = array ? '[' + absoluteColumn + ']' : '[' + absoluteRow + ',' + absoluteColumn + ']';
+      return {
+        kind: 'node',
+        code: index,
+        text: String(value),
+        tone: 'read',
+        width: array ? 64 : 92,
+        height: 66,
+        style: { radius: 0, fontSize: 13 }
+      };
+    })
+  }));
+
+  const truncated = startRow > 0 || startColumn > 0 || grid.length > rowSize || grid[0].length > columnSize;
+  const endRow = Math.min(grid.length - 1, startRow + rowSize - 1);
+  const endColumn = Math.min(grid[0].length - 1, startColumn + columnSize - 1);
+  const label = array
+    ? 'Indices ' + startColumn + '–' + endColumn + ' / ' + grid[0].length
+    : 'Rows ' + startRow + '–' + endRow + ', columns ' + startColumn + '–' + endColumn + ' · ' + grid.length + ' × ' + grid[0].length;
+
+  return {
+    kind: 'column',
+    gap: array ? 4 : 5,
+    children: [...rows, ...(truncated ? [{ kind: 'text', text: label }] : [])]
+  };
 }
