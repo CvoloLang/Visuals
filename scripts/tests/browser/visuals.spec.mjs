@@ -155,6 +155,8 @@ test('standalone: field reorder, array paging and mask editor keep validated sta
   await fields.locator('[data-field-action="reset"]').click();
   await expect(fields.locator('[data-field-name]').first()).toHaveValue('a');
   const target = fields.locator('[data-field-row="1"]');
+  await handle.scrollIntoViewIfNeeded();
+  await target.scrollIntoViewIfNeeded();
   const from = await handle.boundingBox();
   const to = await target.boundingBox();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
