@@ -239,11 +239,11 @@ test('standalone: reduced motion and rapid changes keep the latest geometry and 
 
 async function openViewport(diagram) {
   await diagram.locator('.book-diagram-menu > summary').click();
-  await diagram.locator('[data-diagram-view="open"]').click();
+  await diagram.locator('[data-diagram-viewport-action="open"]').click();
   await expect(diagram.locator('.book-diagram-view-controls')).toBeVisible();
 }
 
-const viewAction = (diagram, action) => diagram.locator('[data-diagram-view="' + action + '"]');
+const viewAction = (diagram, action) => diagram.locator('[data-diagram-viewport-action="' + action + '"]');
 
 test('Book: zoom and drag pan a static architecture diagram without modifying the export', async ({ page }) => {
   await openBook(page, '3-13-layout-recipes');

@@ -51,7 +51,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<button type="button" data-diagram-open-source>' + toolbarIcon('source') + '<span>' + (ru ? 'Посмотреть исходник' : 'View source') + '</span></button>' +
     link('light', ru ? 'Скачать SVG (светлая)' : 'Download SVG (light)') + link('dark', ru ? 'Скачать SVG (тёмная)' : 'Download SVG (dark)') +
     '<button type="button" data-diagram-copy data-copy-success="' + (ru ? 'Код скопирован' : 'Source copied') + '" data-copy-failure="' + (ru ? 'Не удалось скопировать. Выделите код вручную.' : 'Copy failed. Select the source manually.') + '">' + toolbarIcon('copy') + '<span>' + (ru ? 'Копировать Markdown' : 'Copy Markdown') + '</span></button>' +
-    '<button type="button" data-diagram-view="open">' + toolbarIcon('expand') + '<span>' + (ru ? 'Масштаб и перемещение' : 'Zoom and pan') + '</span></button>' +
+    '<button type="button" data-diagram-viewport-action="open">' + toolbarIcon('expand') + '<span>' + (ru ? 'Масштаб и перемещение' : 'Zoom and pan') + '</span></button>' +
     '<button type="button" data-diagram-size>' + toolbarIcon('expand') +
     '<span class="book-diagram-show-native">' + (ru ? 'Исходный размер' : 'Original size') + '</span>' +
     '<span class="book-diagram-show-fit">' + (ru ? 'Вписать в ширину' : 'Fit to width') + '</span></button></div></details></div>';
@@ -69,7 +69,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<button type="button" data-diagram-close-source aria-label="' + (ru ? 'Закрыть' : 'Close') + '">×</button></div></header>' +
     '<pre tabindex="0" data-diagram-markdown>' + escapeXml(markdown) + '</pre><div data-diagram-copy-status role="status"></div></dialog>';
   const viewButton = (action: string, label: string, content: string) =>
-    '<button type="button" data-diagram-view="' + action + '" aria-label="' + label + '" title="' + label + '">' + content + '</button>';
+    '<button type="button" data-diagram-viewport-action="' + action + '" aria-label="' + label + '" title="' + label + '">' + content + '</button>';
   const viewControls = '<div class="book-diagram-view-controls" role="group" aria-label="' + (ru ? 'Управление видом' : 'View controls') + '" hidden>' +
     viewButton('out', ru ? 'Уменьшить' : 'Zoom out', '−') +
     '<output data-diagram-zoom aria-live="polite">100%</output>' +

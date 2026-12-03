@@ -29,9 +29,9 @@ export function enhanceDiagramViewport(article: HTMLElement) {
   function sync(figure: HTMLElement, level: number) {
     const output = figure.querySelector<HTMLOutputElement>('[data-diagram-zoom]');
     if (output) output.value = Math.round(levels[level] * 100) + '%';
-    const out = figure.querySelector<HTMLButtonElement>('[data-diagram-view="out"]');
-    const into = figure.querySelector<HTMLButtonElement>('[data-diagram-view="in"]');
-    const full = figure.querySelector<HTMLButtonElement>('[data-diagram-view="fullscreen"]');
+    const out = figure.querySelector<HTMLButtonElement>('[data-diagram-viewport-action="out"]');
+    const into = figure.querySelector<HTMLButtonElement>('[data-diagram-viewport-action="in"]');
+    const full = figure.querySelector<HTMLButtonElement>('[data-diagram-viewport-action="fullscreen"]');
     if (out) out.disabled = level === 0;
     if (into) into.disabled = level === levels.length - 1;
     if (full) {
@@ -125,15 +125,15 @@ export function enhanceDiagramViewport(article: HTMLElement) {
 
   function onClick(event: MouseEvent) {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLButtonElement>('[data-diagram-view]');
+    const button = event.target.closest<HTMLButtonElement>('[data-diagram-viewport-action]');
     const figure = button?.closest<HTMLElement>('.book-diagram');
     if (!button || !figure || button.disabled || !article.contains(figure)) return;
     const level = zoom.get(figure) ?? defaultLevel;
-    switch (button.dataset.diagramView) {
+    switch (button.dataset.diagramViewportAction) {
       case 'open':
         open(figure);
         button.closest('details')?.removeAttribute('open');
-        figure.querySelector<HTMLButtonElement>('[data-diagram-view="in"]')?.focus();
+        figure.querySelector<HTMLButtonElement>('[data-diagram-viewport-action="in"]')?.focus();
         break;
       case 'close':
         close(figure);

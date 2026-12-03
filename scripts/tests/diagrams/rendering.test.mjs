@@ -463,3 +463,17 @@ test('grid supports mixed intrinsic cells and twelve tracks without clipping', a
   assert.ok(layout.children.at(-1).bounds.x > layout.children[0].bounds.x);
   assert.match(renderDiagramSvg(source), /<\/svg>$/);
 });
+
+test('viewport controls are opt-in HTML and never enter the portable SVG', () => {
+  const source = JSON.stringify({ body: { kind: 'node', title: 'Sample' } });
+  for (const locale of ['en', 'ru']) {
+    const figure = renderDiagramFigure(source, locale, 'viewport');
+    assert.match(figure, /data-diagram-viewport-action="open"/);
+    assert.match(figure, /class="book-diagram-view-controls"[^>]* hidden>/);
+    for (const action of ['in', 'out', 'reset', 'fullscreen', 'close']) {
+      assert.ok(figure.includes('data-diagram-viewport-action="' + action + '"'));
+    }
+    assert.doesNotMatch(figure, /data-diagram-explore=/);
+  }
+  assert.doesNotMatch(renderDiagramSvg(source), /data-diagram-viewport-action|diagram-zoom/);
+});

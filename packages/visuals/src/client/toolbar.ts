@@ -12,7 +12,7 @@ export function enhanceDiagramToolbar(article: HTMLElement, options: DiagramClie
   function openSource(figure: HTMLElement) {
     const code = figure.querySelector<HTMLElement>('[data-diagram-markdown]');
     if (!code) return;
-    if (options.openSource) {
+    if (options.openSource && owner.fullscreenElement !== figure) {
       options.openSource(code.textContent ?? '', figure.querySelector('[data-diagram-title]')?.textContent ?? '');
       return;
     }
@@ -30,7 +30,7 @@ export function enhanceDiagramToolbar(article: HTMLElement, options: DiagramClie
       status.textContent = button.dataset.copySuccess ?? 'Source copied';
     } catch {
       openSource(figure);
-      if (options.openSource) return;
+      if (options.openSource && owner.fullscreenElement !== figure) return;
       const range = owner.createRange();
       range.selectNodeContents(code);
       const selection = owner.getSelection();
