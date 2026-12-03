@@ -92,3 +92,38 @@ export function onStepClick(event: MouseEvent) {
     (trigger ?? select).focus();
   }
 }
+
+/** SSR controls are inert until their delegated handlers are installed.
+ * Svelte may replace article HTML without remounting the runtime, so also
+ * activate newly inserted control groups. Leave nested conditional slots alone.
+ */
+export function activateDiagramControls(article: HTMLElement) {
+  const selector = '[data-diagram-pending]';
+
+  function activate(container: Element) {
+    const groups = Array.from(container.querySelectorAll<HTMLElement>(selector));
+    if (container instanceof HTMLElement && container.matches(selector)) groups.unshift(container);
+    for (const group of groups) {
+      group.removeAttribute('data-diagram-pending');
+      group.inert = false;
+    }
+  }
+
+  activate(article);
+  const observer = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof HTMLElement) activate(node);
+      }
+    }
+  });
+  observer.observe(article, { childList: true, subtree: true });
+
+  return () => {
+    observer.disconnect();
+    for (const group of article.querySelectorAll<HTMLElement>('.book-diagram-controls')) {
+      group.setAttribute('data-diagram-pending', '');
+      group.inert = true;
+    }
+  };
+}

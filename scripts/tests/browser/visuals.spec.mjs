@@ -85,6 +85,7 @@ test('Book: shared actions update both diagrams and respect collection boundarie
   const stack = figure(page, 0);
   const summary = figure(page, 1);
   await expect(svg(stack)).toBeVisible();
+  await expect(stack.locator('.book-diagram-controls')).not.toHaveAttribute('inert', '');
   await action(stack, 'push').click();
   await expect(svg(summary)).toContainText('100');
   await action(stack, 'pop').click();
@@ -108,6 +109,7 @@ test('Book: mobile navigation and diagram viewport stay within the page', async 
   await expect(action(figure(page, 0), 'add')).toBeVisible();
   await action(figure(page, 0), 'add').click();
   await expect(svg(figure(page, 0))).toContainText('40');
+  await expect(svg(figure(page, 0))).toContainText('Count4');
 });
 
 test('standalone: native controls, focus, source dialog and current SVG export work offline', async ({ page, context }) => {
@@ -198,4 +200,39 @@ test('standalone: field reorder, array paging and mask editor keep validated sta
   await bits.locator('[data-mask-index="3"]').click();
   await expect(svg(bits)).toContainText('0b1000');
   await expect(bits.locator('[data-mask-index="3"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('server-rendered diagrams remain readable but their controls are inert without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto(fixtureUrl);
+    const diagram = figure(page, 0);
+    await expect(svg(diagram)).toBeVisible();
+    await expect(svg(diagram)).toContainText('Count: 1');
+    await expect(diagram.locator('.book-diagram-controls')).toHaveAttribute('inert', '');
+    await expect(diagram.locator('.book-diagram-controls')).toHaveAttribute('data-diagram-pending', '');
+  } finally {
+    await context.close();
+  }
+});
+
+test('standalone: reduced motion and rapid changes keep the latest geometry and focus', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(fixtureUrl);
+  const diagram = figure(page, 1);
+  const select = diagram.locator('select[data-diagram-control="step"]');
+  const element = diagram.locator('[data-visual-key="element:stepNode"]');
+  await element.focus();
+  await select.evaluate(input => {
+    // Programmatic updates model rapid playback or shared control changes.
+    for (const index of [1, 0, 2]) {
+      input.selectedIndex = index;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+  await expect(svg(diagram)).toContainText('Step: 2');
+  await expect(element).toBeFocused();
+  await expect(element.locator('rect')).toHaveAttribute('width', '180');
+  expect(await svg(diagram).evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
 });

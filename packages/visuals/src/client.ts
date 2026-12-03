@@ -11,7 +11,7 @@ import { enhanceFieldEditors } from './field-editor-view.ts';
 import { readFieldRows } from './field-editor.ts';
 import { getControls, getState, getControlAvailability, type State } from './model.ts';
 import { renderDiagramSvg, renderDiagramView } from './render.ts';
-import { syncAvailability, syncActions, syncControlInputs, onNumberStep, syncSteps, onStepClick } from './client/controls.ts';
+import { syncAvailability, syncActions, syncControlInputs, onNumberStep, syncSteps, onStepClick, activateDiagramControls } from './client/controls.ts';
 import { enhanceDiagramToolbar, type DiagramClientOptions } from './client/toolbar.ts';
 
 /** Coordinate delegated article events, validated state and batched redraws. */
@@ -219,10 +219,12 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
   const destroyMaskEditors = enhanceMaskEditors(article);
   article.addEventListener('click',onStepClick);
   const destroyPlayback = enhancePlayback(article);
+  const deactivateControls = activateDiagramControls(article);
   // Server-rendered markup may be visible before the host attaches listeners.
   article.setAttribute('data-visuals-ready', '');
   return () => {
     article.removeAttribute('data-visuals-ready');
+    deactivateControls();
     destroyToolbar();
     article.removeEventListener('click',beforeDownload);
     article.removeEventListener('input',onInput);
