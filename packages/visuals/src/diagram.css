@@ -30,6 +30,8 @@
   max-width: 100%;
   border-radius: .75rem;
 }
+/* Clip vertical growth without disabling horizontal scrolling in native mode. */
+.book-diagram-scroll[data-motion-height] { overflow-y: hidden; overflow-anchor: none; }
 .book-diagram-scroll:focus-visible {
   outline: 2px solid var(--book-diagram-owner);
   outline-offset: 3px;

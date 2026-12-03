@@ -1,4 +1,4 @@
-import { animatePrimitives, primitiveSnapshots, type Primitive } from './motion/shapes.ts';
+import { animatePrimitives, animateTextChanges, primitiveSnapshots, type Primitive } from './motion/shapes.ts';
 import { planSemanticMotion, swapFrames, revealFrames, flowFrames } from './motion/semantic.ts';
 
 /** Animate independent SVG groups by stable keys. All animation state
@@ -102,7 +102,7 @@ function transform(from: DOMRect, to: DOMRect, screen: DOMMatrix): string {
     (origin.x - target.x * scaleX) + ',' + (origin.y - target.y * scaleY) + ')';
 }
 
-function animate(motion: Motion, node: SVGElement, frames: Keyframe[], complete?: () => void, duration = timing.duration, options: KeyframeAnimationOptions = {}) {
+function animate(motion: Motion, node: Element, frames: Keyframe[], complete?: () => void, duration = timing.duration, options: KeyframeAnimationOptions = {}) {
   const animation = node.animate(frames, { ...timing, duration, ...options });
   motion.animations.add(animation);
   const cleanup = () => {
@@ -217,10 +217,36 @@ function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGEle
   return true;
 }
 
+/** Animate the scroll viewport, not the SVG: geometry keeps its final
+ * scale and the article follows the displayed height. On interruption
+ * the next redraw starts from the current animated height. */
+function animateHeight(motion: Motion, host: HTMLElement, from: number) {
+  const to = parseFloat(getComputedStyle(host).height);
+  if (!Number.isFinite(from) || !Number.isFinite(to) || Math.abs(from - to) < .5) return;
+  host.setAttribute('data-motion-height', '');
+  const animation = animate(motion, host, [
+    { height: from + 'px' },
+    { height: to + 'px' }
+  ], undefined, timing.duration);
+  // Synchronous cleanup on cancellation prevents stale callbacks from
+  // removing the clipping attribute of a subsequent transition.
+  const cleanup = () => {
+    host.removeAttribute('data-motion-height');
+    motion.cancelFrames.delete(cleanup);
+  };
+  motion.cancelFrames.add(cleanup);
+  const finish = animation.onfinish;
+  animation.onfinish = event => {
+    finish?.call(animation, event);
+    if (motion.cancelFrames.has(cleanup)) cleanup();
+  };
+}
+
 export function replaceVisualSvg(host: HTMLElement, markup: string) {
   const old = host.querySelector('svg');
   const shouldAnimate = old && typeof old.animate === 'function' &&
     !host.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const oldHeight = shouldAnimate ? parseFloat(getComputedStyle(host).height) : 0;
   const before = shouldAnimate ? snapshots(old) : new Map<string, Snapshot>();
   if (shouldAnimate) captureDepartures(before, activeMotion.get(host));
   const previousEdges = shouldAnimate ? edgeSnapshots(old) : new Map<string, EdgeSnapshot>();
@@ -234,6 +260,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
 
   const motion: Motion = { animations: new Set(), cancelFrames: new Set(), ghosts: new Set(), departures: new Map() };
   activeMotion.set(host, motion);
+  animateHeight(motion, host, oldHeight);
   const after = snapshots(svg);
   const semantic = planSemanticMotion(old, svg, before, after);
   for (const [key, current] of after) {
@@ -252,7 +279,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     const swap = side === undefined ? undefined : swapFrames(a, b, svg, screen, side);
     if (swap) animate(motion, current.node, swap);
     const primitives = swap || animatePrimitives(previous.primitives, current.primitives, screen,
-      (node, frames) => animate(motion, node, frames));
+      (node, frames, duration) => animate(motion, node, frames, undefined, duration));
     if ((!primitives && displaced) || Number(previous.opacity) < .99) {
       const from: Keyframe = { opacity: Number(previous.opacity) };
       const to: Keyframe = { opacity: 1 };
@@ -262,6 +289,9 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
         to.transform = 'none';
       }
       animate(motion, current.node, [from, to]);
+    }
+    if (!primitives || swap) {
+      animateTextChanges(previous.node, current.node, (node, frames, duration) => animate(motion, node, frames, undefined, duration));
     }
     animateColors(motion, previous, current);
   }
@@ -300,9 +330,18 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     const key = edge.dataset.visualEdge!;
     const previous = previousEdges.get(key);
     previousEdges.delete(key);
-    if (previous && ((previous.markup === edge.innerHTML && conversion.isIdentity) ||
-      interpolateEdge(motion, previous.clone, edge, conversion))) {
+    if (previous && previous.markup === edge.innerHTML && conversion.isIdentity) {
       if (previous.opacity < .99) animate(motion, edge, [{ opacity: previous.opacity }, { opacity: 1 }]);
+      continue;
+    }
+    if (previous && interpolateEdge(motion, previous.clone, edge, conversion)) {
+      // A short softening of the moving route makes a reparented branch
+      // easier to follow without flashing an otherwise unchanged edge.
+      animate(motion, edge, [
+        { opacity: previous.opacity, offset: 0 },
+        { opacity: Math.min(previous.opacity, .65), offset: .25 },
+        { opacity: 1, offset: 1 }
+      ]);
       continue;
     }
     if (previous) fadeOld(previous);

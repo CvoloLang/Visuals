@@ -7,7 +7,22 @@ export type Primitive = {
   rect?: { x: number; y: number; width: number; height: number };
 };
 
-type Animator = (node: SVGElement, frames: Keyframe[]) => void;
+type Animator = (node: SVGElement, frames: Keyframe[], duration?: number) => void;
+const textDuration = 160;
+
+function animateLabel(previous: SVGElement | undefined, current: SVGElement, opacity: number, animate: Animator) {
+  const changed = previous?.textContent !== current.textContent;
+  const from = changed ? Math.min(.3, opacity) : opacity;
+  if (from < .99) animate(current, [{ opacity: from }, { opacity: 1 }], textDuration);
+}
+
+/** Complex groups such as syntax-highlighted code have nested text lines.
+ * Fade only changed lines; the surrounding frame retains its own motion. */
+export function animateTextChanges(previous: SVGGElement, current: SVGGElement, animate: Animator) {
+  const before = Array.from(previous.querySelectorAll<SVGElement>('text'));
+  const after = Array.from(current.querySelectorAll<SVGElement>('text'));
+  after.forEach((node, index) => animateLabel(before[index], node, before[index] ? Number(getComputedStyle(before[index]).opacity) : 0, animate));
+}
 
 function rectangle(node: SVGRectElement) {
   const style = getComputedStyle(node);
@@ -87,9 +102,7 @@ export function animatePrimitives(before: Primitive[] | undefined, after: Primit
       }
       // Values change immediately to the truthful final text, then settle.
       // Do not display invented numeric intermediates or overlapping labels.
-      const changed = previous.node.textContent !== current.node.textContent;
-      const opacity = changed ? Math.min(.4, Number(previous.opacity)) : Number(previous.opacity);
-      if (opacity < .99) { from.opacity = opacity; to.opacity = 1; }
+      animateLabel(previous.node, current.node, Number(previous.opacity), animate);
     } else if (a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 &&
       Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.width - b.width) + Math.abs(a.height - b.height) > .5) {
       const sx = a.width / b.width, sy = a.height / b.height;
