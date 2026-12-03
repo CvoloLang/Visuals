@@ -68,8 +68,8 @@ PNG export is deferred unless documentation actually needs it.
 
 ## 6. Acceptance and stabilization
 
-- Full TypeScript and Svelte checks, unit tests and document build/verification.
-- Browser tests (Playwright/Chromium) implemented in CI: controls, shared state, actions, editor drag-and-drop, playback, selection/focus, mobile navigation, export, reduced motion and hydration. Intermediate-frame animation tests now cover resize, field movement, color/opacity, bar width, interruption and edge cleanup. Expand coverage for other browser engines, complex groups and listener cleanup.
+- Full TypeScript and Svelte checks, unit tests, document build/verification and production build in CI. Dependency audit results are retained as an artifact; review findings before release.
+- Browser tests (Playwright matrix for Chromium, Firefox and WebKit) configured in CI: controls, shared state, actions, editor drag-and-drop, playback, selection/focus, mobile navigation, export, reduced motion and hydration. Intermediate-frame animation tests now cover resize, field movement, color/opacity, bar width, interruption and edge cleanup. Lifecycle regression covers detached figures, playback, selection, viewport state and remount. Engine-specific acceptance depends on the matrix results; complex-group coverage remains expandable.
 - Visual regression implemented in Chromium CI: four reviewed baseline images for architecture and stack diagrams in light/dark themes and representative mobile/desktop widths. Expand coverage for other diagram types as needed.
 - Semantic motion implemented: explicit move/copy/swap/reveal/flow effects with bilingual examples, state-independent SVG export and browser intermediate-frame tests.
 - Rendering optimization implemented: bounded authored-document cache, shared measurement across viewports and shared routing for portable themes. Verified byte-for-byte SVG equivalence across the authored corpus; benchmark documented in ARCHITECTURE.md.
