@@ -64,7 +64,7 @@ function measureGrid(element: Element, minimumWidth: number): Layout {
   const cellWidth = Math.ceil(Math.max(...natural.map(child => child.bounds.w),
     (Math.max(minimumWidth, element.width ?? 0) - 2 * padding - (columns - 1) * gap) / columns));
   const cells = element.children.map((child, index) =>
-    natural[index].bounds.w === cellWidth ? natural[index] : measure(child, cellWidth));
+    child.kind !== 'node' || natural[index].bounds.w === cellWidth ? natural[index] : measure(child, cellWidth));
   const contentWidth = columns * cellWidth + (columns - 1) * gap;
   const w = contentWidth + 2 * padding;
   const lines = textLines(element, Math.max(20, w - 2 * padding));

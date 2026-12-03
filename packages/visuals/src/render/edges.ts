@@ -102,8 +102,13 @@ export function route(edge: Edge, items: Layout[], canvas: Rect, previous: { edg
     const corridors = [...blockers, ...annotations];
     // Try straight, elbow and corridor paths. Candidate corridors are derived
     // from obstacle boundaries; no pixel-based search or unbounded recursion.
-    const xs = [(a.x + b.x) / 2, 10, canvas.w - 10, ...corridors.flatMap((r) => [r.x - 3, r.x + r.w + 3])];
-    const ys = [(a.y + b.y) / 2, 10, canvas.h - 10, ...corridors.flatMap((r) => [r.y - 3, r.y + r.h + 3])];
+    const routeVertices = unrelated.flat();
+    const xs = Array.from(new Set([(a.x + b.x) / 2, 10, canvas.w - 10,
+      ...corridors.flatMap(r => [r.x - 3, r.x + r.w + 3]),
+      ...routeVertices.flatMap(p => [p.x - 8, p.x + 8])]));
+    const ys = Array.from(new Set([(a.y + b.y) / 2, 10, canvas.h - 10,
+      ...corridors.flatMap(r => [r.y - 3, r.y + r.h + 3]),
+      ...routeVertices.flatMap(p => [p.y - 8, p.y + 8])]));
     const middleY = (start.y + end.y) / 2;
     const centeredBranch = !edge.arrow && fromSide === 'bottom' && toSide === 'top' && start.y < end.y;
     const candidates: Point[][] = [
@@ -118,6 +123,8 @@ export function route(edge: Edge, items: Layout[], canvas: Rect, previous: { edg
     let cost = Infinity;
     function consider(middle: Point[]) {
       const points = simplify([start, ...middle, end]);
+      if (points.length < 2) return;
+      if (points.slice(2).some((point, i) => (direction(points[i], points[i + 1]) + 2) % 4 === direction(points[i + 1], point))) return;
       if (points.some((p) => p.x < 4 || p.y < 4 || p.x > canvas.w - 4 || p.y > canvas.h - 4)) return;
       if (points.slice(1).some((point, i) => obstacles.some((rect) => crosses(points[i], point, rect)))) return;
       const length = points.slice(1).reduce((sum, point, i) =>
