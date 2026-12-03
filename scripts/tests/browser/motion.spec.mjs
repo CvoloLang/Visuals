@@ -185,3 +185,24 @@ test('compatible edge routes interpolate and cancellation leaves no stale geomet
   });
   expect(cleaned).toEqual({ before: 1, after: 0, animations: 0 });
 });
+
+test('interrupted disappearance: returning IDs resume from their visible opacity', async ({ page }) => {
+  await open(page, '3-5-animated-diagrams');
+  const figure = diagram(page, 1);
+  await figure.locator('[data-diagram-step="1"]').click();
+  const departing = figure.locator('[data-motion-ghost]');
+  await expect(departing).toHaveCount(1);
+  await seek(figure, 80);
+  const opacity = await numericStyle(departing, 'opacity');
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(1);
+  await figure.locator('[data-diagram-step="-1"]').click();
+  const returning = key(figure, 'element:removed');
+  await expect(returning).toBeVisible();
+  expect(await numericStyle(returning, 'opacity')).toBeCloseTo(opacity, 2);
+  await seek(figure, 120);
+  expect(await numericStyle(returning, 'opacity')).toBeGreaterThan(opacity);
+  await finish(figure);
+  await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
+  expect(await numericStyle(returning, 'opacity')).toBe(1);
+});

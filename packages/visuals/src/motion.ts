@@ -2,9 +2,10 @@ import { animatePrimitives, primitiveSnapshots, type Primitive } from './motion/
 
 /** Animate independent SVG groups by stable keys. All animation state
  * belongs to the host, not the authored model or the portable SVG. */
-type ShapeStyle = { fill: string; stroke: string; fillOpacity: string; strokeOpacity: string };
-type Snapshot = { box: DOMRect; node: SVGGElement; clone: SVGGElement; colors: ShapeStyle[]; opacity: string; primitives?: Primitive[] };
-type Motion = { animations: Set<Animation>; cancelFrames: Set<() => void>; ghosts: Set<SVGGElement> };
+type ShapeStyle = { fill: string; stroke: string; fillOpacity: string; strokeOpacity: string; opacity: string; transform: string };
+type Snapshot = { box: DOMRect; node: SVGGElement; clone: SVGGElement; colors: ShapeStyle[]; opacity: string; primitives?: Primitive[]; remaining?: number };
+type Departure = { node: SVGGElement; animation: Animation };
+type Motion = { animations: Set<Animation>; cancelFrames: Set<() => void>; ghosts: Set<SVGGElement>; departures: Map<string, Departure> };
 const activeMotion = new WeakMap<HTMLElement, Motion>();
 // This cubic has a linear time axis and matches the edge interpolation curve.
 const timing = { duration: 240, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'backwards' as const };
@@ -22,19 +23,65 @@ function shapes(node: SVGGElement) {
   return Array.from(node.querySelectorAll<SVGElement>('rect,ellipse,path,polygon,polyline,text,tspan'));
 }
 
+function snapshot(node: SVGGElement): Snapshot | undefined {
+  const box = node.getBoundingClientRect();
+  if (box.width <= 0 || box.height <= 0) return undefined;
+  const colors = shapes(node).map(shape => {
+    const style = getComputedStyle(shape);
+    return { fill: style.fill, stroke: style.stroke, fillOpacity: style.fillOpacity,
+      strokeOpacity: style.strokeOpacity, opacity: style.opacity, transform: style.transform };
+  });
+  return { box, node, clone: node.cloneNode(true) as SVGGElement, colors,
+    opacity: getComputedStyle(node).opacity, primitives: primitiveSnapshots(node) };
+}
+
 function snapshots(svg: SVGSVGElement): Map<string, Snapshot> {
   const result = new Map<string, Snapshot>();
   for (const node of svg.querySelectorAll<SVGGElement>('[data-visual-key]')) {
-    const box = node.getBoundingClientRect();
-    if (box.width <= 0 || box.height <= 0) continue;
-    const colors = shapes(node).map(shape => {
-      const style = getComputedStyle(shape);
-      return { fill: style.fill, stroke: style.stroke, fillOpacity: style.fillOpacity, strokeOpacity: style.strokeOpacity };
-    });
-    result.set(node.dataset.visualKey!, { box, node, clone: node.cloneNode(true) as SVGGElement, colors,
-      opacity: getComputedStyle(node).opacity, primitives: primitiveSnapshots(node) });
+    const item = snapshot(node);
+    if (item) result.set(node.dataset.visualKey!, item);
   }
   return result;
+}
+
+/** Carry a disappearing object only for its remaining animation time. A
+ * returning ID can then continue from its actual position and opacity. */
+function captureDepartures(before: Map<string, Snapshot>, motion: Motion | undefined) {
+  if (!motion) return;
+  let retained = 0;
+  for (const [key, { node, animation }] of motion.departures) {
+    if (before.has(key) || !node.isConnected || retained >= 128) continue;
+    const remaining = Number(animation.effect?.getTiming().duration) - Number(animation.currentTime ?? 0);
+    if (!Number.isFinite(remaining) || remaining <= 0) continue;
+    const item = snapshot(node);
+    if (item) {
+      item.remaining = remaining;
+      before.set(key, item);
+      retained++;
+    }
+  }
+}
+
+/** A clone normally contains final SVG attributes, not the current animated
+ * CSS geometry. Freeze only the outgoing copy before moving it to a new SVG. */
+function freezeGhost(previous: Snapshot) {
+  const ghost = previous.clone;
+  for (const [index, shape] of shapes(ghost).entries()) {
+    const style = previous.colors[index];
+    for (const property of ['fill', 'stroke', 'fillOpacity', 'strokeOpacity', 'opacity', 'transform'] as const) {
+      shape.style[property] = style[property];
+    }
+  }
+  const children = Array.from(ghost.children).filter(node => node.localName !== 'title');
+  for (const [index, primitive] of (previous.primitives ?? []).entries()) {
+    if (!primitive.rect) continue;
+    const shape = children[index] as SVGElement;
+    for (const property of ['x', 'y', 'width', 'height'] as const) {
+      shape.style.setProperty(property, primitive.rect[property] + 'px');
+    }
+  }
+  ghost.style.removeProperty('transform');
+  return ghost;
 }
 
 function transform(from: DOMRect, to: DOMRect, screen: DOMMatrix): string {
@@ -47,8 +94,8 @@ function transform(from: DOMRect, to: DOMRect, screen: DOMMatrix): string {
     (origin.x - target.x * scaleX) + ',' + (origin.y - target.y * scaleY) + ')';
 }
 
-function animate(motion: Motion, node: SVGElement, frames: Keyframe[], complete?: () => void) {
-  const animation = node.animate(frames, timing);
+function animate(motion: Motion, node: SVGElement, frames: Keyframe[], complete?: () => void, duration = timing.duration) {
+  const animation = node.animate(frames, { ...timing, duration });
   motion.animations.add(animation);
   const cleanup = () => {
     motion.animations.delete(animation);
@@ -56,6 +103,7 @@ function animate(motion: Motion, node: SVGElement, frames: Keyframe[], complete?
   };
   animation.onfinish = cleanup;
   animation.oncancel = cleanup;
+  return animation;
 }
 
 function prepareGhost(node: SVGGElement) {
@@ -166,6 +214,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
   const shouldAnimate = old && typeof old.animate === 'function' &&
     !host.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const before = shouldAnimate ? snapshots(old) : new Map<string, Snapshot>();
+  if (shouldAnimate) captureDepartures(before, activeMotion.get(host));
   const previousEdges = shouldAnimate ? edgeSnapshots(old) : new Map<string, EdgeSnapshot>();
   const oldScreen = shouldAnimate ? old.getScreenCTM() : null;
   // Capture the actual in-flight geometry before canceling the old motion.
@@ -175,7 +224,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
   const screen = svg?.getScreenCTM();
   if (!shouldAnimate || !svg || !screen || !screen.is2D || !screen.a || !screen.d) return;
 
-  const motion: Motion = { animations: new Set(), cancelFrames: new Set(), ghosts: new Set() };
+  const motion: Motion = { animations: new Set(), cancelFrames: new Set(), ghosts: new Set(), departures: new Map() };
   activeMotion.set(host, motion);
   const after = snapshots(svg);
   for (const [key, current] of after) {
@@ -205,17 +254,19 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
   }
   for (const [key, previous] of before) {
     if (after.has(key)) continue;
-    const ghost = previous.clone;
+    const ghost = freezeGhost(previous);
     prepareGhost(ghost);
     svg.append(ghost);
     const box = ghost.getBoundingClientRect();
     if (!box.width || !box.height) { ghost.remove(); continue; }
     ghost.style.transform = transform(previous.box, box, screen);
     motion.ghosts.add(ghost);
-    animate(motion, ghost, [{ opacity: Number(previous.opacity) }, { opacity: 0 }], () => {
+    const animation = animate(motion, ghost, [{ opacity: Number(previous.opacity) }, { opacity: 0 }], () => {
       ghost.remove();
       motion.ghosts.delete(ghost);
-    });
+      motion.departures.delete(key);
+    }, previous.remaining);
+    motion.departures.set(key, { node: ghost, animation });
   }
 
   if (!oldScreen || !oldScreen.is2D) return;
