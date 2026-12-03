@@ -10,6 +10,8 @@ type Motion = { animations: Set<Animation>; cancelFrames: Set<() => void>; ghost
 const activeMotion = new WeakMap<HTMLElement, Motion>();
 // Smoothstep: zero velocity at both ends, with the same curve for SVG routes.
 const timing = { duration: 400, easing: 'cubic-bezier(.333333,0,.666667,1)', fill: 'backwards' as const };
+// Obsolete routes must disappear before moving nodes reach their new positions.
+const edgeExitDuration = 100;
 
 export function cancelVisualMotion(host: HTMLElement) {
   const motion = activeMotion.get(host);
@@ -323,13 +325,14 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
   function fadeOld(previous: EdgeSnapshot) {
     const ghost = previous.clone;
     prepareGhost(ghost);
+    ghost.setAttribute('data-motion-edge-exit', '');
     ghost.setAttribute('transform', 'matrix(' + [conversion.a, conversion.b, conversion.c, conversion.d, conversion.e, conversion.f].join(' ') + ')');
     svg!.append(ghost);
     motion.ghosts.add(ghost);
     animate(motion, ghost, [{ opacity: previous.opacity }, { opacity: 0 }], () => {
       ghost.remove();
       motion.ghosts.delete(ghost);
-    });
+    }, edgeExitDuration, { easing: 'cubic-bezier(.15,.65,.35,1)' });
   }
   for (const edge of currentEdges) {
     const key = edge.dataset.visualEdge!;

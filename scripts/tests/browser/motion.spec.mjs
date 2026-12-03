@@ -535,3 +535,30 @@ test('memory orientation changes preserve segment identity and the byte ratios',
   await expect(host).not.toHaveAttribute('data-motion-height', '');
   await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
 });
+
+test('obsolete edges disappear before the node movement finishes', async ({ page }) => {
+  await open(page, '3-5-animated-diagrams');
+  const host = page.locator('#edge-exit-fixture');
+  await page.evaluate(async () => {
+    const { replaceVisualSvg } = await import('/packages/visuals/src/motion.ts');
+    const host = document.createElement('div');
+    host.id = 'edge-exit-fixture';
+    host.className = 'book-diagram-scroll';
+    document.body.append(host);
+    const svg = (x, edge) => '<svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">' +
+      '<g data-visual-key="element:a"><rect x="' + x + '" y="20" width="50" height="20"/></g>' +
+      (edge ? '<g data-visual-edge="a:b:0"><polyline points="70,30 200,30" fill="none" stroke="red"/></g>' : '') + '</svg>';
+    host.innerHTML = svg(20, true);
+    replaceVisualSvg(host, svg(180, false));
+  });
+  const old = host.locator('[data-motion-edge-exit]');
+  const node = host.locator('[data-visual-key="element:a"] rect');
+  await expect(old).toHaveCount(1);
+  await seek(host, 50);
+  expect(await numericStyle(old, 'opacity')).toBeLessThan(.4);
+  await seek(host, 110);
+  await expect(old).toHaveCount(0);
+  expect(await numericStyle(node, 'x')).toBeLessThan(180);
+  await finish(host);
+  expect(await numericStyle(node, 'x')).toBe(180);
+});
