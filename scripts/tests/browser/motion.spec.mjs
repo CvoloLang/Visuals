@@ -131,8 +131,9 @@ test('bar and metric: width interpolates and rapid updates start from the displa
   const figure = diagram(page, 1);
   const bar = key(figure, 'element:after-bar').locator('rect').last();
   const original = await numericStyle(bar, 'width');
+  const originalAttribute = Number(await bar.getAttribute('width'));
   await choose(figure, 'type', 0);
-  await expect.poll(async () => Number(await bar.getAttribute('width'))).toBeGreaterThan(original);
+  await expect.poll(async () => Number(await bar.getAttribute('width'))).toBeGreaterThan(originalAttribute + 1);
   const final = Number(await bar.getAttribute('width'));
   expect(await numericStyle(bar, 'width')).toBeCloseTo(original, 0);
   await seek(figure, 120);
@@ -285,7 +286,7 @@ test('semantic copy: the source remains while a separate destination travels int
   expectSamePosition(await displayedBox(source), start);
   await capture(figure, testInfo, 'copy-midpoint');
   await finish(figure);
-  expect((await displayedBox(copy)).x).toBeCloseTo(Number(await copy.getAttribute('x')), 0);
+  expect(await numericStyle(copy, 'x')).toBeCloseTo(Number(await copy.getAttribute('x')), 0);
   await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
 });
 
@@ -332,7 +333,7 @@ test('semantic reveal: children enter from their parent direction and retain fin
   expect((await displayedBox(child.locator('rect'))).y).toBeGreaterThan(initial.y);
   await capture(figure, testInfo, 'reveal-midpoint');
   await finish(figure);
-  expect((await displayedBox(child.locator('rect'))).y).toBeCloseTo(targetY, 0);
+  expect(await numericStyle(child.locator('rect'), 'y')).toBeCloseTo(targetY, 0);
 });
 
 test('semantic flow: pulse follows the routed edge, cancels cleanly and is not exported', async ({ page }, testInfo) => {
@@ -488,7 +489,7 @@ test('motion starts and stops gently rather than launching a block at full speed
   await seek(figure, 360);
   expect((end - (await displayedBox(target)).x) / distance).toBeLessThan(.05);
   await finish(figure);
-  expect((await displayedBox(target)).x).toBeCloseTo(end, 0);
+  expect(await numericStyle(target, 'x')).toBeCloseTo(end, 0);
 });
 
 test('FIFO dequeue preserves the identity and displayed position of equal values', async ({ page }) => {
