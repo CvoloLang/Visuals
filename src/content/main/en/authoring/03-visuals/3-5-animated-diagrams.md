@@ -1,6 +1,6 @@
 # 3.5 Animation and inspection
 
-Stable element `id` values preserve identity across states. Nodes move and resize, with labels moving independently rather than stretching. Changing labels settle with a short opacity transition; fill colors and opacity interpolate, as does the filled width of a keyed `bar`. New elements fade in and removed elements fade out. Compatible edge paths interpolate; other routes cross-fade. Transitions take 240 ms and respect reduced motion. Unkeyed elements update immediately.
+Stable element `id` values preserve identity across states. Nodes move and resize, with labels moving independently rather than stretching. Changing labels settle with a short opacity transition; fill colors and opacity interpolate, as does the filled width of a keyed `bar`. New elements fade in and removed elements fade out. Compatible edge paths interpolate; other routes cross-fade. Transitions take 400 ms and respect reduced motion. Unkeyed elements update immediately.
 
 ## Source and memory
 

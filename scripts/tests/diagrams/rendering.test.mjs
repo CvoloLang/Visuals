@@ -387,3 +387,38 @@ test('semantic motion metadata is embedded-only and the flow route uses routed g
   }
   assert.throws(() => renderDiagramSvg(JSON.stringify({ ...document, edges: [...plain.edges, ...plain.edges] })), /unambiguous directed edge/);
 });
+
+test('vertical memory preserves byte proportions, offsets, segment IDs and label clearance', async () => {
+  const { renderDiagramView } = await import('../../../packages/visuals/src/index.ts');
+  const body = { kind: 'memory-layout', id: 'memory', orientation: 'vertical', scale: 20,
+    segments: [{ id: 'tag', name: 'Tag', bytes: 1 }, { id: 'pad', name: 'Padding', bytes: 3, padding: true },
+      { id: 'value', name: 'Value', bytes: 4 }] };
+  const source = JSON.stringify({ body });
+  const view = renderDiagramView(source).svg;
+  const rectangles = [...view.matchAll(/data-visual-key="segment:memory:[^"]+"[^>]*>.*?<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map(match => match.slice(1).map(Number));
+  assert.equal(rectangles.length, 3);
+  assert.deepEqual(rectangles.map(rect => rect[3]), [20, 60, 80]);
+  assert.equal(new Set(rectangles.map(rect => rect[0])).size, 1);
+  assert.equal(rectangles[1][1], rectangles[0][1] + rectangles[0][3]);
+  assert.equal(rectangles[2][1], rectangles[1][1] + rectangles[1][3]);
+  for (const theme of ['light', 'dark']) {
+    const svg = renderDiagramSvg(source, theme);
+    assert.match(svg, /Padding · 3 B/);
+    assert.match(svg, /stroke-dasharray="5 3"/);
+    assert.match(svg, /text-anchor="end"[^>]*>8<\/text>/);
+  }
+  const horizontal = { ...body };
+  delete horizontal.orientation;
+  assert.equal(renderDiagramSvg(JSON.stringify({ body: horizontal })),
+    renderDiagramSvg(JSON.stringify({ body: { ...horizontal, orientation: 'horizontal' } })));
+});
+
+test('vertical bar fills from the bottom including an empty state', () => {
+  const render = value => renderDiagramSvg(JSON.stringify({ body: { kind: 'bar', orientation: 'vertical', value, max: 4, height: 224 } }));
+  for (const value of [0, 1, 4]) {
+    const rects = [...render(value).matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map(match => match.slice(1).map(Number));
+    const [track, fill] = rects.slice(-2);
+    assert.equal(fill[3], track[3] * value / 4);
+    assert.equal(fill[1] + fill[3], track[1] + track[3]);
+  }
+});

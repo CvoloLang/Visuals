@@ -170,3 +170,67 @@
 ```
 
 Контрол `blocks` поддерживает 1–24 блока по `blockBytes` байт. Нажатие на занятый блок освобождает его. Проекции `used`, `free`, `capacity` возвращают число байт. Это модель пула блоков фиксированной длины, не реализация системного аллокатора Cvolo.
+
+## Вертикальная память
+
+`orientation: "vertical"` располагает сегменты сверху вниз, сохраняя пропорции. Горизонтальное направление используется по умолчанию. Для `bar` вертикальное заполнение идёт снизу вверх.
+
+```diagram
+{
+  "title": "Размещение полей в памяти",
+  "width": 660,
+  "controls": [
+    {
+      "kind": "tabs",
+      "id": "orientation",
+      "label": "Направление",
+      "options": [
+        {
+          "label": "Горизонтально",
+          "value": "horizontal"
+        },
+        {
+          "label": "Вертикально",
+          "value": "vertical"
+        }
+      ],
+      "default": "vertical"
+    }
+  ],
+  "body": {
+    "kind": "memory-layout",
+    "id": "layout",
+    "orientation": {
+      "$var": "orientation"
+    },
+    "scale": 24,
+    "segments": [
+      {
+        "id": "tag",
+        "name": "Tag",
+        "bytes": 1,
+        "tone": "owner"
+      },
+      {
+        "id": "padding",
+        "name": "Выравнивание",
+        "bytes": 3,
+        "padding": true
+      },
+      {
+        "id": "value",
+        "name": "Value",
+        "bytes": 4,
+        "tone": "read"
+      },
+      {
+        "id": "next",
+        "name": "Next",
+        "bytes": 8,
+        "tone": "success"
+      }
+    ]
+  },
+  "caption": "Смещения указаны в байтах. Направление не меняет порядок полей и размеры."
+}
+```

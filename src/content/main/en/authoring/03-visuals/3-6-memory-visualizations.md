@@ -170,3 +170,67 @@ The `bits` control supports 1–16 bits. `$mask` provides `unsigned`, `signed`, 
 ```
 
 The `blocks` control supports 1–24 blocks of `blockBytes` bytes. Click an occupied block to release it. The `used`, `free`, `capacity` projections return byte counts. This is a fixed-size block-pool model, not the Cvolo system allocator.
+
+## Vertical memory
+
+`orientation: "vertical"` lays out segments from top to bottom, preserving byte proportions. Horizontal is the default. A vertical `bar` fills from bottom to top.
+
+```diagram
+{
+  "title": "Field memory layout",
+  "width": 660,
+  "controls": [
+    {
+      "kind": "tabs",
+      "id": "orientation",
+      "label": "Orientation",
+      "options": [
+        {
+          "label": "Horizontal",
+          "value": "horizontal"
+        },
+        {
+          "label": "Vertical",
+          "value": "vertical"
+        }
+      ],
+      "default": "vertical"
+    }
+  ],
+  "body": {
+    "kind": "memory-layout",
+    "id": "layout",
+    "orientation": {
+      "$var": "orientation"
+    },
+    "scale": 24,
+    "segments": [
+      {
+        "id": "tag",
+        "name": "Tag",
+        "bytes": 1,
+        "tone": "owner"
+      },
+      {
+        "id": "padding",
+        "name": "Padding",
+        "bytes": 3,
+        "padding": true
+      },
+      {
+        "id": "value",
+        "name": "Value",
+        "bytes": 4,
+        "tone": "read"
+      },
+      {
+        "id": "next",
+        "name": "Next",
+        "bytes": 8,
+        "tone": "success"
+      }
+    ]
+  },
+  "caption": "Offsets are in bytes. Orientation does not change field order or sizes."
+}
+```

@@ -78,6 +78,10 @@ const cases = [
   ['operation arity', { body: { ...node, title: { $op: 'add', args: [1] } } }, false],
   ['hex color with trailing newline', { body: { ...node, style: { color: '#abc\n' } } }, false],
   ['empty inspector property', { body: { ...node, inspector: { properties: [{ label: 'Value' }] } } }, false],
+  ['vertical memory', { body: { kind: 'memory-layout', orientation: 'vertical', segments: [{ bytes: 1 }] } }, true],
+  ['vertical bar', { body: { kind: 'bar', orientation: 'vertical', value: 1, max: 2 } }, true],
+  ['invalid orientation', { body: { kind: 'bar', orientation: 'diagonal', value: 1, max: 2 } }, false],
+  ['orientation on ordinary node', { body: { ...node, orientation: 'vertical' } }, false],
   ['unknown style property', { body: { ...node, style: { unsupported: 1 } } }, false]
 ];
 

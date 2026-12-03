@@ -724,6 +724,15 @@ Enqueue appends; Dequeue removes the first item. Front shows the next item to re
       "min": -999,
       "max": 999,
       "default": 40
+    },
+    {
+      "kind": "number",
+      "id": "head",
+      "label": "Head identity",
+      "min": 0,
+      "max": 999999,
+      "default": 0,
+      "visibleWhen": false
     }
   ],
   "data": {
@@ -776,6 +785,25 @@ Enqueue appends; Dequeue removes the first item. Front shows the next item to re
           "target": "items",
           "op": "remove",
           "index": 0
+        },
+        {
+          "target": "head",
+          "op": "set",
+          "value": {
+            "$op": "mod",
+            "args": [
+              {
+                "$op": "add",
+                "args": [
+                  {
+                    "$var": "head"
+                  },
+                  1
+                ]
+              },
+              1000000
+            ]
+          }
         }
       ]
     },
@@ -793,6 +821,27 @@ Enqueue appends; Dequeue removes the first item. Front shows the next item to re
       },
       "updates": [
         {
+          "target": "head",
+          "op": "set",
+          "value": {
+            "$op": "mod",
+            "args": [
+              {
+                "$op": "add",
+                "args": [
+                  {
+                    "$var": "head"
+                  },
+                  {
+                    "$ref": "count"
+                  }
+                ]
+              },
+              1000000
+            ]
+          }
+        },
+        {
           "target": "items",
           "op": "set",
           "value": []
@@ -803,6 +852,27 @@ Enqueue appends; Dequeue removes the first item. Front shows the next item to re
       "id": "reset",
       "label": "Reset",
       "updates": [
+        {
+          "target": "head",
+          "op": "set",
+          "value": {
+            "$op": "mod",
+            "args": [
+              {
+                "$op": "add",
+                "args": [
+                  {
+                    "$var": "head"
+                  },
+                  {
+                    "$ref": "count"
+                  }
+                ]
+              },
+              1000000
+            ]
+          }
+        },
         {
           "target": "items",
           "op": "reset"
@@ -900,9 +970,23 @@ Enqueue appends; Dequeue removes the first item. Front shows the next item to re
               "kind": "node",
               "id": {
                 "$concat": [
-                  "slot-",
+                  "queue-",
                   {
-                    "$var": "position"
+                    "$op": "mod",
+                    "args": [
+                      {
+                        "$op": "add",
+                        "args": [
+                          {
+                            "$var": "head"
+                          },
+                          {
+                            "$var": "position"
+                          }
+                        ]
+                      },
+                      1000000
+                    ]
                   }
                 ]
               },
@@ -1367,7 +1451,7 @@ Both ends accept insertion and removal. Front and Back show their current values
 
 ## Object identity
 
-The interactive collections above use slot IDs, not object IDs. To demonstrate actual movement, author states with stable request identifiers even when their values are equal.
+The FIFO example above preserves item identity via a head counter; the following explicit states illustrate transfers between separate regions. To demonstrate actual movement, author states with stable request identifiers even when their values are equal.
 
 ```diagram
 {
@@ -1513,4 +1597,4 @@ The interactive collections above use slot IDs, not object IDs. To demonstrate a
 
 ## How it works
 
-All actions are composed from `append`, `remove`, `set` and `reset`. Indexed replacement uses `$map` and `$if`. Insertion appends once, then maps the resulting list into the new order; the two operations are atomic. The index-based IDs describe slots, not stable object identity. These models do not claim to implement Cvolo standard library types, complexity guarantees, capacity growth, or a physical ring buffer.
+All actions are composed from `append`, `remove`, `set` and `reset`. Indexed replacement uses `$map` and `$if`. Insertion appends once, then maps the resulting list into the new order; the two operations are atomic. The list and deque index-based IDs describe slots. FIFO uses a hidden head counter so retained items keep their identities even when values are equal. These models do not claim to implement Cvolo standard library types, complexity guarantees, capacity growth, or a physical ring buffer.
