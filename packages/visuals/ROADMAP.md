@@ -47,7 +47,7 @@ Acceptance: ownership, layout optimization, a sorting sequence, and a source-to-
 
 ## 4. Authoring and styles
 
-Named JSON/TOML styles, local overrides, shared property validation, layout padding, nested element diagnostics and an authoring JSON Schema are implemented. Schema/runtime parity, typography consistency and browser acceptance still need verification during stabilization.
+Named JSON/TOML styles, local overrides, shared property validation, layout padding, nested element diagnostics and an authoring JSON Schema are implemented. Static schema/runtime parity tests and the authored Markdown corpus are covered by CI. Expression results and cross-document or state-dependent constraints remain runtime checks. Typography and visual acceptance still need verification.
 
 - Add named styles and local overrides; no CSS-like inheritance or arbitrary CSS.
 - Support JSON and TOML for complete diagram documents and optional external style libraries. Book/CLI resolve the TOML to the same canonical style map before validation and rendering. The core and standalone runtime need not parse TOML. Avoid remote includes and arbitrary file paths.
@@ -69,7 +69,7 @@ PNG export is deferred unless documentation actually needs it.
 ## 6. Acceptance and stabilization
 
 - Full TypeScript and Svelte checks, unit tests and document build/verification.
-- Browser tests (Playwright): controls, shared state, actions, editor drag-and-drop, playback, selection/focus, interrupted animations, mobile navigation, export.
+- Browser tests (Playwright/Chromium) implemented in CI: controls, shared state, actions, editor drag-and-drop, playback, selection/focus, mobile navigation, export, reduced motion and hydration. Expand coverage for interrupted animations, listener cleanup and other browser engines.
 - Visual regression in light/dark themes and representative mobile/desktop widths.
 - Verify large data windows, bounds, security, keyboard behavior, reduced motion, listener cleanup, and portable HTML.
 - Verify generated English SVG gallery against source.

@@ -73,7 +73,7 @@ The SVG path has no DOM dependency at execution time. Host preparation performs 
 - Stable element IDs and segment IDs are the identity contract for motion and inspection. Keep them stable between states, and never derive them from screen coordinates.
 - The number editor stores the full rectangular grid. Paging affects only the view, not the state. The memory layout model is conceptual natural alignment, not a compiler ABI specification.
 - Escape untrusted text and quoted attribute values. Validate colors and URLs separately; escaping alone is not validation. Keep the renderer independent of executable author content.
-- The browser runtime owns delegated listeners, animation scheduling and cleanup. Preserve focus across SVG replacement and flush a queued redraw before exporting the current state. Validate shared peer updates before publishing them. DOM attributes shared by SSR, the runtime and standalone exports are an internal contract.
+- Server-rendered control groups are inert until the browser runtime installs handlers. Newly inserted article markup is activated by the same runtime; conditional control slots retain their own availability. The browser runtime owns delegated listeners, animation scheduling and cleanup. Preserve focus across SVG replacement and flush a queued redraw before exporting the current state. Validate shared peer updates before publishing them. DOM attributes shared by SSR, the runtime and standalone exports are an internal contract.
 
 ## Extending the engine
 
@@ -102,6 +102,7 @@ The tests live in `scripts/tests/diagrams/`:
 | `state.test.mjs` | Expressions, state actions, sharing, control conditions and collection examples. |
 | `components.test.mjs` | Components, code blocks, playback, inspection and architecture recipes. |
 | `formats.test.mjs` | Styles, JSON/TOML equivalence, linked code and portable document preparation. |
+| `schema.test.mjs` | Draft 2020-12 schema compilation, all Markdown diagram fences, static parity cases and runtime-only constraints. |
 
 Run one suite during focused development, for example:
 
@@ -109,6 +110,21 @@ Run one suite during focused development, for example:
 node --experimental-strip-types --test scripts/tests/diagrams/state.test.mjs
 ```
 
-The non-deploying Check documentation workflow runs the full check and the package TypeScript check. The existing Pages deployment remains separate. Automated DOM interaction, browser visual regression and schema/runtime parity are additional stabilization work; Node tests alone do not establish those guarantees.
+### Browser tests
+
+```sh
+npx playwright install chromium
+npm run diagrams:browser
+```
+
+On Linux CI, Playwright installs browser dependencies with `--with-deps` on Ubuntu 24.04. The browser suite in `scripts/tests/browser/` starts Book with its ordinary development command and also tests HTML exported by the real CLI. Tests cover shared actions, mobile navigation, input availability and focus, export, playback, source inspection, editor paging and reordering, bit controls and reduced motion. Static SVG remains readable without JavaScript. Playwright captures a trace and screenshot on failure.
+
+The non-deploying Check documentation workflow runs Node tests, Svelte and TypeScript checks, and Chromium tests in separate jobs. The Pages deployment remains separate.
+
+### Schema contract
+
+`diagram.schema.json` describes authored JSON, including JSON normalized from TOML, rather than the lowered render tree. Ajv validates the schema itself and every actual Markdown diagram fence across both locales; then the prepared document is checked by the engine. Positive and negative fixtures compare literal constraints with runtime validation. References, expression result types, cross-control relationships, dynamic ranges, aggregate complexity and geometry remain runtime checks; a schema-valid document is not a guarantee of renderability in every possible state. Keep examples and parity tests in sync with validator changes.
+
+Browser visual snapshot comparisons, cross-browser testing and more exhaustive state-space exploration remain additional stabilization work.
 
 See [ROADMAP.md](ROADMAP.md) for the remaining acceptance scope.
