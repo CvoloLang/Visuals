@@ -248,7 +248,8 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     const a = previous.box;
     const b = current.box;
     const displaced = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.width - b.width) + Math.abs(a.height - b.height) > .5;
-    const swap = semantic.swaps.has(key) ? swapFrames(a, b, svg, screen) : undefined;
+    const side = semantic.swaps.get(key);
+    const swap = side === undefined ? undefined : swapFrames(a, b, svg, screen, side);
     if (swap) animate(motion, current.node, swap);
     const primitives = swap || animatePrimitives(previous.primitives, current.primitives, screen,
       (node, frames) => animate(motion, node, frames));
@@ -316,8 +317,8 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     if (!edge) continue;
     const frames = flowFrames(edge);
     if (!frames.length) continue;
-    const marker = document.createElementNS(svg.namespaceURI, 'g') as SVGGElement;
-    const dot = document.createElementNS(svg.namespaceURI, 'circle');
+    const marker = svg.ownerDocument.createElementNS(svg.namespaceURI, 'g') as SVGGElement;
+    const dot = svg.ownerDocument.createElementNS(svg.namespaceURI, 'circle');
     prepareGhost(marker);
     marker.setAttribute('data-motion-flow', '');
     dot.setAttribute('r', '4');

@@ -102,3 +102,31 @@ test('runtime still validates state-dependent constraints beyond the authoring s
     assert.throws(() => renderDiagramSvg(JSON.stringify(document)), /Diagram/);
   }
 });
+
+test('semantic motion schema accepts literal and conditional effects', () => {
+  const body = { kind: 'row', children: [
+    { ...node, id: 'a' }, { ...node, id: 'b' }
+  ] };
+  const flow = { kind: 'flow', from: 'a', to: 'b' };
+  const document = { body, edges: [{ from: 'a', to: 'b' }], motion: [flow] };
+  assertSchema(document, true, 'flow');
+  assertSchema({ ...document, motion: { $if: true, then: [flow], else: [] } }, true, 'conditional motion');
+  for (const motion of [
+    [{ ...flow, kind: 'unknown' }], [{ kind: 'flow', from: 'a' }],
+    [{ ...flow, to: 'invalid id' }], [{ ...flow, duration: 100 }],
+    Array.from({ length: 9 }, () => flow)
+  ]) {
+    const invalid = { ...document, motion };
+    assertSchema(invalid, false, 'invalid motion');
+    assert.throws(() => renderDiagramSvg(JSON.stringify(invalid)), /Diagram: motion/);
+  }
+  for (const motion of [
+    [{ ...flow, to: 'missing' }], [{ ...flow, to: 'a' }],
+    [{ ...flow, kind: 'move' }], [{ ...flow, kind: 'copy', from: 'missing' }],
+    [flow, flow], [{ ...flow, kind: 'swap' }, { ...flow, kind: 'reveal' }]
+  ]) {
+    const invalid = { ...document, motion };
+    assertSchema(invalid, true, 'runtime-only motion relationship');
+    assert.throws(() => renderDiagramSvg(JSON.stringify(invalid)), /Diagram: motion/);
+  }
+});

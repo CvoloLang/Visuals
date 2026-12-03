@@ -33,7 +33,7 @@ export function planSemanticMotion<T extends Located>(old: SVGSVGElement, svg: S
   const previous = new Set(readEffects(old).map(signature));
   const transfers = new Map<string, T>();
   const consumed = new Set<string>();
-  const swaps = new Set<string>();
+  const swaps = new Map<string, number>();
   const reveals = new Map<string, T>();
   const flows: MotionEffect[] = [];
 
@@ -46,8 +46,11 @@ export function planSemanticMotion<T extends Located>(old: SVGSVGElement, svg: S
     } else if (effect.kind === 'swap') {
       const other = before.get(to), nextSource = after.get(from);
       if (source && target && other && nextSource && exchanged(source, other, nextSource, target)) {
-        swaps.add(from);
-        swaps.add(to);
+        const a = center(source.box), b = center(other.box), next = center(nextSource.box);
+        // Keep unequal-height items on the side they already occupy.
+        const side = (a.x - b.x) * (a.y - next.y) + (a.y - b.y) * (next.x - a.x) < 0 ? -1 : 1;
+        swaps.set(from, side);
+        swaps.set(to, side);
       }
     } else if (source && target && !before.has(to)) {
       if (effect.kind === 'reveal' && after.has(from)) {
@@ -67,13 +70,13 @@ function localCenter(box: DOMRect, inverse: DOMMatrix) {
 
 /** Move equal-size snapshots through separate lanes: lift, exchange,
  * settle. Each item takes the opposite side of the travel axis. */
-export function swapFrames(from: DOMRect, to: DOMRect, svg: SVGSVGElement, screen: DOMMatrix): Keyframe[] | undefined {
+export function swapFrames(from: DOMRect, to: DOMRect, svg: SVGSVGElement, screen: DOMMatrix, side: number): Keyframe[] | undefined {
   const inverse = screen.inverse();
   const a = localCenter(from, inverse), b = localCenter(to, inverse);
   const dx = b.x - a.x, dy = b.y - a.y;
   const length = Math.hypot(dx, dy);
   if (length < 1 || Math.abs(from.width - to.width) > .5 || Math.abs(from.height - to.height) > .5) return;
-  const nx = -dy / length, ny = dx / length;
+  const nx = -dy / length * side, ny = dx / length * side;
   const view = svg.viewBox.baseVal;
   const left = Math.min(from.left, to.left), right = Math.max(from.right, to.right);
   const top = Math.min(from.top, to.top), bottom = Math.max(from.bottom, to.bottom);
@@ -112,7 +115,7 @@ export function revealFrames(from: DOMRect, to: DOMRect, screen: DOMMatrix): Key
 export function flowFrames(edge: SVGGElement): Keyframe[] {
   const coordinates = (edge.getAttribute('data-visual-flow-path') ?? '').trim().split(/[\s,]+/).filter(Boolean).map(Number);
   if (coordinates.length < 4 || coordinates.length % 2 || coordinates.some(value => !Number.isFinite(value))) return [];
-  const points = [];
+  const points: { x: number; y: number; distance: number }[] = [];
   let distance = 0;
   for (let index = 0; index < coordinates.length; index += 2) {
     const x = coordinates[index], y = coordinates[index + 1];
@@ -124,7 +127,8 @@ export function flowFrames(edge: SVGGElement): Keyframe[] {
   const offsets = Array.from(new Set([0, .12, .88, 1, ...points.map(point => point.distance / distance)])).sort((a, b) => a - b);
   return offsets.map(offset => {
     const target = offset * distance;
-    const index = Math.max(1, points.findIndex(point => point.distance >= target));
+    const found = points.findIndex(point => point.distance >= target);
+    const index = found < 0 ? points.length - 1 : Math.max(1, found);
     const a = points[index - 1], b = points[index];
     const fraction = (target - a.distance) / (b.distance - a.distance);
     const x = a.x + (b.x - a.x) * fraction, y = a.y + (b.y - a.y) * fraction;

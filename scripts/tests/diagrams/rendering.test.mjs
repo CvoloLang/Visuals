@@ -369,3 +369,21 @@ test('combined views and exports preserve independent SVG output for each state 
     assert.equal(embedded.svg('book'), renderDiagramView(source, state, windows).svg);
   }
 });
+
+test('semantic motion metadata is embedded-only and the flow route uses routed geometry', async () => {
+  const { renderDiagramView, renderDiagramSvg } = await import('../../../packages/visuals/src/index.ts');
+  const body = { kind: 'row', gap: 80, children: [
+    { kind: 'node', id: 'a', title: 'Source' },
+    { kind: 'node', id: 'b', title: 'Target' }
+  ] };
+  const plain = { body, edges: [{ from: 'a', to: 'b' }] };
+  const document = { ...plain, motion: [{ kind: 'flow', from: 'a', to: 'b' }] };
+  const source = JSON.stringify(document);
+  const embedded = renderDiagramView(source).svg;
+  assert.match(embedded, /data-visual-motion="/);
+  assert.match(embedded, /data-visual-flow-path="[\d., -]+"/);
+  for (const theme of ['light', 'dark']) {
+    assert.equal(renderDiagramSvg(source, theme), renderDiagramSvg(JSON.stringify(plain), theme));
+  }
+  assert.throws(() => renderDiagramSvg(JSON.stringify({ ...document, edges: [...plain.edges, ...plain.edges] })), /unambiguous directed edge/);
+});
