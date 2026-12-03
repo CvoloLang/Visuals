@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { extractVisualBlocks } from '../../lib/visual-fences.ts';
+import { parseDiagramDocument } from '../../lib/diagram-formats.ts';
+import { prepareDiagram } from '../../lib/prepare-diagram.ts';
+import { renderDiagramFigure, renderDiagramSvg } from '../../../packages/visuals/src/index.ts';
+
+const schema = JSON.parse(await readFile(new URL('../../../packages/visuals/diagram.schema.json', import.meta.url), 'utf8'));
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validate = ajv.compile(schema);
+const node = { kind: 'node', title: 'Value' };
+
+function assertSchema(document, expected, context) {
+  const valid = validate(document);
+  assert.equal(valid, expected, context + ': ' + ajv.errorsText(validate.errors, { separator: '\n' }));
+}
+
+async function* markdownFiles(directory) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const url = new URL(entry.name + (entry.isDirectory() ? '/' : ''), directory);
+    if (entry.isDirectory()) yield* markdownFiles(url);
+    else if (entry.name.endsWith('.md')) yield url;
+  }
+}
+
+test('all authored diagram fences match the schema and runtime in both locales', async () => {
+  let count = 0;
+  const failures = [];
+  for await (const file of markdownFiles(new URL('../../../src/content/', import.meta.url))) {
+    for (const block of extractVisualBlocks(await readFile(file, 'utf8'))) {
+      if (block.kind !== 'diagram') continue;
+      const location = file.pathname + ':' + block.line;
+      try {
+        const document = parseDiagramDocument(block.source, block.format);
+        assertSchema(document, true, location);
+        const source = await prepareDiagram(block.source, block.format);
+        renderDiagramFigure(source, file.pathname.includes('/ru/') ? 'ru' : 'en', 'schema-' + count);
+        count++;
+      } catch (error) {
+        failures.push(location + '\n' + error.message);
+      }
+    }
+  }
+  assert.equal(failures.length, 0, failures.join('\n\n'));
+  assert.ok(count > 40, 'expected the actual authoring corpus');
+});
+
+const control = (kind, properties) => ({ body: node, controls: [{ kind, id: 'value', label: 'Value', ...properties }] });
+const action = updates => ({ ...control('number', { min: 0, max: 10, default: 1 }), actions: [{ id: 'change', label: 'Change', updates }] });
+const cases = [
+  ['twelve-column authored grid', { body: { kind: 'grid', columns: 12, children: [node] } }, true],
+  ['grid column overflow', { body: { kind: 'grid', columns: 13, children: [node] } }, false],
+  ['empty group', { body: { kind: 'group', children: [] } }, false],
+  ['missing icon', { body: { kind: 'icon' } }, false],
+  ['boolean table cell', { body: { kind: 'table', rows: [[true]], widths: [80] } }, false],
+  ['reserved control id', { body: node, controls: [{ kind: 'toggle', id: 'constructor', label: 'Value', default: false }] }, false],
+  ['empty options', control('tabs', { options: [], default: 'a' }), false],
+  ['bit count overflow', control('bits', { count: 17 }), false],
+  ['bit block size', control('bits', { blockBytes: 16 }), false],
+  ['nonrectangular cell value', control('matrix', { default: [[1.5]] }), false],
+  ['array row bound', control('array', { default: [[1], [2]] }), false],
+  ['matrix column bound', control('matrix', { maxColumns: 33, default: [[1]] }), false],
+  ['empty updates', action([]), false],
+  ['set without value', action([{ target: 'value', op: 'set' }]), false],
+  ['reset with value', action([{ target: 'value', op: 'reset', value: 2 }]), false],
+  ['valid numeric control and action', action([{ target: 'value', op: 'increment' }]), true],
+  ['conflicting section children', { body: { kind: 'section', title: 'Section', children: [], rows: [] } }, false],
+  ['dynamic kind and title', { body: { kind: { $if: true, then: 'node', else: 'text' }, title: { $concat: ['A', 1] } } }, true],
+  ['unknown style property', { body: { ...node, style: { unsupported: 1 } } }, false]
+];
+
+for (const [name, document, valid] of cases) {
+  test('static schema/runtime parity: ' + name, () => {
+    assertSchema(document, valid, name);
+    const render = () => renderDiagramFigure(JSON.stringify(document), 'en', 'parity');
+    if (valid) assert.match(render(), /book-diagram/);
+    else assert.throws(render, /Diagram/);
+  });
+}
+
+test('runtime still validates state-dependent constraints beyond the authoring schema', () => {
+  const documents = [
+    { body: { kind: 'node', title: { $var: 'missing' } } },
+    control('number', { min: 0, max: 2, default: 3 }),
+    control('matrix', { default: [[1], [2, 3]] }),
+    { body: node, edges: [{ from: 'missing', to: 'alsoMissing' }] }
+  ];
+  for (const document of documents) {
+    assertSchema(document, true, 'structurally valid document');
+    assert.throws(() => renderDiagramSvg(JSON.stringify(document)), /Diagram/);
+  }
+});
