@@ -219,7 +219,10 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
   const destroyMaskEditors = enhanceMaskEditors(article);
   article.addEventListener('click',onStepClick);
   const destroyPlayback = enhancePlayback(article);
+  // Server-rendered markup may be visible before the host attaches listeners.
+  article.setAttribute('data-visuals-ready', '');
   return () => {
+    article.removeAttribute('data-visuals-ready');
     destroyToolbar();
     article.removeEventListener('click',beforeDownload);
     article.removeEventListener('input',onInput);

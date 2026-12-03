@@ -10,12 +10,24 @@ const guide = '/en/main/docs/authoring/03-visuals/';
 const figure = (page, index) => page.locator('.book-diagram').nth(index);
 const svg = diagram => diagram.locator('.book-diagram-scroll > svg');
 const action = (diagram, id) => diagram.locator('[data-diagram-action="' + id + '"]');
+async function openBook(page, article) {
+  await page.goto(guide + article);
+  await expect(page.locator('article[data-visuals-ready]')).toBeVisible({ timeout: 15000 });
+}
+
 const variable = id => ({ $var: id });
 const op = (operator, ...args) => ({ $op: operator, args });
 const label = (prefix, value) => ({ $concat: [prefix, value] });
 
 let directory;
 let fixtureUrl;
+
+test.beforeEach(async ({ page }, testInfo) => {
+  page.on('pageerror', error => {
+    void testInfo.attach('page-error', { body: error.stack ?? error.message, contentType: 'text/plain' });
+    console.error('Browser error:', error.message);
+  });
+});
 
 test.beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), 'cvolo-visuals-'));
@@ -69,7 +81,7 @@ test.afterAll(async () => {
 });
 
 test('Book: shared actions update both diagrams and respect collection boundaries', async ({ page }) => {
-  await page.goto(guide + '3-7-state-and-actions');
+  await openBook(page, '3-7-state-and-actions');
   const stack = figure(page, 0);
   const summary = figure(page, 1);
   await expect(svg(stack)).toBeVisible();
@@ -83,10 +95,16 @@ test('Book: shared actions update both diagrams and respect collection boundarie
 
 test('Book: mobile navigation and diagram viewport stay within the page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(guide + '3-13-layout-recipes');
+  await openBook(page, '3-13-layout-recipes');
   await expect(svg(figure(page, 0))).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
-  await page.goto(guide + '3-12-collection-simulations');
+  await page.getByRole('button', { name: 'Contents', exact: true }).click();
+  const navigation = page.getByRole('dialog', { name: 'Contents' });
+  await expect(navigation).toBeVisible();
+  await navigation.locator('a[href*="3-12-collection-simulations"]').click();
+  await expect(page).toHaveURL(/3-12-collection-simulations/);
+  await expect(navigation).toBeHidden();
+  await expect(page.locator('article[data-visuals-ready]')).toBeVisible();
   await expect(action(figure(page, 0), 'add')).toBeVisible();
   await action(figure(page, 0), 'add').click();
   await expect(svg(figure(page, 0))).toContainText('40');
