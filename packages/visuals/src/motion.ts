@@ -84,6 +84,13 @@ function freezeGhost(previous: Snapshot) {
   return ghost;
 }
 
+function screenMatrix(svg: SVGSVGElement): DOMMatrix | null {
+  const matrix = svg.getScreenCTM();
+  if (!matrix || ![matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f].every(Number.isFinite) ||
+    Math.abs(matrix.a * matrix.d - matrix.b * matrix.c) < 1e-10) return null;
+  return new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f]);
+}
+
 function transform(from: DOMRect, to: DOMRect, screen: DOMMatrix): string {
   const inverse = screen.inverse();
   const origin = new DOMPoint(from.left, from.top).matrixTransform(inverse);
@@ -216,13 +223,13 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
   const before = shouldAnimate ? snapshots(old) : new Map<string, Snapshot>();
   if (shouldAnimate) captureDepartures(before, activeMotion.get(host));
   const previousEdges = shouldAnimate ? edgeSnapshots(old) : new Map<string, EdgeSnapshot>();
-  const oldScreen = shouldAnimate ? old.getScreenCTM() : null;
+  const oldScreen = shouldAnimate ? screenMatrix(old) : null;
   // Capture the actual in-flight geometry before canceling the old motion.
   cancelVisualMotion(host);
   host.innerHTML = markup;
   const svg = host.querySelector('svg');
-  const screen = svg?.getScreenCTM();
-  if (!shouldAnimate || !svg || !screen || !screen.is2D || !screen.a || !screen.d) return;
+  const screen = svg ? screenMatrix(svg) : null;
+  if (!shouldAnimate || !svg || !screen || !screen.a || !screen.d) return;
 
   const motion: Motion = { animations: new Set(), cancelFrames: new Set(), ghosts: new Set(), departures: new Map() };
   activeMotion.set(host, motion);
@@ -269,7 +276,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     motion.departures.set(key, { node: ghost, animation });
   }
 
-  if (!oldScreen || !oldScreen.is2D) return;
+  if (!oldScreen) return;
   const conversion = screen.inverse().multiply(oldScreen);
   const currentEdges = Array.from(svg.querySelectorAll<SVGGElement>('[data-visual-edge]'));
   function fadeOld(previous: EdgeSnapshot) {

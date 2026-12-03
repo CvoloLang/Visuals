@@ -29,9 +29,10 @@ export function primitiveSnapshots(group: SVGGElement): Primitive[] | undefined 
     // empty client rect for it; use its current SVG geometry instead.
     if (rect) {
       const matrix = (node as SVGRectElement).getScreenCTM();
-      if (matrix?.is2D) {
-        const a = new DOMPoint(rect.x, rect.y).matrixTransform(matrix);
-        const b = new DOMPoint(rect.x + rect.width, rect.y + rect.height).matrixTransform(matrix);
+      if (matrix) {
+        const screen = new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f]);
+        const a = new DOMPoint(rect.x, rect.y).matrixTransform(screen);
+        const b = new DOMPoint(rect.x + rect.width, rect.y + rect.height).matrixTransform(screen);
         box = new DOMRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
       }
     }

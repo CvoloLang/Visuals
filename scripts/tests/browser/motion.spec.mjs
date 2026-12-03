@@ -8,6 +8,7 @@ async function open(page, article) {
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
   await page.goto(guide + article);
   await expect(page.locator('article[data-visuals-ready]')).toBeVisible({ timeout: 15000 });
+  expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false);
   // Keep the real Web Animations effects, but freeze their time so assertions
   // sample actual intermediate frames instead of depending on CI speed.
   await page.evaluate(() => {
@@ -36,9 +37,7 @@ async function finish(figure) {
 }
 
 async function choose(figure, control, index) {
-  await figure.locator('label').filter({
-    has: figure.locator('input[data-diagram-control="' + control + '"][value="' + index + '"]')
-  }).click();
+  await figure.locator('label:has(input[data-diagram-control="' + control + '"][value="' + index + '"])').click();
 }
 
 const numericStyle = (locator, property) => locator.evaluate((node, property) => parseFloat(getComputedStyle(node).getPropertyValue(property)), property);
@@ -159,9 +158,10 @@ test('compatible edge routes interpolate and cancellation leaves no stale geomet
     host.innerHTML = svg(60);
     replaceVisualSvg(host, svg(130));
     window.motionFixture = { host, svg, replaceVisualSvg, cancelVisualMotion };
-    return host.querySelector('polyline').getAttribute('points');
+    const matrix = host.querySelector('svg').getScreenCTM();
+    return { points: host.querySelector('polyline').getAttribute('points'), matrix: { name: matrix.constructor.name, is2D: matrix.is2D, a: matrix.a, d: matrix.d }, animations: host.getAnimations({ subtree: true }).length };
   });
-  expect(result).toBe('70,30 150,30 150,70 220,70');
+  expect(result.points, JSON.stringify(result)).toBe('70,30 150,30 150,70 220,70');
   await page.clock.runFor(120);
   const midpoint = await page.evaluate(() => window.motionFixture.host.querySelector('polyline').getAttribute('points'));
   const y = Number(midpoint.split(' ').at(-1).split(',')[1]);
