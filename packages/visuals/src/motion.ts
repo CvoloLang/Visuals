@@ -1,4 +1,5 @@
 import { animatePrimitives, primitiveSnapshots, type Primitive } from './motion/shapes.ts';
+import { planSemanticMotion, swapFrames, revealFrames, flowFrames } from './motion/semantic.ts';
 
 /** Animate independent SVG groups by stable keys. All animation state
  * belongs to the host, not the authored model or the portable SVG. */
@@ -101,8 +102,8 @@ function transform(from: DOMRect, to: DOMRect, screen: DOMMatrix): string {
     (origin.x - target.x * scaleX) + ',' + (origin.y - target.y * scaleY) + ')';
 }
 
-function animate(motion: Motion, node: SVGElement, frames: Keyframe[], complete?: () => void, duration = timing.duration) {
-  const animation = node.animate(frames, { ...timing, duration });
+function animate(motion: Motion, node: SVGElement, frames: Keyframe[], complete?: () => void, duration = timing.duration, options: KeyframeAnimationOptions = {}) {
+  const animation = node.animate(frames, { ...timing, duration, ...options });
   motion.animations.add(animation);
   const cleanup = () => {
     motion.animations.delete(animation);
@@ -234,12 +235,14 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
   const motion: Motion = { animations: new Set(), cancelFrames: new Set(), ghosts: new Set(), departures: new Map() };
   activeMotion.set(host, motion);
   const after = snapshots(svg);
+  const semantic = planSemanticMotion(old, svg, before, after);
   for (const [key, current] of after) {
-    const previous = before.get(key);
+    const previous = semantic.transfers.get(key) ?? before.get(key);
     current.node.style.transformOrigin = '0 0';
     current.node.style.transformBox = 'view-box';
     if (!previous) {
-      animate(motion, current.node, [{ opacity: 0 }, { opacity: 1 }]);
+      const parent = semantic.reveals.get(key);
+      animate(motion, current.node, parent ? revealFrames(parent.box, current.box, screen) : [{ opacity: 0 }, { opacity: 1 }]);
       continue;
     }
     const a = previous.box;
@@ -257,10 +260,14 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
       }
       animate(motion, current.node, [from, to]);
     }
+    if (primitives && semantic.swaps.has(key)) {
+      const frames = swapFrames(a, b, svg, screen);
+      if (frames) animate(motion, current.node, frames);
+    }
     animateColors(motion, previous, current);
   }
   for (const [key, previous] of before) {
-    if (after.has(key)) continue;
+    if (after.has(key) || semantic.consumed.has(key)) continue;
     const ghost = freezeGhost(previous);
     prepareGhost(ghost);
     svg.append(ghost);
@@ -303,4 +310,28 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     animate(motion, edge, [{ opacity: 0 }, { opacity: 1 }]);
   }
   for (const previous of previousEdges.values()) fadeOld(previous);
+
+  // A pulse follows the final route, after geometry has settled. It never
+  // participates in state, inspection, or the portable SVG export.
+  for (const effect of semantic.flows) {
+    const edge = currentEdges.find(node => node.dataset.visualEdge === effect.from + ':' + effect.to + ':0');
+    if (!edge) continue;
+    const frames = flowFrames(edge);
+    if (!frames.length) continue;
+    const marker = document.createElementNS(svg.namespaceURI, 'g') as SVGGElement;
+    const dot = document.createElementNS(svg.namespaceURI, 'circle');
+    prepareGhost(marker);
+    marker.setAttribute('data-motion-flow', '');
+    dot.setAttribute('r', '4');
+    const shaft = edge.querySelector('polyline');
+    const head = edge.querySelector('polygon');
+    dot.setAttribute('fill', shaft ? getComputedStyle(shaft).stroke : head ? getComputedStyle(head).fill : 'var(--book-diagram-owner)');
+    marker.append(dot);
+    svg.append(marker);
+    motion.ghosts.add(marker);
+    animate(motion, marker, frames, () => {
+      marker.remove();
+      motion.ghosts.delete(marker);
+    }, 420, { delay: timing.duration, easing: 'linear' });
+  }
 }
