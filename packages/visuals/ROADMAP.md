@@ -1,20 +1,39 @@
-# Cvolo Visuals 1.0 — release scope
+# Cvolo Visuals 1.0 — final release plan
 
-Visuals exists to explain systems programming concepts in Book. Prefer composable features that remove repeated authoring work over specialized demos or a general UI framework.
+Visuals exists to explain systems programming concepts in Book. Version 1.0 must be a complete, independently maintainable release. No later version, additional contributor, or ongoing assistant support is assumed.
 
-## Engineering principles
+## Scope freeze
 
-- Keep one validated document model, expression evaluator, layout engine and browser runtime.
-- Keep the package independent of Book, Svelte, Bits UI and the Cvolo compiler.
-- Prefer explicit configuration, bounded operations, meaningful names, readable formatting and small focused modules.
-- Preserve compatibility with existing Markdown examples. Do not execute author-supplied JavaScript.
-- Keep localized articles localized; neutral repository examples and package documentation use English.
-- Separate commits by responsibility, using `feat:`, `refactor:`, `test:`, `docs:` or `fix:` without scope.
-- Add focused tests with each feature; perform comprehensive browser and visual acceptance after the feature set is complete.
+The existing features are the release scope. Do not add features unless they resolve a specific defect that prevents acceptance of an existing capability. Fix root causes with minimal changes. Do not introduce a general UI framework, rewrite functioning modules, or optimize without measurements. Keep one validated model, renderer and runtime for Book and portable HTML. Preserve existing Markdown compatibility and prohibit author-supplied executable scripts.
 
-## 1. State engine
+## Release gates
 
-Implementation in feature branch; full browser acceptance remains pending.
+Complete each gate once, in order. Reopen a completed gate only for a concrete regression. A test failure is investigated before changing assertions; tests must not be weakened merely to obtain a passing build.
+
+| Gate | Work | Exit criteria | Status |
+| --- | --- | --- | --- |
+| 1. Visual acceptance | Existing authored corpus, actual SVG bounds, internal labels, contiguous memory geometry, representative light/dark and mobile/desktop views | Geometry checks and existing screenshot regressions pass; review reported defects; no known blocking clipping or unintended overlaps | In progress; CI 47076217326 failed |
+| 2. Motion | Resize, nested frames, movement, semantic effects, disappearing edges, interruption, reduced motion | Intermediate-frame tests pass in Chromium, Firefox and WebKit; no known stale geometry or discontinuities in supported scenarios | Pending final acceptance |
+| 3. Interaction and portability | Controls, shared state, selection, cell editing, keyboard, playback, viewport, offline HTML, SVG export, teardown | Existing browser and CLI regression suites pass; exported state is correct; no known blocking interaction defects | Pending final acceptance |
+| 4. Performance | Reproducible benchmark, complex valid diagrams, repeated updates, detached DOM cleanup | Record environment, corpus, render times and comparison with baseline; investigate measured material regressions and retained runtime resources; document limits | Pending |
+| 5. Security | Input validation, resource limits, SVG escaping, dependency audit | No unresolved critical/high dependency vulnerability without a documented affected-path assessment and explicit maintainer acceptance; malformed inputs rejected safely | Pending |
+| 6. Maintainability | Public API and schema reference, architecture and algorithm notes, diagnostics, build/test/export instructions, known limitations | A new maintainer can build, test, author, debug and extend using repository documentation; no unfinished advertised features or mandatory follow-up work | Pending |
+| 7. Release | Review final diff, version and changelog, clean CI, generated documentation | All prior gates complete; exact release commit has green production build and all three browser jobs; maintainer explicitly approves integration and release | Pending |
+
+### Acceptance policy
+
+- A blocking defect is incorrect behavior, loss of data/state, a security problem, a broken documented contract, or an unreadable supported example. Fix these before release.
+- Minor cosmetic preferences and unsupported cases are documented, not converted into new mandatory features. Known limitations must be explicit and must not contradict advertised functionality.
+- Use the existing authored corpus and bounded representative state transitions. Exhaustive testing of arbitrary graphs, all fonts, all browser versions and every possible state is not promised.
+- Keep a short evidence record for each completed gate: commit, CI run, tests performed, findings and accepted limitations. Do not mark work complete before verification.
+- No new dependencies unless essential. Update existing vulnerable dependencies with the smallest compatible change and verify the lockfile.
+- Do not create PRs, merge, tag, or publish without explicit maintainer approval. Push focused Conventional Commits without scope to the existing feature branch.
+
+## Implemented capability inventory
+
+### State engine
+
+Implemented; final acceptance is governed by the release gates below.
 
 - Typed scalar controls and bounded lists, validated through the existing state model.
 - Arithmetic, comparison, boolean, bitwise and collection expressions; lazy conditional branching and bounded mapping.
@@ -22,9 +41,9 @@ Implementation in feature branch; full browser acceptance remains pending.
 - Explicit article-local sharing of compatible scalar/list state; local by default.
 - Examples: stack with linked summary, bitwise operations, conditional view.
 
-## 2. Component completion
+### Component completion
 
-Implementation in feature branch; full browser and Shiki integration acceptance remains pending.
+Implemented; final acceptance is governed by the release gates below.
 
 - Reusable number/text/boolean inputs and action buttons, including bounded numeric steppers.
 - Common control visibility and disabled conditions; validate on both rendering and interaction.
@@ -34,9 +53,9 @@ Implementation in feature branch; full browser and Shiki integration acceptance 
 
 Acceptance: stack/queue, constraints, and an AST can be described without a dedicated new editor.
 
-## 3. Interaction
+### Interaction
 
-Implementation in feature branch; browser acceptance remains pending. Portable Markdown source linking is implemented in stage 5.
+Implemented, including portable Markdown source linking.
 
 - Structured inspector properties, links, hover/focus details and nested expansion.
 - Link diagram elements with separate Markdown code blocks by explicit block ID and line range; support both directions.
@@ -45,9 +64,9 @@ Implementation in feature branch; browser acceptance remains pending. Portable M
 
 Acceptance: ownership, layout optimization, a sorting sequence, and a source-to-AST example work with existing state machinery.
 
-## 4. Authoring and styles
+### Authoring and styles
 
-Named JSON/TOML styles, local overrides, shared property validation, layout padding, nested element diagnostics and an authoring JSON Schema are implemented. Static schema/runtime parity tests and the authored Markdown corpus are covered by CI. Expression results and cross-document or state-dependent constraints remain runtime checks. Typography and visual acceptance still need verification.
+Named JSON/TOML styles, local overrides, shared property validation, layout padding, nested element diagnostics and an authoring JSON Schema are implemented. Static schema/runtime parity tests and the authored Markdown corpus are covered by CI. Expression results and cross-document or state-dependent constraints remain runtime checks. Typography and visual acceptance are covered by gate 1.
 
 - Add named styles and local overrides; no CSS-like inheritance or arbitrary CSS.
 - Support JSON and TOML for complete diagram documents and optional external style libraries. Book/CLI resolve the TOML to the same canonical style map before validation and rendering. The core and standalone runtime need not parse TOML. Avoid remote includes and arbitrary file paths.
@@ -56,9 +75,9 @@ Named JSON/TOML styles, local overrides, shared property validation, layout padd
 
 Acceptance: two diagrams can reuse the same style library, both themes export without external style files, and invalid properties identify their source location.
 
-## 5. Portability
+### Portability
 
-Implemented in the feature branch; full npm build, offline browser acceptance and CLI end-to-end verification remain pending.
+Implemented; final acceptance is governed by the release gates below.
 
 - Standalone light/dark SVG, standalone interactive HTML, export current state and finite variants, Markdown source viewer and copy.
 - CLI and Book accept JSON and TOML diagram documents and style libraries through one preparation pipeline. Standalone HTML preserves explicitly linked Markdown code blocks in source order.
@@ -66,29 +85,19 @@ Implemented in the feature branch; full npm build, offline browser acceptance an
 
 PNG export is deferred unless documentation actually needs it.
 
-## 6. Acceptance and stabilization
 
-- Full TypeScript and Svelte checks, unit tests, document build/verification and production build in CI. Dependency audit results are retained as an artifact; review findings before release.
-- Browser tests (Playwright matrix for Chromium, Firefox and WebKit) configured in CI: controls, shared state, actions, editor drag-and-drop, playback, selection/focus, mobile navigation, export, reduced motion and hydration. Intermediate-frame animation tests now cover resize, field movement, color/opacity, bar width, interruption and edge cleanup. Lifecycle regression covers detached figures, playback, selection, viewport state and remount. Engine-specific acceptance depends on the matrix results; complex-group coverage remains expandable.
-- Visual regression implemented in Chromium CI: four reviewed baseline images for architecture and stack diagrams in light/dark themes and representative mobile/desktop widths. Expand coverage for other diagram types as needed.
-- Semantic motion implemented: explicit move/copy/swap/reveal/flow effects with bilingual examples, state-independent SVG export and browser intermediate-frame tests.
-- Rendering optimization implemented: bounded authored-document cache, shared measurement across viewports and shared routing for portable themes. Verified byte-for-byte SVG equivalence across the authored corpus; benchmark documented in ARCHITECTURE.md.
-- Opt-in viewport exploration: bounded zoom, drag and keyboard panning, native fullscreen, preserving simulation state and export geometry.
-- Verify large data windows, bounds, security, keyboard behavior, reduced motion, listener cleanup, and portable HTML.
-- Verify generated English SVG gallery against source.
+### Additional implemented capabilities
 
-The authoring guide is organized as a dedicated Visuals chapter (3). Section 3.12 adds indexed list, LIFO stack, FIFO queue and deque acceptance scenarios using existing state operations, with boundary and transition tests.
+- Semantic move/copy/swap/reveal/flow effects; stable-ID geometry and interrupted motion; bounded edge routing.
+- Zoom/pan, native fullscreen and keyboard controls; delegated node actions with selection and editing.
+- Indexed lists, stacks, queues, deques, ring buffer, linear-probing hash table, call-stack and BFS traces in bilingual chapter 3.
+- Chromium, Firefox and WebKit CI; production build, dependency audit artifact, browser lifecycle tests and Chromium screenshot baselines.
+- Shared measurement and portable routing; bounded authored-source cache; benchmark history in ARCHITECTURE.md.
 
-Section 3.14 adds an interactive fixed-capacity ring buffer and linear-probing hash table, plus explicit call-stack and BFS traces using the same primitives and state engine. These are educational models, not library or ABI implementations.
+## Excluded from this release
 
-Reference scenarios: stack/heap, array/slice, structure layout and optimization, ownership, generic specialization, AoS/SoA, bitwise operations, endianness, fixed-block allocator, stack/queue, sorting, AST, constraints, matrix multiplication, diagnostics. Implement examples using general primitives; do not make one new engine per scenario.
+Playground, compiler/WASM integration, arbitrary Cvolo execution, WYSIWYG/graph editor, additional visualization families, new markup language, arbitrary scripts, 3D/canvas, PNG export, public npm publication and speculative optimizations. These are not promised future work. No version 1.1 is required.
 
-## 7. Release
+## Completion
 
-Freeze and document the authoring format and public package API. Finish localized guides and examples. Merge only after acceptance; no PR/MR or publication is implied by this roadmap.
-
-## Explicitly deferred
-
-Visuals Playground, Cvolo Tooling/WASM, automatic compiler-derived layouts, arbitrary Cvolo execution, WYSIWYG/graph editor, a new markup language, 3D/canvas, arbitrary scripts, public npm publication.
-
-The release is complete when authors can write a real technical chapter about types, memory and algorithms without modifying the visual engine.
+The release is complete when all seven gates have recorded evidence and a maintainer can use and support the existing engine independently. Stop feature work at that point.
