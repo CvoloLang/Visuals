@@ -1,7 +1,7 @@
 import { fail, finite, type JsonObject } from './source.ts';
 
-/** Normalize the authored grid and table shorthand before style resolution.
- * Generated component grids are introduced later and keep their equal-cell geometry. */
+/** Normalize authored shorthand before style resolution. Grid geometry is
+ * measured in the renderer, after named styles and expressions are resolved. */
 export function lowerPrimitiveLayout(element: JsonObject): JsonObject {
   if (element.kind === 'grid') return lowerGrid(element);
   if (element.kind === 'table') return lowerTable(element);
@@ -14,17 +14,7 @@ function lowerGrid(element: JsonObject): JsonObject {
     fail('invalid grid');
   }
 
-  const rows = [];
-  for (let index = 0; index < element.children.length; index += columns) {
-    rows.push({
-      kind: 'row',
-      gap: element.gap ?? 8,
-      children: element.children.slice(index, index + columns)
-    });
-  }
-
-  const { columns: _columns, children: _children, ...rest } = element;
-  return { ...rest, kind: 'column', children: rows };
+  return { ...element, gap: element.gap ?? 8 };
 }
 
 function lowerTable(element: JsonObject): JsonObject {

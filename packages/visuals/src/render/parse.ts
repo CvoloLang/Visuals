@@ -116,10 +116,9 @@ export function parse(source: string): Diagram {
     const container = ['row', 'column', 'group', 'cells', 'ellipse', 'grid'].includes(kind);
     if (container && !children.length) fail(kind + ' requires children');
     if (!container && children.length) fail(kind + ' cannot contain children');
-    if (kind === 'grid' && children.some(child => child.kind !== 'node')) fail('grid accepts only node children');
     if (kind === 'cells' && children.some((child) => child.kind !== 'node')) fail('cells accepts only node children');
     if (item.stretch !== undefined && (typeof item.stretch !== 'boolean' || !['column', 'group'].includes(kind))) fail('stretch requires a column or group and a boolean');
-    const columns = number(item.columns, 'columns', 1, 6);
+    const columns = number(item.columns, 'columns', 1, 12);
     if (kind === 'grid' ? columns === undefined || !Number.isInteger(columns) : columns !== undefined) fail('grid requires integer columns');
     if (kind === 'space' && id) fail('a space cannot have an id');
     const codeBlock = kind === 'code' ? parseCodeBlock(item) : undefined;

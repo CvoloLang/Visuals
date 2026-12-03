@@ -53,30 +53,44 @@ export function elementPadding(element: Element): number {
   return element.style.padding ?? (element.kind === 'ellipse' ? 44 : element.kind === 'group' ? 18 : element.kind === 'node' ? 14 : 0);
 }
 
-/** Measure every cell against a common width, then align each row on one
- * common height. Grid width can grow to fit content instead of clipping it. */
+/** One common cell width keeps all column starts aligned. Measure rows
+ * independently, align their contents and retain empty final-row tracks.
+ * Non-node cells keep their own intrinsic height rather than distorting plots. */
 function measureGrid(element: Element, minimumWidth: number): Layout {
   const columns = Math.min(element.columns!, element.children.length);
   const gap = element.gap;
-  const children = element.children.map(child => measure(child));
+  const natural = element.children.map(child => measure(child));
   const padding = elementPadding(element);
-  const cellWidth = Math.ceil(Math.max(...children.map(child => child.bounds.w),
+  const cellWidth = Math.ceil(Math.max(...natural.map(child => child.bounds.w),
     (Math.max(minimumWidth, element.width ?? 0) - 2 * padding - (columns - 1) * gap) / columns));
   const cells = element.children.map((child, index) =>
-    children[index].bounds.w === cellWidth ? children[index] : measure(child, cellWidth));
-  const cellHeight = Math.max(...cells.map(cell => cell.bounds.h));
+    natural[index].bounds.w === cellWidth ? natural[index] : measure(child, cellWidth));
+  const contentWidth = columns * cellWidth + (columns - 1) * gap;
+  const w = contentWidth + 2 * padding;
+  const lines = textLines(element, Math.max(20, w - 2 * padding));
+  const header = linesHeight(lines) + (lines.length ? 12 : 0);
   const rows = Math.ceil(cells.length / columns);
-  for (const [index, cell] of cells.entries()) {
-    // Recenter descendants if a cell needs additional vertical space.
-    const extra = cellHeight - cell.bounds.h;
-    for (const child of cell.children) shift(child, 0, extra / 2);
-    cell.bounds.h = cellHeight;
-    shift(cell, padding + index % columns * (cellWidth + gap),
-      padding + Math.floor(index / columns) * (cellHeight + gap));
+  const rowHeights = Array.from({ length: rows }, (_, row) =>
+    Math.max(...cells.slice(row * columns, (row + 1) * columns).map(cell => cell.bounds.h)));
+  const naturalHeight = header + rowHeights.reduce((sum, height) => sum + height, 0) + (rows - 1) * gap + 2 * padding;
+  const h = Math.ceil(Math.max(element.height ?? 0, naturalHeight));
+  let y = padding + header + (h - naturalHeight) / 2;
+  for (let row = 0; row < rows; row++) {
+    const height = rowHeights[row];
+    const rowCells = cells.slice(row * columns, (row + 1) * columns);
+    for (const [column, cell] of rowCells.entries()) {
+      const extra = height - cell.bounds.h;
+      const offset = element.align === 'start' ? 0 : element.align === 'end' ? extra : extra / 2;
+      if (cell.element.kind === 'node') {
+        cell.bounds.h = height;
+        shift(cell, padding + column * (cellWidth + gap), y);
+      } else {
+        shift(cell, padding + column * (cellWidth + gap) + (cellWidth - cell.bounds.w) / 2, y + offset);
+      }
+    }
+    y += height + gap;
   }
-  const w = columns * cellWidth + (columns - 1) * gap + 2 * padding;
-  const h = rows * cellHeight + (rows - 1) * gap + 2 * padding;
-  return { element, bounds: { x: 0, y: 0, w, h }, children: cells, lines: [] };
+  return { element, bounds: { x: 0, y: 0, w, h }, children: cells, lines };
 }
 
 /** The strip preserves byte proportions. Labels have an independent lane

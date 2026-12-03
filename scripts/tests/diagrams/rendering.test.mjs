@@ -422,3 +422,44 @@ test('vertical bar fills from the bottom including an empty state', () => {
     assert.equal(fill[1] + fill[3], track[1] + track[3]);
   }
 });
+
+test('authored grid aligns columns and retains the final incomplete row', async () => {
+  const { parse } = await import('../../../packages/visuals/src/render/parse.ts');
+  const { measure } = await import('../../../packages/visuals/src/render/layout.ts');
+  const { materializeDiagram } = await import('../../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({ body: { kind: 'grid', columns: 2, gap: 12, title: 'Grid', children: [
+    { kind: 'node', title: 'A', width: 90, height: 50 },
+    { kind: 'node', title: 'B', width: 160, height: 80 },
+    { kind: 'node', title: 'C', width: 120, height: 40 },
+    { kind: 'node', title: 'D', width: 90, height: 50 },
+    { kind: 'node', title: 'E', width: 80, height: 40 }
+  ] } });
+  const layout = measure(parse(materializeDiagram(source)).body);
+  const [a, b, c, d, e] = layout.children.map(child => child.bounds);
+  assert.equal(a.x, c.x);
+  assert.equal(a.x, e.x);
+  assert.equal(b.x, d.x);
+  assert.equal(a.w, b.w);
+  assert.equal(a.h, b.h);
+  assert.ok(c.y >= a.y + a.h + 12);
+  assert.ok(e.y >= c.y + c.h + 12);
+  assert.ok(a.y > 0, 'header reserves space');
+  assert.equal(layout.lines[0].value, 'Grid');
+  assert.match(renderDiagramSvg(source), />Grid<\/text>/);
+});
+
+test('grid supports mixed intrinsic cells and twelve tracks without clipping', async () => {
+  const { parse } = await import('../../../packages/visuals/src/render/parse.ts');
+  const { measure } = await import('../../../packages/visuals/src/render/layout.ts');
+  const { materializeDiagram } = await import('../../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({ body: { kind: 'grid', columns: 12, children: [
+    { kind: 'icon', icon: 'check', width: 24, height: 24 },
+    ...Array.from({ length: 11 }, (_, i) => ({ kind: 'node', title: String(i), width: 52 }))
+  ] } });
+  const layout = measure(parse(materializeDiagram(source)).body);
+  assert.equal(layout.children.length, 12);
+  assert.equal(layout.children[0].bounds.w, 24);
+  assert.equal(layout.children[0].bounds.h, 24);
+  assert.ok(layout.children.at(-1).bounds.x > layout.children[0].bounds.x);
+  assert.match(renderDiagramSvg(source), /<\/svg>$/);
+});
