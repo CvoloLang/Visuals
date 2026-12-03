@@ -19,7 +19,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure'
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: '**/visual-regression.spec.mjs' },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: '**/visual-regression.spec.mjs' }
+  ],
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 4173 --strictPort',
     cwd: root,
