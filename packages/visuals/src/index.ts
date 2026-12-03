@@ -1,4 +1,4 @@
-export { renderDiagramSvg, renderDiagramView, renderDiagramFigure } from './render.ts';
+export { renderDiagramSvg, renderDiagramView, renderDiagramExports, renderDiagramFigure } from './render.ts';
 export { getControls, getState, getVariants, getControlAvailability, materializeDiagram, evaluateExpression, computeMemoryLayout } from './model.ts';
 export type { State, NumberWindows, Control, ControlConditions, ControlAvailability, ChoiceControl, RangeControl, Option, Field, Segment } from './model.ts';
 export { readFieldRows, fieldsForLayout, fieldDeclarations, orderFields, moveField, parseFieldDeclarations } from './field-editor.ts';

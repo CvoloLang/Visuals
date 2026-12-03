@@ -2,7 +2,7 @@ import { escapeXml } from '../markup.ts';
 import { getSharedScope } from '../shared-state.ts';
 import { getActions, isActionEnabled } from '../state-actions.ts';
 import { getControls, getState, getVariants, getControlAvailability } from '../model.ts';
-import { buildDiagram, renderDiagramView } from './document.ts';
+import { buildDiagram, buildDiagramViews } from './document.ts';
 import { renderControls } from './controls.ts';
 
 // The toolbar is HTML, not part of the exported SVG. Keep its actions
@@ -26,12 +26,15 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
   const state = getState(controls);
   const actions = getActions(source);
   getSharedScope(source);
-  const diagram = buildDiagram(source,state);
+  const { embedded, portable: diagram } = buildDiagramViews(source, state);
+  const initialKey = JSON.stringify(state);
   // Validate every finite option combination (slider uses its default).
   let preferredWidth = diagram.width;
   for (const variant of getVariants(source)) {
     for (const control of controls) getControlAvailability(source, variant, control);
-    preferredWidth = Math.max(preferredWidth, buildDiagram(source, variant).width);
+    if (JSON.stringify(variant) !== initialKey) {
+      preferredWidth = Math.max(preferredWidth, buildDiagram(source, variant).width);
+    }
   }
   const ru = locale === 'ru';
   const filename = 'diagram-' + id.replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -67,5 +70,5 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
   return '<figure class="book-diagram' + (controls.length ? ' book-diagram-interactive' : '') + '" style="--book-diagram-width:' + preferredWidth + 'px"' + (diagram.align ? ' data-diagram-align="' + diagram.align + '"' : '') + interactive + '>' + toolbar +
     (controlMarkup ? '<div class="book-diagram-controls" data-diagram-pending inert>' + controlMarkup + '</div>' : '') +
     '<div class="book-diagram-scroll" role="region" tabindex="0" aria-label="' + (ru ? 'Схема' : 'Diagram') + '">' +
-    renderDiagramView(source, state).svg + '</div><div class="book-visual-inspector" data-visual-inspector hidden><div data-visual-inspector-label></div><div data-visual-inspector-description></div><div data-visual-inspector-details></div><button type="button" data-visual-clear aria-label="' + (ru ? 'Снять выделение' : 'Clear selection') + '">×</button></div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
+    embedded.svg('book') + '</div><div class="book-visual-inspector" data-visual-inspector hidden><div data-visual-inspector-label></div><div data-visual-inspector-description></div><div data-visual-inspector-details></div><button type="button" data-visual-clear aria-label="' + (ru ? 'Снять выделение' : 'Clear selection') + '">×</button></div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
 }

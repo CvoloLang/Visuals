@@ -3,8 +3,7 @@ import { diagramFileFormat } from './lib/diagram-formats.ts';
 import { extractVisualBlocks } from './lib/visual-fences.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { renderDiagramSvg } from '../packages/visuals/src/index.ts';
-import { getVariants } from '../packages/visuals/src/index.ts';
+import { getVariants, renderDiagramExports, renderDiagramSvg } from '../packages/visuals/src/index.ts';
 
 /** Retained public helper used by gallery generation and tests. */
 export function extractDiagrams(markdown) {
@@ -28,11 +27,14 @@ async function main() {
     try {
       const prepared = await prepareDiagram(diagram.source, diagram.format);
       const states = stateOption === 'all' ? getVariants(prepared) : [stateOption ? JSON.parse(stateOption) : {}];
+      const rendered = states.map(state => theme === 'both'
+        ? renderDiagramExports(prepared, state)
+        : { [theme]: renderDiagramSvg(prepared, theme, state) });
       for (const variant of themes) {
-        for (const [stateIndex, state] of states.entries()) {
+        for (const [stateIndex, exports] of rendered.entries()) {
           const suffix = states.length > 1 ? '-state-' + (stateIndex + 1) : '';
           outputs.push({ name: stem + '-' + (index + 1) + suffix + '-' + variant + '.svg',
-            svg: renderDiagramSvg(prepared, variant, state) });
+            svg: exports[variant] });
         }
       }
     } catch (error) {

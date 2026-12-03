@@ -1,16 +1,26 @@
 import { escapeXml } from '../markup.ts';
 import { materializeDiagram, type State, type NumberWindows } from '../model.ts';
-import type { Theme } from './types.ts';
+import type { Diagram, Layout, Theme } from './types.ts';
 import { parse } from './parse.ts';
 import { collect, measure, shift, textWidth, wrap } from './layout.ts';
 import { color, paint, paintText } from './svg.ts';
 import { edgeAnnotations, paintEdge, route } from './edges.ts';
 import { fail } from './validation.ts';
 
-/** Compose the validated tree, geometry and SVG painter for both export and Book. */
-export function buildDiagram(source: string, state: State = {}, embedded = false, windows: NumberWindows = {}) {
+/** Only bounds are mutable during positioning. Share validated element and
+ * text data, but give each viewport its own coordinate tree. */
+function copyLayout(layout: Layout): Layout {
+  return { ...layout, bounds: { ...layout.bounds }, children: layout.children.map(copyLayout) };
+}
+
+function prepare(source: string, state: State, windows: NumberWindows) {
   const diagram = parse(materializeDiagram(source, state, windows));
-  const layout = measure(diagram.body);
+  return { diagram, layout: measure(diagram.body) };
+}
+
+/** Compose geometry for one viewport. Embedded and portable headings have
+ * different heights, so each viewport retains its own routing bounds. */
+function compose(diagram: Diagram, layout: Layout, embedded: boolean) {
   const width = Math.ceil(Math.max(diagram.width ?? 320, layout.bounds.w + 48,
     Math.min(800, textWidth(diagram.title, 18, false) + 52),
     ...diagram.title.split(/\s+/).map((word) => Math.ceil(textWidth(word, 18, false)) + 52),
@@ -28,7 +38,11 @@ export function buildDiagram(source: string, state: State = {}, embedded = false
     const pair = edge.from + ':' + edge.to;
     const occurrence = edgeOccurrences.get(pair) ?? 0;
     edgeOccurrences.set(pair, occurrence + 1);
-    return { edge, key: pair + ':' + occurrence, points: route(edge, items, { x: 0, y: 0, w: width, h: height }) };
+    return {
+      edge, key: pair + ':' + occurrence,
+      points: route(edge, items, { x: 0, y: 0, w: width, h: height }),
+      annotations: edgeAnnotations(edge, items)
+    };
   });
 
   function svg(theme: Theme) {
@@ -42,13 +56,33 @@ export function buildDiagram(source: string, state: State = {}, embedded = false
       '" font-family="system-ui, sans-serif"><title>' + escapeXml(title) + '</title><desc>' + escapeXml(diagram.caption) + '</desc>' +
       '<rect x="1" y="1" width="' + (width - 2) + '" height="' + (height - 2) +
       '" rx="' + (diagram.style.radius ?? 12) + '" fill="' + (diagram.style.fill ?? color(theme, 'background')) + '" fill-opacity="' + (diagram.style.fillOpacity ?? 1) + '" stroke="' + (diagram.style.stroke ?? color(theme, 'frame')) + '" stroke-opacity="' + (diagram.style.strokeOpacity ?? 1) + '"/>' +
-      header + paint(layout, theme) + edges.map(({ edge, key, points }) => {
-        const markup = paintEdge(points, edge, theme, edgeAnnotations(edge, items));
+      header + paint(layout, theme) + edges.map(({ edge, key, points, annotations }) => {
+        const markup = paintEdge(points, edge, theme, annotations);
         return theme === 'book' ? '<g data-visual-edge="' + escapeXml(key) + '">' + markup + '</g>' : markup;
       }).join('') +
       footer + '</svg>';
   }
   return { svg, width, height, title: diagram.title, align: diagram.align };
+}
+
+/** Compose a single viewport without preparing any unused output. */
+export function buildDiagram(source: string, state: State = {}, embedded = false, windows: NumberWindows = {}) {
+  const { diagram, layout } = prepare(source, state, windows);
+  return compose(diagram, layout, embedded);
+}
+
+/** One materialization and measurement for both embedded and portable SVGs. */
+export function buildDiagramViews(source: string, state: State = {}, windows: NumberWindows = {}) {
+  const { diagram, layout } = prepare(source, state, windows);
+  const embedded = compose(diagram, copyLayout(layout), true);
+  const portable = compose(diagram, layout, false);
+  return { embedded, portable };
+}
+
+/** Paint both portable themes from one routed geometry. */
+export function renderDiagramExports(source: string, state: State = {}, windows: NumberWindows = {}) {
+  const diagram = buildDiagram(source, state, false, windows);
+  return { light: diagram.svg('light'), dark: diagram.svg('dark') };
 }
 
 /** Portable SVG with explicit colors and dimensions; usable as ![](file.svg). */

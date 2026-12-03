@@ -10,7 +10,7 @@ import { readNumberGrid } from './number-editor.ts';
 import { enhanceFieldEditors } from './field-editor-view.ts';
 import { readFieldRows } from './field-editor.ts';
 import { getControls, getState, getControlAvailability, type State } from './model.ts';
-import { renderDiagramSvg, renderDiagramView } from './render.ts';
+import { buildDiagramViews } from './render/document.ts';
 import { syncAvailability, syncActions, syncControlInputs, onNumberStep, syncSteps, onStepClick, activateDiagramControls } from './client/controls.ts';
 import { enhanceDiagramToolbar, type DiagramClientOptions } from './client/toolbar.ts';
 
@@ -31,9 +31,10 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
       syncActions(figure, source, state);
       syncAvailability(figure, source, state);
       const windows = numberEditorWindows(figure);
-      const view = renderDiagramView(source, state, windows);
-      const exports = ['light','dark'].map((theme) => ({
-        theme, svg:renderDiagramSvg(source,theme as 'light' | 'dark',state,windows)
+      const { embedded, portable } = buildDiagramViews(source, state, windows);
+      const view = { title: embedded.title, svg: embedded.svg('book') };
+      const exports = (['light', 'dark'] as const).map(theme => ({
+        theme, svg: portable.svg(theme)
       }));
       const scroll = figure.querySelector<HTMLElement>('.book-diagram-scroll');
       if (scroll) {

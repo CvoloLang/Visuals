@@ -336,3 +336,36 @@ for (const lang of ['ru','en']) {
     assert.match(renderDiagramFigure(block.source,lang,'steps'),/data-diagram-step-count/);
   });
 }
+
+test('combined views and exports preserve independent SVG output for each state and window', async () => {
+  const { buildDiagramViews } = await import('../../../packages/visuals/src/render/document.ts');
+  const { renderDiagramExports, renderDiagramView } = await import('../../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({
+    title: { $concat: ['Window ', { $var: 'step' }] },
+    caption: 'An edge and an independently paged array.',
+    controls: [
+      { kind: 'number', id: 'step', label: 'Step', min: 0, max: 2, default: 0 },
+      { kind: 'array', id: 'array', label: 'Array', default: [Array.from({ length: 15 }, (_, index) => index)] }
+    ],
+    body: { kind: 'column', children: [
+      { kind: 'node', id: 'first', title: 'Source' },
+      { kind: 'node', id: 'second', title: 'Target' },
+      { $numbers: 'array', pick: 'grid' }
+    ] },
+    edges: [{ from: 'first', to: 'second' }]
+  });
+  for (const step of [0, 1, 2]) {
+    const state = { step };
+    const windows = { array: { rowOffset: 0, columnOffset: step === 0 ? 0 : 12 } };
+    const { embedded, portable } = buildDiagramViews(source, state, windows);
+    assert.equal(embedded.svg('book'), renderDiagramView(source, state, windows).svg);
+    const exports = renderDiagramExports(source, state, windows);
+    for (const theme of ['light', 'dark']) {
+      assert.equal(portable.svg(theme), renderDiagramSvg(source, theme, state, windows));
+      assert.equal(exports[theme], portable.svg(theme));
+    }
+    assert.ok(portable.height > embedded.height);
+    assert.equal(portable.width, embedded.width);
+    assert.equal(embedded.svg('book'), renderDiagramView(source, state, windows).svg);
+  }
+});
