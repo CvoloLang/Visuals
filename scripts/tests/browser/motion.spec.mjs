@@ -176,6 +176,10 @@ test('compatible edge routes interpolate and cancellation leaves no stale geomet
   });
   expectPoints(result.points, '70,30 150,30 150,70 220,70');
   expect(result.animations, JSON.stringify(result)).toBeGreaterThan(0);
+  await seek(page.locator('.book-diagram-scroll').last(), 20);
+  const edgeOpacity = await page.evaluate(() => Number(getComputedStyle(window.motionFixture.host.querySelector('[data-visual-edge]')).opacity));
+  expect(edgeOpacity).toBeLessThan(1);
+  expect(edgeOpacity).toBeGreaterThanOrEqual(.65);
   await page.clock.runFor(120);
   const midpoint = await page.evaluate(() => window.motionFixture.host.querySelector('polyline').getAttribute('points'));
   const y = Number(midpoint.split(' ').at(-1).split(',')[1]);
@@ -413,4 +417,54 @@ test('FIFO identity: removing the first of two equal values preserves the other 
   await finish(figure);
   await expect(key(figure, 'element:request-b')).toContainText('B: 7');
   await expect(key(figure, 'element:processed-a')).toContainText('A: 7');
+});
+
+test('AST height follows growth, shrink and interrupted transitions without stretching SVG', async ({ page }, testInfo) => {
+  await open(page, '3-9-visual-interactions');
+  const figure = diagram(page, 2);
+  const host = figure.locator('.book-diagram-scroll');
+  const svg = host.locator('svg');
+  const toggle = figure.locator('input[data-diagram-control="expanded"]');
+  const expanded = await numericStyle(host, 'height');
+  await toggle.uncheck();
+  await expect(key(figure, 'element:b')).toHaveCount(0);
+  await expect(host).toHaveAttribute('data-motion-height', '');
+  const collapsed = await numericStyle(svg, 'height');
+  expect(collapsed).toBeLessThan(expanded);
+  expect(await numericStyle(host, 'height')).toBeCloseTo(expanded, 0);
+  await seek(figure, 100);
+  const middle = await numericStyle(host, 'height');
+  expect(middle).toBeLessThan(expanded);
+  expect(middle).toBeGreaterThan(collapsed);
+  expect(await numericStyle(svg, 'height')).toBeCloseTo(collapsed, 0);
+  await toggle.check();
+  await expect(key(figure, 'element:b')).toHaveCount(1);
+  expect(await numericStyle(host, 'height')).toBeCloseTo(middle, 0);
+  await seek(figure, 120);
+  expect(await numericStyle(host, 'height')).toBeGreaterThan(middle);
+  await capture(figure, testInfo, 'height-midpoint');
+  await finish(figure);
+  await expect(host).not.toHaveAttribute('data-motion-height', '');
+  expect(await numericStyle(host, 'height')).toBeCloseTo(expanded, 0);
+  expect(await host.evaluate(node => node.style.height)).toBe('');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await toggle.uncheck();
+  await expect(key(figure, 'element:b')).toHaveCount(0);
+  await expect(host).not.toHaveAttribute('data-motion-height', '');
+  expect(await numericStyle(host, 'height')).toBeCloseTo(collapsed, 0);
+});
+
+test('AST expression code fades only changed text and settles before geometry', async ({ page }) => {
+  await open(page, '3-8-visual-components');
+  const figure = diagram(page, 2);
+  const source = key(figure, 'element:source');
+  await choose(figure, 'expression', 1);
+  await expect(source).toContainText('(a + b) * c');
+  const fades = await source.evaluate(node => Array.from(node.querySelectorAll('text')).flatMap(text =>
+    text.getAnimations().filter(animation => animation.effect.getKeyframes().some(frame => frame.opacity !== undefined))
+      .map(animation => ({ duration: animation.effect.getTiming().duration, text: text.textContent }))));
+  expect(fades).toEqual([{ duration: 160, text: expect.stringContaining('(a + b) * c') }]);
+  await seek(figure, 160);
+  expect(await source.evaluate(node => Array.from(node.querySelectorAll('text')).every(text => Number(getComputedStyle(text).opacity) === 1))).toBe(true);
+  await finish(figure);
 });

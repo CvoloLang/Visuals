@@ -18,10 +18,10 @@ function animateLabel(previous: SVGElement | undefined, current: SVGElement, opa
 
 /** Complex groups such as syntax-highlighted code have nested text lines.
  * Fade only changed lines; the surrounding frame retains its own motion. */
-export function animateTextChanges(previous: SVGGElement, current: SVGGElement, animate: Animator) {
+export function animateTextChanges(previous: SVGGElement, current: SVGGElement, opacities: number[], animate: Animator) {
   const before = Array.from(previous.querySelectorAll<SVGElement>('text'));
   const after = Array.from(current.querySelectorAll<SVGElement>('text'));
-  after.forEach((node, index) => animateLabel(before[index], node, before[index] ? Number(getComputedStyle(before[index]).opacity) : 0, animate));
+  after.forEach((node, index) => animateLabel(before[index], node, opacities[index] ?? 0, animate));
 }
 
 function rectangle(node: SVGRectElement) {

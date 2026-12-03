@@ -291,7 +291,10 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
       animate(motion, current.node, [from, to]);
     }
     if (!primitives || swap) {
-      animateTextChanges(previous.node, current.node, (node, frames, duration) => animate(motion, node, frames, undefined, duration));
+      const textOpacities = shapes(previous.node).flatMap((shape, index) =>
+        shape.localName === 'text' ? [Number(previous.colors[index].opacity)] : []);
+      animateTextChanges(previous.node, current.node, textOpacities,
+        (node, frames, duration) => animate(motion, node, frames, undefined, duration));
     }
     animateColors(motion, previous, current);
   }
@@ -314,6 +317,8 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
 
   if (!oldScreen) return;
   const conversion = screen.inverse().multiply(oldScreen);
+  const unchangedProjection = Math.abs(conversion.a - 1) + Math.abs(conversion.d - 1) +
+    Math.abs(conversion.b) + Math.abs(conversion.c) + Math.abs(conversion.e) + Math.abs(conversion.f) < .001;
   const currentEdges = Array.from(svg.querySelectorAll<SVGGElement>('[data-visual-edge]'));
   function fadeOld(previous: EdgeSnapshot) {
     const ghost = previous.clone;
@@ -330,7 +335,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     const key = edge.dataset.visualEdge!;
     const previous = previousEdges.get(key);
     previousEdges.delete(key);
-    if (previous && previous.markup === edge.innerHTML && conversion.isIdentity) {
+    if (previous && previous.markup === edge.innerHTML && unchangedProjection) {
       if (previous.opacity < .99) animate(motion, edge, [{ opacity: previous.opacity }, { opacity: 1 }]);
       continue;
     }
