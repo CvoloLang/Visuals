@@ -556,7 +556,12 @@ test('obsolete edges disappear before the node movement finishes', async ({ page
   await expect(old).toHaveCount(1);
   await seek(host, 50);
   expect(await numericStyle(old, 'opacity')).toBeLessThan(.4);
-  await seek(host, 110);
+  // A paused animation does not dispatch finish merely by seeking past
+  // its active interval. Verify the duration and finish only the old edge.
+  expect(await old.evaluate(node => node.getAnimations()[0].effect.getTiming().duration)).toBe(100);
+  await seek(host, 99);
+  expect(await numericStyle(old, 'opacity')).toBeLessThan(.02);
+  await old.evaluate(node => node.getAnimations().forEach(animation => animation.finish()));
   await expect(old).toHaveCount(0);
   expect(await numericStyle(node, 'x')).toBeLessThan(180);
   await finish(host);
