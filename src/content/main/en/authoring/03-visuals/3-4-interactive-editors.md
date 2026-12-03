@@ -78,6 +78,7 @@ Change field types and names, add, remove, and reorder fields. Size, alignment, 
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -95,6 +96,7 @@ Change field types and names, add, remove, and reorder fields. Size, alignment, 
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Alignment",
             "code": {
               "$format": "bytes",
@@ -112,6 +114,7 @@ Change field types and names, add, remove, and reorder fields. Size, alignment, 
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Padding",
             "code": {
               "$format": "bytes",
@@ -220,6 +223,7 @@ Edit the length and values. The size assumes a 4-byte `int`; the sum updates on 
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Length",
             "code": {
               "$format": "number",
@@ -235,6 +239,7 @@ Edit the length and values. The size assumes a 4-byte `int`; the sum updates on 
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Sum",
             "code": {
               "$format": "number",
@@ -250,6 +255,7 @@ Edit the length and values. The size assumes a 4-byte `int`; the sum updates on 
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -316,6 +322,7 @@ Change rows, columns and values. The transposed matrix is shown below.
     "children": [
       {
         "kind": "metric",
+        "id": "metric-1",
         "title": "Shape",
         "code": {
           "$concat": [
@@ -469,6 +476,7 @@ Bind generic arguments to the numeric model with existing `tabs` and `$switch` e
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Element",
             "code": {
               "$format": "bytes",
@@ -483,6 +491,7 @@ Bind generic arguments to the numeric model with existing `tabs` and `$switch` e
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Alignment",
             "code": {
               "$format": "bytes",
@@ -497,6 +506,7 @@ Bind generic arguments to the numeric model with existing `tabs` and `$switch` e
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -627,6 +637,7 @@ Combine the structure editor with an element-count slider. The model accounts fo
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -644,6 +655,7 @@ Combine the structure editor with an element-count slider. The model accounts fo
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Padding",
             "code": {
               "$format": "bytes",
@@ -661,6 +673,7 @@ Combine the structure editor with an element-count slider. The model accounts fo
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Total",
             "code": {
               "$format": "mib",
@@ -804,6 +817,7 @@ Edit field declarations and click Apply. For example, `Point Position;` and `byt
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -821,6 +835,7 @@ Edit field declarations and click Apply. For example, `Point Position;` and `byt
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Alignment",
             "code": {
               "$format": "bytes",
@@ -838,6 +853,7 @@ Edit field declarations and click Apply. For example, `Point Position;` and `byt
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Padding",
             "code": {
               "$format": "bytes",

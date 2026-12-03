@@ -1,6 +1,6 @@
 # 3.5 Animation and inspection
 
-Stable element `id` values animate movement and size changes. New elements fade in and removed elements fade out. Transitions take 240 ms and respect the reduced-motion preference. Edges redraw immediately rather than interpolating paths.
+Stable element `id` values preserve identity across states. Nodes move and resize, with labels moving independently rather than stretching. Changing labels settle with a short opacity transition; fill colors and opacity interpolate, as does the filled width of a keyed `bar`. New elements fade in and removed elements fade out. Compatible edge paths interpolate; other routes cross-fade. Transitions take 240 ms and respect reduced motion. Unkeyed elements update immediately.
 
 ## Source and memory
 
@@ -82,6 +82,7 @@ Stable element `id` values animate movement and size changes. New elements fade 
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Size",
             "code": {
               "$switch": "layout",
@@ -97,6 +98,7 @@ Stable element `id` values animate movement and size changes. New elements fade 
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Padding",
             "code": {
               "$switch": "layout",
@@ -112,6 +114,7 @@ Stable element `id` values animate movement and size changes. New elements fade 
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Alignment",
             "code": "4 B",
             "width": 180,

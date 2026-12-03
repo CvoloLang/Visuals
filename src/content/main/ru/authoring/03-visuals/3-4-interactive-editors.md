@@ -78,6 +78,7 @@
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -95,6 +96,7 @@
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Alignment",
             "code": {
               "$format": "bytes",
@@ -112,6 +114,7 @@
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Padding",
             "code": {
               "$format": "bytes",
@@ -220,6 +223,7 @@ SVG в меню экспортирует текущее состояние. Ис
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Length",
             "code": {
               "$format": "number",
@@ -235,6 +239,7 @@ SVG в меню экспортирует текущее состояние. Ис
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Sum",
             "code": {
               "$format": "number",
@@ -250,6 +255,7 @@ SVG в меню экспортирует текущее состояние. Ис
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -316,6 +322,7 @@ SVG в меню экспортирует текущее состояние. Ис
     "children": [
       {
         "kind": "metric",
+        "id": "metric-1",
         "title": "Размерность",
         "code": {
           "$concat": [
@@ -469,6 +476,7 @@ SVG в меню экспортирует текущее состояние. Ис
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Element",
             "code": {
               "$format": "bytes",
@@ -483,6 +491,7 @@ SVG в меню экспортирует текущее состояние. Ис
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Alignment",
             "code": {
               "$format": "bytes",
@@ -497,6 +506,7 @@ SVG в меню экспортирует текущее состояние. Ис
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -627,6 +637,7 @@ SVG в меню экспортирует текущее состояние. Ис
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -644,6 +655,7 @@ SVG в меню экспортирует текущее состояние. Ис
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Padding",
             "code": {
               "$format": "bytes",
@@ -661,6 +673,7 @@ SVG в меню экспортирует текущее состояние. Ис
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Total",
             "code": {
               "$format": "mib",
@@ -804,6 +817,7 @@ SVG в меню экспортирует текущее состояние. Ис
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -821,6 +835,7 @@ SVG в меню экспортирует текущее состояние. Ис
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Alignment",
             "code": {
               "$format": "bytes",
@@ -838,6 +853,7 @@ SVG в меню экспортирует текущее состояние. Ис
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Padding",
             "code": {
               "$format": "bytes",

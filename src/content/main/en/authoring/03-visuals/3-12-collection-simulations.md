@@ -291,6 +291,7 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Count",
             "code": {
               "$format": "number",
@@ -302,12 +303,14 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Limit",
             "code": "6",
             "width": 145
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "At index",
             "code": {
               "$if": {
@@ -549,6 +552,7 @@ Push appends; Pop removes the last item. The Top metric is a non-destructive pee
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Count",
             "code": {
               "$format": "number",
@@ -560,12 +564,14 @@ Push appends; Pop removes the last item. The Top metric is a non-destructive pee
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Limit",
             "code": "6",
             "width": 145
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Top",
             "code": {
               "$if": {
@@ -818,6 +824,7 @@ Enqueue appends; Dequeue removes the first item. Front shows the next item to re
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Count",
             "code": {
               "$format": "number",
@@ -829,12 +836,14 @@ Enqueue appends; Dequeue removes the first item. Front shows the next item to re
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Limit",
             "code": "6",
             "width": 145
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Front",
             "code": {
               "$if": {
@@ -1168,6 +1177,7 @@ Both ends accept insertion and removal. Front and Back show their current values
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Count",
             "code": {
               "$format": "number",
@@ -1179,12 +1189,14 @@ Both ends accept insertion and removal. Front and Back show their current values
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Limit",
             "code": "6",
             "width": 145
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Front",
             "code": {
               "$if": {
@@ -1214,6 +1226,7 @@ Both ends accept insertion and removal. Front and Back show their current values
           },
           {
             "kind": "metric",
+            "id": "metric-4",
             "title": "Back",
             "code": {
               "$if": {

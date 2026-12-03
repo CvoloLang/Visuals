@@ -45,14 +45,14 @@
       "$switch": "history",
       "cases": {
         "true": [
-          { "name": "LastModified", "size": 8, "alignment": 8, "tone": "success" },
-          { "name": "Health", "size": 4, "alignment": 4, "tone": "read" },
-          { "name": "Damage", "size": 4, "alignment": 4, "tone": "read" },
-          { "name": "Version", "size": 4, "alignment": 4, "tone": "write" }
+          { "name": "LastModified", "id": "field-lastmodified", "size": 8, "alignment": 8, "tone": "success" },
+          { "name": "Health", "id": "field-health", "size": 4, "alignment": 4, "tone": "read" },
+          { "name": "Damage", "id": "field-damage", "size": 4, "alignment": 4, "tone": "read" },
+          { "name": "Version", "id": "field-version", "size": 4, "alignment": 4, "tone": "write" }
         ],
         "false": [
-          { "name": "Health", "size": 4, "alignment": 4, "tone": "read" },
-          { "name": "Damage", "size": 4, "alignment": 4, "tone": "read" }
+          { "name": "Health", "id": "field-health", "size": 4, "alignment": 4, "tone": "read" },
+          { "name": "Damage", "id": "field-damage", "size": 4, "alignment": 4, "tone": "read" }
         ]
       }
     },
@@ -77,6 +77,7 @@
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Size",
             "code": {
               "$format": "bytes",
@@ -88,6 +89,7 @@
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Alignment",
             "code": {
               "$format": "bytes",
@@ -99,6 +101,7 @@
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Padding",
             "code": {
               "$format": "bytes",
@@ -117,6 +120,7 @@
         "cases": {
           "layout": {
             "kind": "memory-layout",
+            "id": "physical",
             "title": "PHYSICAL LAYOUT",
             "width": 640,
             "scale": 25,
@@ -189,6 +193,7 @@
           },
           "code": {
             "kind": "node",
+            "id": "expansion",
             "title": "Условное представление",
             "width": 640,
             "code": {
@@ -206,6 +211,7 @@
         "children": [
           {
             "kind": "node",
+            "id": "version",
             "title": "Version",
             "width": 300,
             "text": {
@@ -220,6 +226,7 @@
           },
           {
             "kind": "node",
+            "id": "last-modified",
             "title": "LastModified",
             "width": 300,
             "text": {
@@ -280,6 +287,7 @@
     "before": [
       {
         "name": "K",
+        "id": "field-k",
         "size": 1,
         "alignment": 1,
         "tone": "read",
@@ -287,6 +295,7 @@
       },
       {
         "name": "Value",
+        "id": "field-value",
         "size": { "$ref": "typeSize" },
         "alignment": { "$ref": "typeSize" },
         "tone": "success",
@@ -294,6 +303,7 @@
       },
       {
         "name": "F",
+        "id": "field-f",
         "size": 1,
         "alignment": 1,
         "tone": "write",
@@ -303,6 +313,7 @@
     "after": [
       {
         "name": "Value",
+        "id": "field-value",
         "size": { "$ref": "typeSize" },
         "alignment": { "$ref": "typeSize" },
         "tone": "success",
@@ -310,6 +321,7 @@
       },
       {
         "name": "K",
+        "id": "field-k",
         "size": 1,
         "alignment": 1,
         "tone": "read",
@@ -317,6 +329,7 @@
       },
       {
         "name": "F",
+        "id": "field-f",
         "size": 1,
         "alignment": 1,
         "tone": "write",
@@ -369,6 +382,7 @@
     "children": [
       {
         "kind": "memory-layout",
+        "id": "before-layout",
         "title": {
           "$concat": [
             "Исходный layout · ",
@@ -387,6 +401,7 @@
       },
       {
         "kind": "memory-layout",
+        "id": "after-layout",
         "title": {
           "$concat": [
             "Оптимизированный layout · ",
@@ -440,6 +455,7 @@
       { "kind": "divider", "width": 640, "height": 12 },
       {
         "kind": "bar",
+        "id": "before-bar",
         "title": {
           "$concat": [
             "До: ",
@@ -456,6 +472,7 @@
       },
       {
         "kind": "bar",
+        "id": "after-bar",
         "title": {
           "$concat": [
             "После: ",
@@ -476,6 +493,7 @@
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Экономия памяти",
             "code": {
               "$format": "percent",
@@ -487,6 +505,7 @@
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Экономия на массиве",
             "code": {
               "$format": "mb",
@@ -558,6 +577,7 @@
             "aos": [
               {
                 "kind": "node",
+                "id": "particle-x-0",
                 "title": "X[0]",
                 "width": 142,
                 "height": 42,
@@ -573,6 +593,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-y-0",
                 "title": "Y[0]",
                 "width": 142,
                 "height": 42,
@@ -588,6 +609,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-z-0",
                 "title": "Z[0]",
                 "width": 142,
                 "height": 42,
@@ -603,6 +625,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-velocity-0",
                 "title": "Velocity[0]",
                 "width": 142,
                 "height": 42,
@@ -618,6 +641,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-x-1",
                 "title": "X[1]",
                 "width": 142,
                 "height": 42,
@@ -633,6 +657,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-y-1",
                 "title": "Y[1]",
                 "width": 142,
                 "height": 42,
@@ -648,6 +673,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-z-1",
                 "title": "Z[1]",
                 "width": 142,
                 "height": 42,
@@ -663,6 +689,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-velocity-1",
                 "title": "Velocity[1]",
                 "width": 142,
                 "height": 42,
@@ -678,6 +705,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-x-2",
                 "title": "X[2]",
                 "width": 142,
                 "height": 42,
@@ -693,6 +721,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-y-2",
                 "title": "Y[2]",
                 "width": 142,
                 "height": 42,
@@ -708,6 +737,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-z-2",
                 "title": "Z[2]",
                 "width": 142,
                 "height": 42,
@@ -723,6 +753,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-velocity-2",
                 "title": "Velocity[2]",
                 "width": 142,
                 "height": 42,
@@ -738,6 +769,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-x-3",
                 "title": "X[3]",
                 "width": 142,
                 "height": 42,
@@ -753,6 +785,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-y-3",
                 "title": "Y[3]",
                 "width": 142,
                 "height": 42,
@@ -768,6 +801,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-z-3",
                 "title": "Z[3]",
                 "width": 142,
                 "height": 42,
@@ -783,6 +817,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-velocity-3",
                 "title": "Velocity[3]",
                 "width": 142,
                 "height": 42,
@@ -800,6 +835,7 @@
             "soa": [
               {
                 "kind": "node",
+                "id": "particle-x-0",
                 "title": "X[0]",
                 "width": 142,
                 "height": 42,
@@ -815,6 +851,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-x-1",
                 "title": "X[1]",
                 "width": 142,
                 "height": 42,
@@ -830,6 +867,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-x-2",
                 "title": "X[2]",
                 "width": 142,
                 "height": 42,
@@ -845,6 +883,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-x-3",
                 "title": "X[3]",
                 "width": 142,
                 "height": 42,
@@ -860,6 +899,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-y-0",
                 "title": "Y[0]",
                 "width": 142,
                 "height": 42,
@@ -875,6 +915,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-y-1",
                 "title": "Y[1]",
                 "width": 142,
                 "height": 42,
@@ -890,6 +931,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-y-2",
                 "title": "Y[2]",
                 "width": 142,
                 "height": 42,
@@ -905,6 +947,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-y-3",
                 "title": "Y[3]",
                 "width": 142,
                 "height": 42,
@@ -920,6 +963,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-z-0",
                 "title": "Z[0]",
                 "width": 142,
                 "height": 42,
@@ -935,6 +979,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-z-1",
                 "title": "Z[1]",
                 "width": 142,
                 "height": 42,
@@ -950,6 +995,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-z-2",
                 "title": "Z[2]",
                 "width": 142,
                 "height": 42,
@@ -965,6 +1011,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-z-3",
                 "title": "Z[3]",
                 "width": 142,
                 "height": 42,
@@ -980,6 +1027,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-velocity-0",
                 "title": "Velocity[0]",
                 "width": 142,
                 "height": 42,
@@ -995,6 +1043,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-velocity-1",
                 "title": "Velocity[1]",
                 "width": 142,
                 "height": 42,
@@ -1010,6 +1059,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-velocity-2",
                 "title": "Velocity[2]",
                 "width": 142,
                 "height": 42,
@@ -1025,6 +1075,7 @@
               },
               {
                 "kind": "node",
+                "id": "particle-velocity-3",
                 "title": "Velocity[3]",
                 "width": 142,
                 "height": 42,
@@ -1046,6 +1097,7 @@
       { "kind": "text", "text": "Физическая последовательность" },
       {
         "kind": "memory-layout",
+        "id": "particle-memory",
         "scale": 36,
         "width": 640,
         "segments": {
@@ -1054,6 +1106,7 @@
             "aos": [
               {
                 "name": "X",
+                "id": "particle-x-0",
                 "bytes": 1,
                 "style": {
                   "color": "#2563eb",
@@ -1067,6 +1120,7 @@
               },
               {
                 "name": "Y",
+                "id": "particle-y-0",
                 "bytes": 1,
                 "style": {
                   "color": "#0891b2",
@@ -1080,6 +1134,7 @@
               },
               {
                 "name": "Z",
+                "id": "particle-z-0",
                 "bytes": 1,
                 "style": {
                   "color": "#0d9488",
@@ -1093,6 +1148,7 @@
               },
               {
                 "name": "Velocity",
+                "id": "particle-velocity-0",
                 "bytes": 1,
                 "style": {
                   "color": "#9333ea",
@@ -1106,6 +1162,7 @@
               },
               {
                 "name": "X",
+                "id": "particle-x-1",
                 "bytes": 1,
                 "style": {
                   "color": "#2563eb",
@@ -1119,6 +1176,7 @@
               },
               {
                 "name": "Y",
+                "id": "particle-y-1",
                 "bytes": 1,
                 "style": {
                   "color": "#0891b2",
@@ -1132,6 +1190,7 @@
               },
               {
                 "name": "Z",
+                "id": "particle-z-1",
                 "bytes": 1,
                 "style": {
                   "color": "#0d9488",
@@ -1145,6 +1204,7 @@
               },
               {
                 "name": "Velocity",
+                "id": "particle-velocity-1",
                 "bytes": 1,
                 "style": {
                   "color": "#9333ea",
@@ -1158,6 +1218,7 @@
               },
               {
                 "name": "X",
+                "id": "particle-x-2",
                 "bytes": 1,
                 "style": {
                   "color": "#2563eb",
@@ -1171,6 +1232,7 @@
               },
               {
                 "name": "Y",
+                "id": "particle-y-2",
                 "bytes": 1,
                 "style": {
                   "color": "#0891b2",
@@ -1184,6 +1246,7 @@
               },
               {
                 "name": "Z",
+                "id": "particle-z-2",
                 "bytes": 1,
                 "style": {
                   "color": "#0d9488",
@@ -1197,6 +1260,7 @@
               },
               {
                 "name": "Velocity",
+                "id": "particle-velocity-2",
                 "bytes": 1,
                 "style": {
                   "color": "#9333ea",
@@ -1210,6 +1274,7 @@
               },
               {
                 "name": "X",
+                "id": "particle-x-3",
                 "bytes": 1,
                 "style": {
                   "color": "#2563eb",
@@ -1223,6 +1288,7 @@
               },
               {
                 "name": "Y",
+                "id": "particle-y-3",
                 "bytes": 1,
                 "style": {
                   "color": "#0891b2",
@@ -1236,6 +1302,7 @@
               },
               {
                 "name": "Z",
+                "id": "particle-z-3",
                 "bytes": 1,
                 "style": {
                   "color": "#0d9488",
@@ -1249,6 +1316,7 @@
               },
               {
                 "name": "Velocity",
+                "id": "particle-velocity-3",
                 "bytes": 1,
                 "style": {
                   "color": "#9333ea",
@@ -1264,6 +1332,7 @@
             "soa": [
               {
                 "name": "X",
+                "id": "particle-x-0",
                 "bytes": 1,
                 "style": {
                   "color": "#2563eb",
@@ -1277,6 +1346,7 @@
               },
               {
                 "name": "X",
+                "id": "particle-x-1",
                 "bytes": 1,
                 "style": {
                   "color": "#2563eb",
@@ -1290,6 +1360,7 @@
               },
               {
                 "name": "X",
+                "id": "particle-x-2",
                 "bytes": 1,
                 "style": {
                   "color": "#2563eb",
@@ -1303,6 +1374,7 @@
               },
               {
                 "name": "X",
+                "id": "particle-x-3",
                 "bytes": 1,
                 "style": {
                   "color": "#2563eb",
@@ -1316,6 +1388,7 @@
               },
               {
                 "name": "Y",
+                "id": "particle-y-0",
                 "bytes": 1,
                 "style": {
                   "color": "#0891b2",
@@ -1329,6 +1402,7 @@
               },
               {
                 "name": "Y",
+                "id": "particle-y-1",
                 "bytes": 1,
                 "style": {
                   "color": "#0891b2",
@@ -1342,6 +1416,7 @@
               },
               {
                 "name": "Y",
+                "id": "particle-y-2",
                 "bytes": 1,
                 "style": {
                   "color": "#0891b2",
@@ -1355,6 +1430,7 @@
               },
               {
                 "name": "Y",
+                "id": "particle-y-3",
                 "bytes": 1,
                 "style": {
                   "color": "#0891b2",
@@ -1368,6 +1444,7 @@
               },
               {
                 "name": "Z",
+                "id": "particle-z-0",
                 "bytes": 1,
                 "style": {
                   "color": "#0d9488",
@@ -1381,6 +1458,7 @@
               },
               {
                 "name": "Z",
+                "id": "particle-z-1",
                 "bytes": 1,
                 "style": {
                   "color": "#0d9488",
@@ -1394,6 +1472,7 @@
               },
               {
                 "name": "Z",
+                "id": "particle-z-2",
                 "bytes": 1,
                 "style": {
                   "color": "#0d9488",
@@ -1407,6 +1486,7 @@
               },
               {
                 "name": "Z",
+                "id": "particle-z-3",
                 "bytes": 1,
                 "style": {
                   "color": "#0d9488",
@@ -1420,6 +1500,7 @@
               },
               {
                 "name": "Velocity",
+                "id": "particle-velocity-0",
                 "bytes": 1,
                 "style": {
                   "color": "#9333ea",
@@ -1433,6 +1514,7 @@
               },
               {
                 "name": "Velocity",
+                "id": "particle-velocity-1",
                 "bytes": 1,
                 "style": {
                   "color": "#9333ea",
@@ -1446,6 +1528,7 @@
               },
               {
                 "name": "Velocity",
+                "id": "particle-velocity-2",
                 "bytes": 1,
                 "style": {
                   "color": "#9333ea",
@@ -1459,6 +1542,7 @@
               },
               {
                 "name": "Velocity",
+                "id": "particle-velocity-3",
                 "bytes": 1,
                 "style": {
                   "color": "#9333ea",
@@ -2085,6 +2169,7 @@
   },
   "body": {
     "kind": "bar",
+    "id": "array-usage",
     "title": { "$format": "bytes", "value": { "$ref": "bytes" } },
     "value": { "$var": "count" },
     "max": 100,

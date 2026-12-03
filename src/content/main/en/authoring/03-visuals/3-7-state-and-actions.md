@@ -264,6 +264,7 @@ The next figure uses the same stack state. Changes in the first figure update bo
     "children": [
       {
         "kind": "metric",
+        "id": "metric-1",
         "title": "Count",
         "code": {
           "$format": "number",
@@ -278,6 +279,7 @@ The next figure uses the same stack state. Changes in the first figure update bo
       },
       {
         "kind": "metric",
+        "id": "metric-2",
         "title": "Sum",
         "code": {
           "$format": "number",
@@ -297,6 +299,7 @@ The next figure uses the same stack state. Changes in the first figure update bo
       },
       {
         "kind": "metric",
+        "id": "metric-3",
         "title": "Top",
         "code": {
           "$if": {
@@ -436,6 +439,7 @@ Declare buttons in `actions`. Each button has an `id`, `label`, optional boolean
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "A",
             "code": {
               "$format": "number",
@@ -450,6 +454,7 @@ Declare buttons in `actions`. Each button has an `id`, `label`, optional boolean
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "B",
             "code": {
               "$format": "number",
@@ -464,6 +469,7 @@ Declare buttons in `actions`. Each button has an `id`, `label`, optional boolean
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Result",
             "code": {
               "$format": "number",

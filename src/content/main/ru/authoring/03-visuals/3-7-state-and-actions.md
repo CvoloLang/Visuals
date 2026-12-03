@@ -264,6 +264,7 @@
     "children": [
       {
         "kind": "metric",
+        "id": "metric-1",
         "title": "Count",
         "code": {
           "$format": "number",
@@ -278,6 +279,7 @@
       },
       {
         "kind": "metric",
+        "id": "metric-2",
         "title": "Sum",
         "code": {
           "$format": "number",
@@ -297,6 +299,7 @@
       },
       {
         "kind": "metric",
+        "id": "metric-3",
         "title": "Top",
         "code": {
           "$if": {
@@ -436,6 +439,7 @@
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "A",
             "code": {
               "$format": "number",
@@ -450,6 +454,7 @@
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "B",
             "code": {
               "$format": "number",
@@ -464,6 +469,7 @@
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Result",
             "code": {
               "$format": "number",

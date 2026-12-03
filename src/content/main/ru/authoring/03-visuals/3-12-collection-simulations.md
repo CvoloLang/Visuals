@@ -291,6 +291,7 @@ Add добавляет в конец; Insert вставляет по индек�
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Количество",
             "code": {
               "$format": "number",
@@ -302,12 +303,14 @@ Add добавляет в конец; Insert вставляет по индек�
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Лимит",
             "code": "6",
             "width": 145
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "По индексу",
             "code": {
               "$if": {
@@ -549,6 +552,7 @@ Push добавляет в конец; Pop удаляет последний э�
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Количество",
             "code": {
               "$format": "number",
@@ -560,12 +564,14 @@ Push добавляет в конец; Pop удаляет последний э�
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Лимит",
             "code": "6",
             "width": 145
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Top",
             "code": {
               "$if": {
@@ -818,6 +824,7 @@ Enqueue добавляет в конец; Dequeue удаляет первый э
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Количество",
             "code": {
               "$format": "number",
@@ -829,12 +836,14 @@ Enqueue добавляет в конец; Dequeue удаляет первый э
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Лимит",
             "code": "6",
             "width": 145
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Front",
             "code": {
               "$if": {
@@ -1168,6 +1177,7 @@ Enqueue добавляет в конец; Dequeue удаляет первый э
         "children": [
           {
             "kind": "metric",
+            "id": "metric-1",
             "title": "Количество",
             "code": {
               "$format": "number",
@@ -1179,12 +1189,14 @@ Enqueue добавляет в конец; Dequeue удаляет первый э
           },
           {
             "kind": "metric",
+            "id": "metric-2",
             "title": "Лимит",
             "code": "6",
             "width": 145
           },
           {
             "kind": "metric",
+            "id": "metric-3",
             "title": "Front",
             "code": {
               "$if": {
@@ -1214,6 +1226,7 @@ Enqueue добавляет в конец; Dequeue удаляет первый э
           },
           {
             "kind": "metric",
+            "id": "metric-4",
             "title": "Back",
             "code": {
               "$if": {
