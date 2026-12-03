@@ -131,17 +131,17 @@ test('control conditions preserve values and validate boolean expressions', asyn
 
 for (const locale of ['en', 'ru']) {
   test('collection examples implement indexed, LIFO, FIFO and deque operations (' + locale + ')', async () => {
-    const { getControls, getState, getActions, applyAction, isActionEnabled } = await import('../../../packages/visuals/src/index.ts');
+    const { getControls, getState, getActions, applyAction, isActionEnabled, getVariants, renderDiagramView } = await import('../../../packages/visuals/src/index.ts');
     const url = new URL('../../../src/content/main/' + locale + '/authoring/03-visuals/3-12-collection-simulations.md', import.meta.url);
     const diagrams = extractDiagrams(await readFile(url, 'utf8'));
-    assert.equal(diagrams.length, 4);
+    assert.equal(diagrams.length, 5);
     const scenarios = [
       { actions: [['insert', [10, 40, 20, 30]], ['replace', [10, 40, 20, 30]], ['remove', [10, 20, 30]], ['add', [10, 20, 30, 40]]], add: 'add', remove: 'remove' },
       { actions: [['push', [10, 20, 30, 40]], ['pop', [10, 20, 30]]], add: 'push', remove: 'pop' },
       { actions: [['enqueue', [10, 20, 30, 40]], ['dequeue', [20, 30, 40]]], add: 'enqueue', remove: 'dequeue' },
       { actions: [['pushFront', [40, 10, 20, 30]], ['pushBack', [40, 10, 20, 30, 40]], ['popFront', [10, 20, 30, 40]], ['popBack', [10, 20, 30]]], add: 'pushBack', remove: 'popFront' }
     ];
-    for (const [index, { source }] of diagrams.entries()) {
+    for (const [index, { source }] of diagrams.slice(0, scenarios.length).entries()) {
       const controls = getControls(source);
       const actions = getActions(source);
       const scenario = scenarios[index];
@@ -183,6 +183,23 @@ for (const locale of ['en', 'ru']) {
       assert.throws(() => applyAction(source, state, scenario.remove), /disabled/);
       step('reset', [10, 20, 30]);
     }
+
+    const { source } = diagrams[4];
+    const variants = getVariants(source);
+    assert.deepEqual(variants, [{ step: 0 }, { step: 1 }]);
+    for (const state of variants) {
+      for (const theme of ['light', 'dark']) assert.match(renderDiagramSvg(source, theme, state), /<\/svg>$/);
+    }
+    const before = renderDiagramView(source, { step: 0 }).svg;
+    const after = renderDiagramView(source, { step: 1 }).svg;
+    assert.match(before, /data-visual-key="element:request-a"/);
+    assert.doesNotMatch(after, /data-visual-key="element:request-a"/);
+    assert.match(after, /data-visual-key="element:processed-a"/);
+    for (const svg of [before, after]) {
+      assert.match(svg, /data-visual-key="element:request-b"/);
+      assert.match(svg, /data-visual-key="element:request-c"/);
+    }
+    assert.match(renderDiagramFigure(source, locale, 'fifo-identity'), /data-visual-motion/);
   });
 }
 

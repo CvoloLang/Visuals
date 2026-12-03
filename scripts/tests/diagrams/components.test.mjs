@@ -45,7 +45,7 @@ for (const locale of ['ru', 'en']) {
     const { getVariants, getControls, getState, applyAction, prepareCodeHighlights } = await import('../../../packages/visuals/src/index.ts');
     const url = new URL('../../../src/content/main/' + locale + '/authoring/03-visuals/3-8-visual-components.md', import.meta.url);
     const diagrams = extractDiagrams(await readFile(url, 'utf8'));
-    assert.equal(diagrams.length, 3);
+    assert.equal(diagrams.length, 6);
     for (const { source } of diagrams) {
       const prepared = await prepareCodeHighlights(source, async code =>
         code.split('\n').map(line => line ? [{ text: line, light: '#112233', dark: '#AABBCC' }] : []));

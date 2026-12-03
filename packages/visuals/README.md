@@ -49,6 +49,10 @@ Controls support boolean visibility and enable conditions. Number controls have 
 
 Inspector metadata supports nested properties, safe links and article-local source ranges. Book code fences opt in using `visual-id`. Step controls support optional playback. Stable element IDs and edge endpoint pairs enable interrupted motion, color transitions and compatible route interpolation. Expand/collapse can be expressed with a toggle and conditional branches. See authoring section 3.9.
 
+## Semantic motion
+
+The optional root `motion` array declares up to eight effects for entering a materialized state: `move`, `copy`, `swap`, `reveal`, and `flow`, each with `from` and `to` element IDs. Effects run on activation, never on initial load or an unchanged entry. They do not update state, and portable SVGs contain no motion metadata. See sections 3.9 and 3.12 for bilingual ownership, sorting, tree, data-flow and FIFO examples.
+
 ## Authoring styles
 
 Use `styles`, `styleRef` and local `style` overrides. Book and CLI optionally resolve `styleLibrary` from `config/visuals/*.toml or *.json` before rendering. The core remains independent of files and TOML. See `diagram.schema.json` and authoring section 3.10 for the format. The runtime validates dynamic values beyond static schema checks.
