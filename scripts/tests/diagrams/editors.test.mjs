@@ -163,7 +163,7 @@ for(const lang of ['ru','en']) {
     for(const name of ['3-5-animated-diagrams','3-6-memory-visualizations']) {
       const url=new URL('../../../src/content/main/'+lang+'/authoring/03-visuals/'+name+'.md',import.meta.url);
       const blocks=extractDiagrams(await readFile(url,'utf8'));
-      assert.equal(blocks.length,2);
+      assert.equal(blocks.length, name === '3-6-memory-visualizations' ? 3 : 2);
       for(const {source} of blocks) {
         const controls=getControls(source);
         for(const state of getVariants(source)) {
