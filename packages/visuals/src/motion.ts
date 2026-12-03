@@ -1,16 +1,20 @@
+import { animatePrimitives, primitiveSnapshots, type Primitive } from './motion/shapes.ts';
+
 /** Animate independent SVG groups by stable keys. All animation state
  * belongs to the host, not the authored model or the portable SVG. */
-type ShapeStyle = { fill: string; stroke: string };
-type Snapshot = { box: DOMRect; node: SVGGElement; clone: SVGGElement; colors: ShapeStyle[]; opacity: string };
-type Motion = { animations: Set<Animation>; cancelFrames: Set<() => void> };
+type ShapeStyle = { fill: string; stroke: string; fillOpacity: string; strokeOpacity: string };
+type Snapshot = { box: DOMRect; node: SVGGElement; clone: SVGGElement; colors: ShapeStyle[]; opacity: string; primitives?: Primitive[] };
+type Motion = { animations: Set<Animation>; cancelFrames: Set<() => void>; ghosts: Set<SVGGElement> };
 const activeMotion = new WeakMap<HTMLElement, Motion>();
-const timing = { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' };
+// This cubic has a linear time axis and matches the edge interpolation curve.
+const timing = { duration: 240, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'backwards' as const };
 
 export function cancelVisualMotion(host: HTMLElement) {
   const motion = activeMotion.get(host);
   if (!motion) return;
   for (const cancel of motion.cancelFrames) cancel();
   for (const animation of motion.animations) animation.cancel();
+  for (const ghost of motion.ghosts) ghost.remove();
   activeMotion.delete(host);
 }
 
@@ -25,10 +29,10 @@ function snapshots(svg: SVGSVGElement): Map<string, Snapshot> {
     if (box.width <= 0 || box.height <= 0) continue;
     const colors = shapes(node).map(shape => {
       const style = getComputedStyle(shape);
-      return { fill: style.fill, stroke: style.stroke };
+      return { fill: style.fill, stroke: style.stroke, fillOpacity: style.fillOpacity, strokeOpacity: style.strokeOpacity };
     });
     result.set(node.dataset.visualKey!, { box, node, clone: node.cloneNode(true) as SVGGElement, colors,
-      opacity: getComputedStyle(node).opacity });
+      opacity: getComputedStyle(node).opacity, primitives: primitiveSnapshots(node) });
   }
   return result;
 }
@@ -61,6 +65,7 @@ function prepareGhost(node: SVGGElement) {
     }
   }
   node.setAttribute('aria-hidden', 'true');
+  node.setAttribute('data-motion-ghost', '');
   node.style.pointerEvents = 'none';
   node.style.transformOrigin = '0 0';
   node.style.transformBox = 'view-box';
@@ -75,7 +80,7 @@ function animateColors(motion: Motion, previous: Snapshot, current: Snapshot) {
     const newColors = current.colors[index];
     const from: Keyframe = {};
     const to: Keyframe = {};
-    for (const property of ['fill', 'stroke'] as const) {
+    for (const property of ['fill', 'stroke', 'fillOpacity', 'strokeOpacity'] as const) {
       if (oldColors[property] !== newColors[property] && oldColors[property] !== 'none' && newColors[property] !== 'none') {
         from[property] = oldColors[property];
         to[property] = newColors[property];
@@ -85,10 +90,10 @@ function animateColors(motion: Motion, previous: Snapshot, current: Snapshot) {
   });
 }
 
-type EdgeSnapshot = { key: string; clone: SVGGElement; markup: string };
+type EdgeSnapshot = { key: string; clone: SVGGElement; markup: string; opacity: number };
 function edgeSnapshots(svg: SVGSVGElement): Map<string, EdgeSnapshot> {
   return new Map(Array.from(svg.querySelectorAll<SVGGElement>('[data-visual-edge]'), node => [
-    node.dataset.visualEdge!, { key: node.dataset.visualEdge!, clone: node.cloneNode(true) as SVGGElement, markup: node.innerHTML }
+    node.dataset.visualEdge!, { key: node.dataset.visualEdge!, clone: node.cloneNode(true) as SVGGElement, markup: node.innerHTML, opacity: Number(getComputedStyle(node).opacity) }
   ]));
 }
 
@@ -170,7 +175,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
   const screen = svg?.getScreenCTM();
   if (!shouldAnimate || !svg || !screen || !screen.is2D || !screen.a || !screen.d) return;
 
-  const motion: Motion = { animations: new Set(), cancelFrames: new Set() };
+  const motion: Motion = { animations: new Set(), cancelFrames: new Set(), ghosts: new Set() };
   activeMotion.set(host, motion);
   const after = snapshots(svg);
   for (const [key, current] of after) {
@@ -184,11 +189,17 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     const a = previous.box;
     const b = current.box;
     const displaced = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.width - b.width) + Math.abs(a.height - b.height) > .5;
-    if (displaced || Number(previous.opacity) < .99) {
-      animate(motion, current.node, [
-        { transform: displaced ? transform(a, b, screen) : 'none', opacity: Number(previous.opacity) },
-        { transform: 'none', opacity: 1 }
-      ]);
+    const primitives = animatePrimitives(previous.primitives, current.primitives, screen,
+      (node, frames) => animate(motion, node, frames));
+    if ((!primitives && displaced) || Number(previous.opacity) < .99) {
+      const from: Keyframe = { opacity: Number(previous.opacity) };
+      const to: Keyframe = { opacity: 1 };
+      if (!primitives && displaced) {
+        // Complex code/icon groups retain the existing whole-group fallback.
+        from.transform = transform(a, b, screen);
+        to.transform = 'none';
+      }
+      animate(motion, current.node, [from, to]);
     }
     animateColors(motion, previous, current);
   }
@@ -200,7 +211,11 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     const box = ghost.getBoundingClientRect();
     if (!box.width || !box.height) { ghost.remove(); continue; }
     ghost.style.transform = transform(previous.box, box, screen);
-    animate(motion, ghost, [{ opacity: Number(previous.opacity) }, { opacity: 0 }], () => ghost.remove());
+    motion.ghosts.add(ghost);
+    animate(motion, ghost, [{ opacity: Number(previous.opacity) }, { opacity: 0 }], () => {
+      ghost.remove();
+      motion.ghosts.delete(ghost);
+    });
   }
 
   if (!oldScreen || !oldScreen.is2D) return;
@@ -211,14 +226,21 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     prepareGhost(ghost);
     ghost.setAttribute('transform', 'matrix(' + [conversion.a, conversion.b, conversion.c, conversion.d, conversion.e, conversion.f].join(' ') + ')');
     svg!.append(ghost);
-    animate(motion, ghost, [{ opacity: 1 }, { opacity: 0 }], () => ghost.remove());
+    motion.ghosts.add(ghost);
+    animate(motion, ghost, [{ opacity: previous.opacity }, { opacity: 0 }], () => {
+      ghost.remove();
+      motion.ghosts.delete(ghost);
+    });
   }
   for (const edge of currentEdges) {
     const key = edge.dataset.visualEdge!;
     const previous = previousEdges.get(key);
     previousEdges.delete(key);
-    if (previous?.markup === edge.innerHTML && conversion.isIdentity) continue;
-    if (previous && interpolateEdge(motion, previous.clone, edge, conversion)) continue;
+    if (previous && ((previous.markup === edge.innerHTML && conversion.isIdentity) ||
+      interpolateEdge(motion, previous.clone, edge, conversion))) {
+      if (previous.opacity < .99) animate(motion, edge, [{ opacity: previous.opacity }, { opacity: 1 }]);
+      continue;
+    }
     if (previous) fadeOld(previous);
     animate(motion, edge, [{ opacity: 0 }, { opacity: 1 }]);
   }
