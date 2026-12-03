@@ -137,7 +137,7 @@ export function routeConflicts(a: Point, b: Point, routes: Point[][]) {
       } else {
         const [v1, v2, h1, h2] = vertical ? [a, b, c, d] : [c, d, a, b];
         if (v1.x >= Math.min(h1.x, h2.x) && v1.x <= Math.max(h1.x, h2.x) &&
-          h1.y >= Math.min(v1.y, v2.y) && h1.y <= Math.max(v1.y, v2.y)) penalty += 80;
+          h1.y >= Math.min(v1.y, v2.y) && h1.y <= Math.max(v1.y, v2.y)) penalty += 240;
       }
     }
   }
