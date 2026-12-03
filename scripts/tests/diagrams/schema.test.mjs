@@ -134,3 +134,32 @@ test('semantic motion schema accepts literal and conditional effects', () => {
     assert.throws(() => renderDiagramSvg(JSON.stringify(invalid)), /Diagram: motion/);
   }
 });
+
+test('keyed action nodes expose only validated, enabled state actions', () => {
+  const document = {
+    ...action([{ target: 'value', op: 'increment' }]),
+    body: { ...node, id: 'cell', action: 'change', pressed: false }
+  };
+  document.actions[0].toolbar = false;
+  const render = value => renderDiagramFigure(JSON.stringify(value), 'en', 'action-node');
+  assertSchema(document, true, 'keyed action');
+  assert.match(render(document), /data-visual-action="change"[^>]*aria-disabled="false"[^>]*aria-pressed="false"/);
+  assert.doesNotMatch(render(document), /<button[^>]*data-diagram-action="change"/);
+  const disabled = { ...document, actions: [{ ...document.actions[0], enabledWhen: false }] };
+  assert.match(render(disabled), /data-visual-action="change"[^>]*tabindex="-1"[^>]*aria-disabled="true"/);
+  for (const body of [
+    { ...node, action: 'change' },
+    { ...node, id: 'cell', pressed: true },
+    { ...document.body, pressed: 'true' },
+    { ...document.body, description: 'Conflicting inspection' },
+    { ...document.body, kind: 'text' }
+  ]) {
+    const invalid = { ...document, body };
+    assertSchema(invalid, false, 'invalid action node');
+    assert.throws(() => render(invalid), /Diagram/);
+  }
+  const unknown = { ...document, body: { ...document.body, action: 'missing' } };
+  assertSchema(unknown, true, 'reference validated by runtime');
+  assert.throws(() => render(unknown), /unknown node action/);
+  assert.doesNotMatch(renderDiagramSvg(JSON.stringify(document)), /data-visual-action|aria-pressed/);
+});

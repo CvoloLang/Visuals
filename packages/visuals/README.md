@@ -68,3 +68,7 @@ Use `diagram json` (or `diagram`) and `diagram toml` fences. CLI accepts Markdow
 ## Architecture layouts
 
 `stackFlow`, `section`, `cardRow` and `chipGrid` compose ordinary containers, equal-size grids and edges. See authoring section 3.13 for equivalent JSON/TOML architecture diagrams, pipelines and capability grids. Shared example styles live in `config/visuals/architecture.toml` and `.json`.
+
+## Action nodes
+
+A keyed `node` may reference a declared state action through `action`. Optional `pressed` exposes the current toggle state; use an authored tone to visualize selection. Click, Enter and Space invoke the same validated state transaction as a toolbar button. Set `toolbar: false` on an action to omit its button. Action nodes cannot also be inspection targets. Portable SVG exports contain no action metadata. The List example in section 3.12 uses this for selecting and deselecting a cell and loading its value for replacement.
