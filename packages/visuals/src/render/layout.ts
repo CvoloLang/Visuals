@@ -89,7 +89,6 @@ function measureGrid(element: Element, minimumWidth: number): Layout {
       const extra = height - cell.bounds.h;
       const offset = element.align === 'start' ? 0 : element.align === 'end' ? extra : extra / 2;
       if (cell.element.kind === 'node') {
-        for (const nested of cell.children) shift(nested, 0, extra / 2);
         cell.bounds.h = height;
         shift(cell, padding + column * (cellWidth + gap), y);
       } else {
@@ -184,7 +183,7 @@ export function measure(element: Element, minimumWidth = 0): Layout {
     String(value ?? '').split(/\s+/).map((word) => textWidth(word, Number(size), Boolean(mono)))));
   let w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, framed && element.width === undefined ? 94 : 0,
     childWidth + 2 * padding, Math.min(naturalText, 310) + 2 * padding + 2, codeWidth + 2 * padding + 2, longestWord + 2 * padding + 2));
-  if (element.stretch && children.length && !horizontal) {
+  if (element.stretch && children.length) {
     // A grid rounds its cell widths up. Iterate until the containing width
     // accommodates the rounded result without growing it on each pass.
     children = element.children.map((child, index) =>
@@ -212,13 +211,8 @@ export function measure(element: Element, minimumWidth = 0): Layout {
 
   // Memory cells share a height. They are laid out edge-to-edge, not as
   // individually rounded boxes, so they read as a contiguous memory block.
-  if (kind === 'cells' || (horizontal && element.stretch)) {
-    for (const child of children) {
-      if (kind !== 'cells' && child.element.kind !== 'node' && child.element.kind !== 'group') continue;
-      const height = kind === 'cells' ? childHeight : roomH;
-      for (const nested of child.children) shift(nested, 0, (height - child.bounds.h) / 2);
-      child.bounds.h = height;
-    }
+  if (kind === 'cells') {
+    for (const child of children) child.bounds.h = childHeight;
   }
   let cursor = horizontal ? padding + (roomW - childWidth) / 2 : padding + header + separation + (roomH - childHeight) / 2;
   const alignOffset = (available: number, size: number) => element.align === 'start' ? 0 : element.align === 'end' ? available - size : (available - size) / 2;

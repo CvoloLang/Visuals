@@ -513,18 +513,36 @@ test('plot headings reserve enough width for unbroken text and code in both orie
   }
 });
 
-test('horizontal stretch keeps children in separate tracks and within their parent', async () => {
+test('stretch preserves the supported column and group contracts', async () => {
   const { parse } = await import('../../../packages/visuals/src/render/parse.ts');
   const { measure } = await import('../../../packages/visuals/src/render/layout.ts');
-  const layout = measure(parse(JSON.stringify({ body: { kind: 'row', stretch: true, gap: 16, width: 360,
-    children: [{ kind: 'node', title: 'A', height: 60 }, { kind: 'node', title: 'B', height: 100 }] } })).body);
-  const [a,b] = layout.children.map(child => child.bounds);
-  assert.equal(a.h, b.h);
+  const children = [{ kind: 'node', title: 'A', height: 60 }, { kind: 'node', title: 'B', height: 100 }];
+  for (const kind of ['column', 'group']) {
+    const layout = measure(parse(JSON.stringify({ body: { kind, stretch: true, gap: 16, width: 360, children } })).body);
+    const [a, b] = layout.children.map(child => child.bounds);
+    assert.equal(a.w, b.w);
+    assert.equal(a.x, b.x);
+    assert.ok(b.y >= a.y + a.h + 16);
+    assert.ok(b.x + b.w <= layout.bounds.w);
+    assert.ok(b.y + b.h <= layout.bounds.h);
+  }
+  assert.throws(() => parse(JSON.stringify({ body: { kind: 'row', stretch: true, children } })), /stretch requires a column or group/);
+});
+
+test('contiguous cells retain their intrinsic widths and share a height', async () => {
+  const { parse } = await import('../../../packages/visuals/src/render/parse.ts');
+  const { measure } = await import('../../../packages/visuals/src/render/layout.ts');
+  const layout = measure(parse(JSON.stringify({ body: { kind: 'cells', children: [
+    { kind: 'node', title: 'A', width: 120, height: 60 },
+    { kind: 'node', title: 'B', width: 180, height: 100 }
+  ] } })).body);
+  const [a, b] = layout.children.map(child => child.bounds);
+  assert.equal(a.w, 120);
+  assert.equal(b.w, 180);
+  assert.equal(a.h, 100);
+  assert.equal(b.h, 100);
   assert.equal(a.y, b.y);
-  assert.ok(a.x >= 0);
-  assert.ok(b.x >= a.x + a.w + 16);
-  assert.ok(b.x + b.w <= layout.bounds.w);
-  assert.ok(b.y + b.h <= layout.bounds.h);
+  assert.equal(a.x + a.w, b.x);
 });
 
 test('grid headings reserve width independently of the cells', async () => {
