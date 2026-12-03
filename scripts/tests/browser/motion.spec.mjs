@@ -149,6 +149,13 @@ test('bar and metric: width interpolates and rapid updates start from the displa
   expect(await numericStyle(bar, 'width')).toBeCloseTo(original, 0);
 });
 
+function expectPoints(actual, expected) {
+  const values = text => text.trim().split(/[\s,]+/).map(Number);
+  const a = values(actual), b = values(expected);
+  expect(a).toHaveLength(b.length);
+  for (const [index, value] of a.entries()) expect(value).toBeCloseTo(b[index], 8);
+}
+
 test('compatible edge routes interpolate and cancellation leaves no stale geometry', async ({ page }) => {
   await open(page, '3-5-animated-diagrams');
   await page.clock.install();
@@ -167,7 +174,8 @@ test('compatible edge routes interpolate and cancellation leaves no stale geomet
     const matrix = host.querySelector('svg').getScreenCTM();
     return { points: host.querySelector('polyline').getAttribute('points'), matrix: { name: matrix.constructor.name, is2D: matrix.is2D, a: matrix.a, d: matrix.d }, animations: host.getAnimations({ subtree: true }).length };
   });
-  expect(result.points, JSON.stringify(result)).toBe('70,30 150,30 150,70 220,70');
+  expectPoints(result.points, '70,30 150,30 150,70 220,70');
+  expect(result.animations, JSON.stringify(result)).toBeGreaterThan(0);
   await page.clock.runFor(120);
   const midpoint = await page.evaluate(() => window.motionFixture.host.querySelector('polyline').getAttribute('points'));
   const y = Number(midpoint.split(' ').at(-1).split(',')[1]);
@@ -179,7 +187,7 @@ test('compatible edge routes interpolate and cancellation leaves no stale geomet
     replaceVisualSvg(host, svg(60));
     return { before, after: host.querySelector('polyline').getAttribute('points') };
   });
-  expect(interrupted.after).toBe(interrupted.before);
+  expectPoints(interrupted.after, interrupted.before);
   await page.clock.runFor(260);
   expect(await page.evaluate(() => window.motionFixture.host.querySelector('polyline').getAttribute('points'))).toBe('70,30 150,30 150,70 220,70');
   const cleaned = await page.evaluate(() => {
