@@ -1924,6 +1924,19 @@
                   "$ref": "#/$defs/expression"
                 }
               ]
+            },
+            "orientation": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "horizontal",
+                    "vertical"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
             }
           },
           "required": [
@@ -2558,6 +2571,42 @@
                     "levelGap",
                     "siblingGap",
                     "id"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "row",
+                      "column",
+                      "group",
+                      "node",
+                      "cells",
+                      "text",
+                      "space",
+                      "divider",
+                      "metric",
+                      "ellipse",
+                      "icon",
+                      "code",
+                      "grid",
+                      "table",
+                      "legend",
+                      "tree"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "orientation"
                   ]
                 }
               }

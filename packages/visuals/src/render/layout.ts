@@ -79,6 +79,32 @@ function measureGrid(element: Element, minimumWidth: number): Layout {
   return { element, bounds: { x: 0, y: 0, w, h }, children: cells, lines: [] };
 }
 
+/** The strip preserves byte proportions. Labels have an independent lane
+ * so even one-byte segments remain legible without changing their size. */
+export function verticalMemoryGeometry(element: Element) {
+  const total = element.segments.reduce((sum, segment) => sum + segment.bytes, 0);
+  const scale = element.scale ?? Math.min(64, 600 / total);
+  const offsetWidth = textWidth(String(total), 12, false);
+  const stripX = 12 + offsetWidth + 12;
+  const stripWidth = 76;
+  const labelX = stripX + stripWidth + 18;
+  let offset = 0;
+  let previousLabel = -12;
+  const segments = element.segments.map(segment => {
+    const y = offset * scale;
+    const height = segment.bytes * scale;
+    const labelY = Math.max(y + height / 2, previousLabel + 22, 10);
+    previousLabel = labelY;
+    const entry = { segment, offset, y, height, labelY, label: segment.name
+      ? segment.name + ' · ' + segment.bytes + ' B' : segment.bytes + ' B' };
+    offset += segment.bytes;
+    return entry;
+  });
+  const width = labelX + Math.max(...segments.map(entry => textWidth(entry.label, 14, false))) + 12;
+  return { total, scale, stripX, stripWidth, labelX, segments, width,
+    height: Math.max(total * scale + 12, previousLabel + 12) };
+}
+
 export function measure(element: Element, minimumWidth = 0): Layout {
   if (element.kind === 'grid') return measureGrid(element, minimumWidth);
   const { kind } = element;
@@ -99,6 +125,13 @@ export function measure(element: Element, minimumWidth = 0): Layout {
   const gap = element.gap;
   if (kind === 'divider') return { element, bounds: { x: 0, y: 0, w: element.width ?? 320, h: element.height ?? 12 }, children, lines: [] };
   if (kind === 'memory-layout' || kind === 'bar') {
+    if (element.orientation === 'vertical') {
+      const memory = kind === 'memory-layout' ? verticalMemoryGeometry(element) : undefined;
+      const w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, memory?.width ?? 120));
+      const lines = textLines(element, w - 24);
+      const h = Math.ceil(Math.max(element.height ?? 0, linesHeight(lines) + 24 + (memory?.height ?? 160)));
+      return { element, bounds: { x: 0, y: 0, w, h }, children, lines };
+    }
     const bytes = element.segments.reduce((sum, segment) => sum + segment.bytes, 0);
     const plotWidth = kind === 'memory-layout' ? bytes * (element.scale ?? Math.min(64, 600 / bytes)) + 24 : 320;
     const w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, plotWidth));

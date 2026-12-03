@@ -102,7 +102,7 @@ export function parse(source: string): Diagram {
   function parseElement(value: unknown, depth: number, location: string): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max'], 'element');
+    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
@@ -126,12 +126,14 @@ export function parse(source: string): Diagram {
     if (!codeBlock && ['language', 'lineNumbers', 'highlightLines', 'codeTokens'].some(key => item[key] !== undefined)) fail('code options require kind code');
     const icon = choice(item.icon, iconNames, 'icon');
     if (kind === 'icon' ? !icon : icon !== undefined) fail('icon name requires kind icon');
+    const orientation = choice(item.orientation, ['horizontal', 'vertical'], 'orientation');
+    if (orientation !== undefined && kind !== 'memory-layout' && kind !== 'bar') fail('orientation requires memory-layout or bar');
     const segments = parseSegments(item.segments, kind);
     const plotValue = number(item.value, 'value', 0, Number.MAX_SAFE_INTEGER);
     const max = number(item.max, 'max', 0.000001, Number.MAX_SAFE_INTEGER);
     if (kind === 'bar' && (plotValue === undefined || max === undefined || plotValue > max)) fail('bar requires 0 <= value <= max');
     return {
-      kind, icon, codeBlock, id, inspector: parseInspector(item.inspector), link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
+      kind, icon, codeBlock, id, inspector: parseInspector(item.inspector), link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, orientation, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
       title: string(item.title, 'title'), code: string(item.code, 'code', 2048), text: string(item.text, 'text'),
       tone: choice(item.tone, tones, 'tone') ?? 'neutral', style: parseStyle(item.style),
       moved: item.moved === true,

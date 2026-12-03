@@ -3,7 +3,7 @@ import { paintCodeBlock } from '../code-block.ts';
 import { paintIcon } from '../icons.ts';
 import type { InspectorDetails } from '../inspector-model.ts';
 import type { Align, Layout, Palette, TextLine, Theme, Tone } from './types.ts';
-import { elementPadding, linesHeight, textWidth } from './layout.ts';
+import { elementPadding, linesHeight, textWidth, verticalMemoryGeometry } from './layout.ts';
 
 const light: Palette = {
   foreground: '#27272a', muted: '#52525b', background: '#ffffff', frame: '#d4d4d8',
@@ -112,7 +112,19 @@ function paintPlot(layout: Layout, theme: Theme) {
   const x = r.x + 12;
   const y = r.y + linesHeight(lines) + 12;
   let result = paintText(lines, x, r.y, false, theme, element.tone, style.textColor);
+  if (element.orientation === 'vertical' && element.kind === 'memory-layout') {
+    return result + paintVerticalMemory(layout, theme, y);
+  }
   if (element.kind === 'bar') {
+    if (element.orientation === 'vertical') {
+      const w = 24;
+      const h = r.h - linesHeight(lines) - 24;
+      const bx = r.x + (r.w - w) / 2;
+      const fill = h * element.value! / element.max!;
+      result += '<rect x="' + bx + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="' + color(theme, 'neutral') + '" fill-opacity=".12"/>';
+      result += '<rect x="' + bx + '" y="' + (y + h - fill) + '" width="' + w + '" height="' + fill + '" rx="5" fill="' + (style.fill ?? accent) + '" fill-opacity="' + (style.fillOpacity ?? 1) + '"/>';
+      return visualGroup(result, theme, element.id ? 'element:' + element.id : undefined, element, element.title ?? element.id ?? 'Bar');
+    }
     const w = r.w - 24;
     result += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="16" rx="5" fill="' + color(theme,'neutral') + '" fill-opacity=".12"/>';
     result += '<rect x="' + x + '" y="' + y + '" width="' + (w * element.value! / element.max!) + '" height="16" rx="5" fill="' + (style.fill ?? accent) + '" fill-opacity="' + (style.fillOpacity ?? 1) + '"/>';
@@ -149,5 +161,40 @@ function paintPlot(layout: Layout, theme: Theme) {
     offset += segment.bytes;
   }
   result += label(String(total), x+total*scale, y+8, 12, color(theme,'muted'), 'end');
+  return result;
+}
+
+/** Offsets increase downwards; label positions never change byte geometry. */
+function paintVerticalMemory(layout: Layout, theme: Theme, top: number) {
+  const { element, bounds: r } = layout;
+  const geometry = verticalMemoryGeometry(element);
+  const x = r.x + geometry.stripX;
+  const labelX = r.x + geometry.labelX;
+  const label = (value: string, cx: number, cy: number, size: number, fill: string, anchor = 'start') =>
+    '<text x="' + cx + '" y="' + cy + '" font-size="' + size + '" text-anchor="' + anchor + '" fill="' + fill + '">' + escapeXml(value) + '</text>';
+  let result = '';
+  let lastOffset = -Infinity;
+  for (const entry of geometry.segments) {
+    const { segment, offset, height } = entry;
+    const y = top + entry.y;
+    const labelY = top + entry.labelY;
+    const accent = segment.style.color ?? color(theme, segment.tone);
+    if (offset === 0 || (y - lastOffset >= 16 && geometry.total * geometry.scale - entry.y >= 16)) {
+      result += label(String(offset), x - 8, y + 4, 12, color(theme, 'muted'), 'end');
+      lastOffset = y;
+    }
+    const edgeX = x + geometry.stripWidth;
+    let markup = '<rect x="' + x + '" y="' + y + '" width="' + geometry.stripWidth + '" height="' + height +
+      '" rx="' + (segment.style.radius ?? 3) + '" fill="' + (segment.style.fill ?? accent) + '" fill-opacity="' +
+      (segment.style.fillOpacity ?? .16) + '" stroke="' + (segment.style.stroke ?? accent) + '" stroke-opacity="' +
+      (segment.style.strokeOpacity ?? 1) + '" stroke-width="' + (segment.style.strokeWidth ?? 1.2) + '"' +
+      (segment.padding || segment.style.dashed ? ' stroke-dasharray="5 3"' : '') + '/>';
+    markup += '<path d="M' + edgeX + ' ' + (y + height / 2) + ' L' + (labelX - 5) + ' ' + labelY +
+      '" stroke="' + accent + '" stroke-opacity=".55" fill="none"/>';
+    markup += label(entry.label, labelX, labelY + 5, 14, segment.style.textColor ?? color(theme, 'foreground'));
+    const key = element.id && segment.id ? 'segment:' + element.id + ':' + segment.id : undefined;
+    result += visualGroup(markup, theme, key, segment, segment.name + ' · ' + offset + ' B · ' + segment.bytes + ' B');
+  }
+  result += label(String(geometry.total), x - 8, top + geometry.total * geometry.scale + 4, 12, color(theme, 'muted'), 'end');
   return result;
 }

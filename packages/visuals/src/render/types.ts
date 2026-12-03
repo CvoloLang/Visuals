@@ -30,6 +30,7 @@ export type Element = {
   style: Style;
   segments: Segment[];
   scale?: number;
+  orientation?: 'horizontal' | 'vertical';
   value?: number;
   max?: number;
   moved: boolean;
