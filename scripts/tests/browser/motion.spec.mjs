@@ -30,6 +30,12 @@ async function seek(figure, time) {
   }, time);
 }
 
+async function capture(figure, testInfo, name) {
+  const path = testInfo.outputPath(name + '.png');
+  await figure.screenshot({ path, animations: 'allow' });
+  await testInfo.attach(name, { path, contentType: 'image/png' });
+}
+
 async function finish(figure) {
   await figure.evaluate(node => {
     for (const animation of node.getAnimations({ subtree: true })) animation.finish();
@@ -69,7 +75,7 @@ test('enter, leave and resize: frames change continuously without stretching the
     return [matrix.a, matrix.d];
   });
   expect(scale).toEqual([1, 1]);
-  await testInfo.attach('resize-midpoint', { body: await figure.screenshot({ animations: 'allow' }), contentType: 'image/png' });
+  await capture(figure, testInfo, 'resize-midpoint');
   await finish(figure);
   await expect(ghost).toHaveCount(0);
   expect(await numericStyle(kept.locator('rect'), 'width')).toBe(240);
@@ -116,7 +122,7 @@ test('AoS/SoA: cells move by field identity and highlight opacity interpolates',
   await seek(figure, 120);
   expect(await numericStyle(x, 'fill-opacity')).toBeLessThan(.75);
   expect(await numericStyle(x, 'fill-opacity')).toBeGreaterThan(.12);
-  await testInfo.attach('field-highlight-midpoint', { body: await figure.screenshot({ animations: 'allow' }), contentType: 'image/png' });
+  await capture(figure, testInfo, 'field-highlight-midpoint');
   await finish(figure);
 });
 
@@ -135,7 +141,7 @@ test('bar and metric: width interpolates and rapid updates start from the displa
   expect(middle).toBeLessThan(final);
   const metric = key(figure, 'element:metric-1').locator('text').last();
   expect(await numericStyle(metric, 'opacity')).toBeLessThan(1);
-  await testInfo.attach('bar-midpoint', { body: await figure.screenshot({ animations: 'allow' }), contentType: 'image/png' });
+  await capture(figure, testInfo, 'bar-midpoint');
   await choose(figure, 'type', 2);
   await expect.poll(async () => Number(await bar.getAttribute('width'))).toBeCloseTo(original, 0);
   expect(await numericStyle(bar, 'width')).toBeCloseTo(middle, 0);
