@@ -139,16 +139,18 @@ export function measure(element: Element, minimumWidth = 0): Layout {
   const gap = element.gap;
   if (kind === 'divider') return { element, bounds: { x: 0, y: 0, w: element.width ?? 320, h: element.height ?? 12 }, children, lines: [] };
   if (kind === 'memory-layout' || kind === 'bar') {
+    const headingWidth = Math.max(0, ...textLines(element, Infinity).flatMap(line =>
+      (line.mono ? [line.value] : line.value.split(/\s+/)).map(value => textWidth(value, line.size, line.mono)))) + 24;
     if (element.orientation === 'vertical') {
       const memory = kind === 'memory-layout' ? verticalMemoryGeometry(element) : undefined;
-      const w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, memory?.width ?? 120));
+      const w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, headingWidth, memory?.width ?? 120));
       const lines = textLines(element, w - 24);
       const h = Math.ceil(Math.max(element.height ?? 0, linesHeight(lines) + 24 + (memory?.height ?? 160)));
       return { element, bounds: { x: 0, y: 0, w, h }, children, lines };
     }
     const bytes = element.segments.reduce((sum, segment) => sum + segment.bytes, 0);
     const plotWidth = kind === 'memory-layout' ? bytes * (element.scale ?? Math.min(64, 600 / bytes)) + 24 : 320;
-    const w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, plotWidth));
+    const w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, headingWidth, plotWidth));
     const lines = textLines(element, w - 24);
     const h = Math.ceil(Math.max(element.height ?? 0, linesHeight(lines) + (kind === 'memory-layout' ? 106 : 38)));
     return { element, bounds: {x: 0, y: 0, w, h}, children, lines };

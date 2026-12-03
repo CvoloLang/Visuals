@@ -496,3 +496,19 @@ test('adjacent memory outlines do not cover a selected segment border', async ()
     assert.ok(Math.abs(rects[1][axis] + rects[1][axis + 2] - rects[0][axis] - 320) < .001);
   }
 });
+
+test('plot headings reserve enough width for unbroken text and code in both orientations', async () => {
+  const { parse } = await import('../../../packages/visuals/src/render/parse.ts');
+  const { measure, textWidth } = await import('../../../packages/visuals/src/render/layout.ts');
+  for (const orientation of ['horizontal', 'vertical']) {
+    for (const body of [
+      { kind: 'memory-layout', segments: [{ bytes: 1 }], scale: 4 },
+      { kind: 'bar', value: 1, max: 2 }
+    ]) {
+      const element = { ...body, orientation, title: 'VeryLongUnbrokenMemoryIdentifier', code: '0123456789'.repeat(5) };
+      const layout = measure(parse(JSON.stringify({ body: element })).body);
+      for (const line of layout.lines) assert.ok(textWidth(line.value, line.size, line.mono) <= layout.bounds.w - 24);
+      assert.match(renderDiagramSvg(JSON.stringify({ body: element })), /<\/svg>$/);
+    }
+  }
+});
