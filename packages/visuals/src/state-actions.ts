@@ -1,4 +1,6 @@
-import { evaluateExpression, getControls, getState, type Control, type State } from './model.ts';
+import { evaluateExpression, getState, type Control, type State } from './model.ts';
+import { readControlDefinitions } from './model/controls.ts';
+import { root, type JsonObject } from './model/source.ts';
 import { boolean, resolveOperation } from './state-expressions.ts';
 
 type Update = {
@@ -38,13 +40,18 @@ export function supportsStateUpdates(control: Control): boolean {
   return ['tabs', 'select', 'steps', 'slider', 'number', 'toggle', 'text', 'list'].includes(control.kind);
 }
 
-export function getActions(source: string): DiagramAction[] {
-  const controls = getControls(source);
-  const input = JSON.parse(source).actions;
+const actionDefinitions = new WeakMap<JsonObject, DiagramAction[]>();
+
+function readActions(source: string): DiagramAction[] {
+  const document = root(source);
+  const controls = readControlDefinitions(document);
+  const cached = actionDefinitions.get(document);
+  if (cached) return cached;
+  const input = document.actions;
   if (input === undefined) return [];
   if (!Array.isArray(input) || input.length > 12) fail('actions must be an array of at most 12 actions');
   const identifiers = new Set<string>();
-  return input.map(raw => {
+  const actions = input.map(raw => {
     const action = record(raw, ['id', 'label', 'enabledWhen', 'updates'], 'action');
     const id = identifier(action.id);
     if (identifiers.has(id)) fail('duplicate action ' + id);
@@ -73,6 +80,12 @@ export function getActions(source: string): DiagramAction[] {
     });
     return { id, label, enabledWhen: action.enabledWhen, updates };
   });
+  actionDefinitions.set(document, actions);
+  return actions;
+}
+
+export function getActions(source: string): DiagramAction[] {
+  return structuredClone(readActions(source));
 }
 
 export function isActionEnabled(source: string, state: State, action: DiagramAction): boolean {
@@ -82,8 +95,8 @@ export function isActionEnabled(source: string, state: State, action: DiagramAct
 /** Transactional, pure state update: either every operation validates, or
  * the original state is left intact. Each expression sees earlier updates. */
 export function applyAction(source: string, current: State, actionId: string): State {
-  const controls = getControls(source);
-  const action = getActions(source).find(entry => entry.id === actionId);
+  const controls = readControlDefinitions(root(source));
+  const action = readActions(source).find(entry => entry.id === actionId);
   if (!action) fail('unknown action ' + actionId);
   let nextState = getState(controls, current);
   if (!isActionEnabled(source, nextState, action)) fail('action is disabled: ' + actionId);

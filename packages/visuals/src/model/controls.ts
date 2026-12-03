@@ -4,7 +4,7 @@ import { parseNumberControl, readNumberGrid, type NumberGrid, type NumberControl
 import { parseMaskControl, readMask, type MaskControl } from '../mask-editor.ts';
 import { parseValueControl, readValueControl, type ValueControl } from '../state-values.ts';
 import type { Scalar } from '../state-expressions.ts';
-import { fail, object, text, finite, root, validId, allowed } from './source.ts';
+import { fail, object, text, finite, root, validId, allowed, type JsonObject } from './source.ts';
 
 /** View-only paging is separate from authored numerical state. */
 export type NumberWindows = Record<string, { rowOffset: number; columnOffset: number }>;
@@ -62,7 +62,21 @@ export function controlsFrom(value: unknown): Control[] {
   });
 }
 
-export function getControls(source: string): Control[] { return controlsFrom(root(source).controls); }
+const definitions = new WeakMap<JsonObject, Control[]>();
+
+/** Internal read-only control definitions tied to the cached authored document. */
+export function readControlDefinitions(input: JsonObject): Control[] {
+  const cached = definitions.get(input);
+  if (cached) return cached;
+  const controls = controlsFrom(input.controls);
+  definitions.set(input, controls);
+  return controls;
+}
+
+/** Preserve the public API's independent, mutable return values. */
+export function getControls(source: string): Control[] {
+  return structuredClone(readControlDefinitions(root(source)));
+}
 
 export function getState(controls: Control[], overrides: Record<string, unknown> = {}): State {
   const state: State = Object.create(null);
@@ -101,7 +115,7 @@ export function getState(controls: Control[], overrides: Record<string, unknown>
 
 /** Enumerates finite choices; sliders and editors retain their declared defaults. */
 export function getVariants(source: string): State[] {
-  const controls = getControls(source);
+  const controls = readControlDefinitions(root(source));
   let variants: State[] = [getState(controls)];
   for (const control of controls) {
     const values = control.kind === 'toggle' ? [false, true] :

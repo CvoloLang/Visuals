@@ -5,7 +5,7 @@ import { readNumberGrid, transposeNumberGrid, numberGridDiagram } from '../numbe
 import { maskProjection } from '../mask-editor.ts';
 import { resolveOperation, boolean } from '../state-expressions.ts';
 import { fail, object, text, finite, root, validId, allowed, type JsonObject } from './source.ts';
-import { controlsFrom, getState, type State, type Control, type NumberWindows } from './controls.ts';
+import { readControlDefinitions, getState, type State, type Control, type NumberWindows } from './controls.ts';
 import { computeMemoryLayout, type Field } from './memory-layout.ts';
 import { lowerPrimitiveLayout } from './primitive-layouts.ts';
 
@@ -193,7 +193,7 @@ function expandMemoryLayout(item: JsonObject, next: (value: unknown) => unknown)
 }
 
 function createContext(input: JsonObject, overrides: State, windows: NumberWindows): Context {
-  const controls = controlsFrom(input.controls);
+  const controls = readControlDefinitions(input);
   const state = getState(controls, overrides);
   const data = input.data === undefined ? {} : object(input.data, 'data');
   if (Object.keys(data).length > 64) fail('at most 64 named data entries');

@@ -1,4 +1,6 @@
-import { getControls, getState, type Control, type State } from './model.ts';
+import { getState, type Control, type State } from './model.ts';
+import { readControlDefinitions } from './model/controls.ts';
+import { root } from './model/source.ts';
 import { supportsStateUpdates } from './state-actions.ts';
 
 export type SharedScope = {
@@ -11,8 +13,9 @@ function fail(message: string): never {
 }
 
 export function getSharedScope(source: string): SharedScope | undefined {
-  const controls = getControls(source);
-  const raw: unknown = JSON.parse(source).shared;
+  const document = root(source);
+  const controls = readControlDefinitions(document);
+  const raw = document.shared;
   if (raw === undefined) return undefined;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('shared must be an object');
   const input = raw as Record<string, unknown>;
@@ -56,8 +59,8 @@ export function projectSharedState(
   const target = getSharedScope(targetSource);
   if (!origin || !target || origin.scope !== target.scope) return undefined;
 
-  const sourceControls = getControls(source);
-  const targetControls = getControls(targetSource);
+  const sourceControls = readControlDefinitions(root(source));
+  const targetControls = readControlDefinitions(root(targetSource));
   const sharedIds = origin.controls.filter(id => target.controls.includes(id));
   for (const id of sharedIds) {
     const sourceControl = sourceControls.find(control => control.id === id)!;

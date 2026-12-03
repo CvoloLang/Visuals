@@ -185,3 +185,32 @@ for (const locale of ['en', 'ru']) {
     }
   });
 }
+
+test('cached authored definitions never share public mutations or reader state', async () => {
+  const { getControls, getState, getActions, applyAction, materializeDiagram, evaluateExpression } =
+    await import('../../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({
+    controls: [{ kind: 'list', id: 'items', label: 'Items', default: [1], visibleWhen: { $op: 'eq', args: [1, 1] } }],
+    data: { value: { $concat: ['Count: ', { $op: 'length', args: [{ $var: 'items' }] }] } },
+    actions: [{ id: 'append', label: 'Append', updates: [{ target: 'items', op: 'append', value: { $op: 'add', args: [1, 1] } }] }],
+    body: { kind: 'node', title: { $ref: 'value' } }
+  });
+  const controls = getControls(source);
+  controls[0].default.push(99);
+  controls[0].visibleWhen.args[0] = 0;
+  const actions = getActions(source);
+  actions[0].updates[0].value.args[0] = 99;
+  const clean = getControls(source);
+  assert.deepEqual(clean[0].default, [1]);
+  assert.deepEqual(clean[0].visibleWhen.args, [1, 1]);
+  const original = getState(clean);
+  const updated = applyAction(source, original, 'append');
+  assert.deepEqual(updated.items, [1, 2]);
+  assert.deepEqual(original.items, [1]);
+  assert.equal(evaluateExpression(source, original, { $ref: 'value' }), 'Count: 1');
+  assert.equal(evaluateExpression(source, updated, { $ref: 'value' }), 'Count: 2');
+  assert.equal(JSON.parse(materializeDiagram(source, original)).body.title, 'Count: 1');
+  assert.equal(JSON.parse(materializeDiagram(source, updated)).body.title, 'Count: 2');
+  for (let index = 0; index < 20; index++) getControls(JSON.stringify({ body: { kind: 'node', title: String(index) } }));
+  assert.deepEqual(getControls(source)[0].default, [1]);
+});

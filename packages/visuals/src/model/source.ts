@@ -14,12 +14,30 @@ export function finite(value: unknown, name: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) fail(name + ' must be a finite safe number');
   return value;
 }
+// Cache only authored JSON, never reader state, expanded data or geometry.
+const sourceCache = new Map<string, JsonObject>();
+const MaxCachedSources = 16;
+
+/** Internal read-only document. The cache is bounded by the source length limit
+ * and LRU entry count; public model APIs must not expose its mutable objects. */
 export function root(source: string): JsonObject {
   if (source.length > 64000) fail('source exceeds 64,000 characters');
+  const cached = sourceCache.get(source);
+  if (cached) {
+    sourceCache.delete(source);
+    sourceCache.set(source, cached);
+    return cached;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(source); }
   catch (cause) { fail(cause instanceof Error ? cause.message : 'invalid JSON'); }
-  return object(parsed, 'root');
+  const document = object(parsed, 'root');
+  sourceCache.set(source, document);
+  if (sourceCache.size > MaxCachedSources) {
+    const oldest = sourceCache.keys().next();
+    if (!oldest.done) sourceCache.delete(oldest.value);
+  }
+  return document;
 }
 export function validId(value: unknown): string {
   const id = text(value, 'control id');
