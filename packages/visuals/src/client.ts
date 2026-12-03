@@ -22,6 +22,8 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
   let frame = 0;
   let pending = new Set<HTMLElement>();
   let synchronizingControls = false;
+  let destroyed = false;
+  const activeHosts = new Set<HTMLElement>();
   function redraw(figure: HTMLElement) {
     const source = figure.dataset.diagramSource;
     if (!source) return;
@@ -42,6 +44,7 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
         const focused = scroll.contains(figure.ownerDocument.activeElement)
           ? (figure.ownerDocument.activeElement as SVGElement | null)?.dataset.visualKey : undefined;
         replaceVisualSvg(scroll, view.svg);
+        activeHosts.add(scroll);
         if (focused) {
           const replacement = Array.from(scroll.querySelectorAll<SVGGElement>('[data-visual-key]'))
             .find(node=>node.dataset.visualKey===focused);
@@ -211,6 +214,20 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
   }
 
   const viewport = enhanceDiagramViewport(article);
+  // The host may replace article HTML without unmounting the runtime.
+  // Cancel detached animations and discard strong references immediately.
+  const lifecycle = new MutationObserver(records => {
+    if (!records.some(record => record.removedNodes.length)) return;
+    for (const host of activeHosts) {
+      if (article.contains(host)) continue;
+      cancelVisualMotion(host);
+      activeHosts.delete(host);
+    }
+    for (const figure of pending) if (!article.contains(figure)) pending.delete(figure);
+    inspection.prune();
+    viewport.prune();
+  });
+  lifecycle.observe(article, { childList: true, subtree: true });
   const destroyToolbar = enhanceDiagramToolbar(article, options, viewport.close);
   article.addEventListener('click',beforeDownload);
   article.addEventListener('input',onInput);
@@ -226,6 +243,9 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
   // Server-rendered markup may be visible before the host attaches listeners.
   article.setAttribute('data-visuals-ready', '');
   return () => {
+    if (destroyed) return;
+    destroyed = true;
+    lifecycle.disconnect();
     article.removeAttribute('data-visuals-ready');
     deactivateControls();
     destroyToolbar();
@@ -235,7 +255,8 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
     article.removeEventListener('change',onInput);
     article.removeEventListener('click',onAction);
     article.removeEventListener('click',onNumberStep);
-    for (const scroll of article.querySelectorAll<HTMLElement>('.book-diagram-scroll')) cancelVisualMotion(scroll);
+    for (const scroll of activeHosts) cancelVisualMotion(scroll);
+    activeHosts.clear();
     destroyPlayback();
     inspection.destroy();
     destroyFieldEditors();

@@ -21,6 +21,8 @@ export function enhanceDiagramViewport(article: HTMLElement) {
   let drag: Drag | undefined;
   let suppressClick: HTMLElement | undefined;
   let fullscreenFocus: HTMLElement | undefined;
+  let destroyed = false;
+  const openFigures = new Set<HTMLElement>();
 
   function hostOf(figure: HTMLElement) {
     return figure.querySelector<HTMLElement>('.book-diagram-scroll');
@@ -64,6 +66,7 @@ export function enhanceDiagramViewport(article: HTMLElement) {
   }
 
   function open(figure: HTMLElement) {
+    openFigures.add(figure);
     figure.setAttribute('data-diagram-explore', '');
     const controls = figure.querySelector<HTMLElement>('.book-diagram-view-controls');
     if (controls) controls.hidden = false;
@@ -79,6 +82,7 @@ export function enhanceDiagramViewport(article: HTMLElement) {
   }
 
   function close(figure: HTMLElement) {
+    openFigures.delete(figure);
     if (!figure.hasAttribute('data-diagram-explore')) return;
     const host = hostOf(figure);
     if (drag?.host === host) endDrag();
@@ -104,6 +108,9 @@ export function enhanceDiagramViewport(article: HTMLElement) {
       } else {
         fullscreenFocus = button;
         await figure.requestFullscreen();
+        if ((destroyed || !article.contains(figure) || !openFigures.has(figure)) && owner.fullscreenElement === figure) {
+          await owner.exitFullscreen();
+        }
       }
     } catch {
       fullscreenFocus = undefined;
@@ -215,9 +222,18 @@ export function enhanceDiagramViewport(article: HTMLElement) {
   owner.addEventListener('fullscreenchange', onFullscreenChange);
   return {
     close,
+    prune() {
+      for (const figure of openFigures) if (!article.contains(figure)) close(figure);
+      if (drag && !article.contains(drag.host)) endDrag();
+      if (suppressClick && !article.contains(suppressClick)) suppressClick = undefined;
+      if (fullscreenFocus && !article.contains(fullscreenFocus)) fullscreenFocus = undefined;
+    },
     destroy() {
+      destroyed = true;
       endDrag();
-      for (const figure of article.querySelectorAll<HTMLElement>('[data-diagram-explore]')) close(figure);
+      for (const figure of openFigures) close(figure);
+      suppressClick = undefined;
+      fullscreenFocus = undefined;
       article.removeEventListener('click', onCapturedClick, true);
       article.removeEventListener('click', onClick);
       article.removeEventListener('keydown', onKeydown);

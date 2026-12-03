@@ -160,11 +160,22 @@ export function enhanceVisualInspection(container: HTMLElement) {
   for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) container.addEventListener(type, hover);
   return {
     refresh,
+    prune() {
+      let changed = false;
+      for (const [figure, selection] of selected) {
+        if (!container.contains(figure)) { selected.delete(figure); changed = true; }
+        else if (!figure.contains(selection.node)) refresh(figure);
+      }
+      if (changed) updateSources();
+    },
     destroy: () => {
       container.removeEventListener('click', activate);
       container.removeEventListener('keydown', keydown);
       for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) container.removeEventListener(type, hover);
+      for (const figure of Array.from(selected.keys())) show(figure);
       selected.clear();
+      paintSources('data-visual-code-hover', []);
+      for (const node of container.querySelectorAll('[data-visual-hover]')) node.removeAttribute('data-visual-hover');
     }
   };
 }

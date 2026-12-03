@@ -100,5 +100,7 @@ export function enhanceDiagramToolbar(article: HTMLElement, options: DiagramClie
   return () => {
     owner.removeEventListener('click', onMenuClick);
     owner.removeEventListener('keydown', onMenuKeydown);
+    for (const menu of article.querySelectorAll<HTMLDetailsElement>('.book-diagram-menu[open]')) closeMenu(menu);
+    for (const dialog of article.querySelectorAll<HTMLDialogElement>('.book-diagram-source-dialog[open]')) dialog.close();
   };
 }
