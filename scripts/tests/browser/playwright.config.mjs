@@ -6,6 +6,8 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 export default defineConfig({
   testDir: '.',
   testMatch: '**/*.spec.mjs',
+  snapshotPathTemplate: '{testDir}/snapshots/{arg}{ext}',
+  updateSnapshots: 'none',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
