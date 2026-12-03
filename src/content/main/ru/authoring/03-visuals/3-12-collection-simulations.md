@@ -1368,3 +1368,150 @@ Enqueue добавляет в конец; Dequeue удаляет первый э
 ## Как это устроено
 
 Все действия составлены из `append`, `remove`, `set` и `reset`. Замена по индексу использует `$map` и `$if`. Вставка сначала добавляет элемент, затем перестраивает список через `$map`; обе операции атомарны. ID по индексу обозначают позиции, а не идентичность объектов. Модели не претендуют на реализацию типов стандартной библиотеки Cvolo, гарантий сложности, роста ёмкости или физического кольцевого буфера.
+
+## Идентичность элементов
+
+В интерактивных коллекциях выше ID описывают позиции, а не объекты. Для демонстрации реального перемещения можно задать состояния со стабильными идентификаторами запросов, даже если их значения совпадают.
+
+```diagram
+{
+  "title": "FIFO: идентичность запросов",
+  "width": 680,
+  "controls": [
+    {
+      "kind": "steps",
+      "id": "step",
+      "label": "Шаг",
+      "options": [
+        {
+          "label": "В очереди",
+          "value": 0
+        },
+        {
+          "label": "Первый запрос обработан",
+          "value": 1
+        }
+      ],
+      "default": 0
+    }
+  ],
+  "motion": {
+    "$switch": "step",
+    "cases": {
+      "0": [
+        {
+          "kind": "move",
+          "from": "processed-a",
+          "to": "request-a"
+        }
+      ],
+      "1": [
+        {
+          "kind": "move",
+          "from": "request-a",
+          "to": "processed-a"
+        }
+      ]
+    }
+  },
+  "body": {
+    "kind": "column",
+    "gap": 34,
+    "children": [
+      {
+        "kind": "group",
+        "title": "Очередь · начало слева",
+        "width": 580,
+        "children": [
+          {
+            "kind": "row",
+            "gap": 10,
+            "children": {
+              "$switch": "step",
+              "cases": {
+                "0": [
+                  {
+                    "kind": "node",
+                    "id": "request-a",
+                    "title": "A: 7",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  },
+                  {
+                    "kind": "node",
+                    "id": "request-b",
+                    "title": "B: 7",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  },
+                  {
+                    "kind": "node",
+                    "id": "request-c",
+                    "title": "C: 9",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  }
+                ],
+                "1": [
+                  {
+                    "kind": "node",
+                    "id": "request-b",
+                    "title": "B: 7",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  },
+                  {
+                    "kind": "node",
+                    "id": "request-c",
+                    "title": "C: 9",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  },
+                  {
+                    "kind": "space",
+                    "width": 114,
+                    "height": 52
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "group",
+        "title": "Обработано",
+        "width": 580,
+        "children": [
+          {
+            "$switch": "step",
+            "cases": {
+              "0": {
+                "kind": "node",
+                "title": "Нет запросов",
+                "width": 114,
+                "height": 52
+              },
+              "1": {
+                "kind": "node",
+                "id": "processed-a",
+                "title": "A: 7",
+                "width": 114,
+                "height": 52,
+                "tone": "success"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "caption": "A и B имеют одинаковое значение 7, но различную идентичность. Уходит именно A; B и C сохраняют свои ID."
+}
+```
+

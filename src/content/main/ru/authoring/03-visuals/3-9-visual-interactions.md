@@ -179,6 +179,47 @@ struct Entry
       "default": 0
     }
   ],
+  "motion": {
+    "$switch": "step",
+    "cases": {
+      "0": [],
+      "1": [
+        {
+          "kind": "swap",
+          "from": "item-4",
+          "to": "item-2"
+        }
+      ],
+      "2": [
+        {
+          "kind": "swap",
+          "from": "item-4",
+          "to": "item-3"
+        }
+      ],
+      "3": [
+        {
+          "kind": "swap",
+          "from": "item-4",
+          "to": "item-1"
+        }
+      ],
+      "4": [
+        {
+          "kind": "swap",
+          "from": "item-3",
+          "to": "item-1"
+        }
+      ],
+      "5": [
+        {
+          "kind": "swap",
+          "from": "item-2",
+          "to": "item-1"
+        }
+      ]
+    }
+  },
   "body": {
     "$switch": "step",
     "cases": {
@@ -186,6 +227,7 @@ struct Entry
         "kind": "row",
         "gap": 12,
         "align": "end",
+        "style": { "padding": 80 },
         "children": [
           {
             "kind": "node",
@@ -237,6 +279,7 @@ struct Entry
         "kind": "row",
         "gap": 12,
         "align": "end",
+        "style": { "padding": 80 },
         "children": [
           {
             "kind": "node",
@@ -288,6 +331,7 @@ struct Entry
         "kind": "row",
         "gap": 12,
         "align": "end",
+        "style": { "padding": 80 },
         "children": [
           {
             "kind": "node",
@@ -339,6 +383,7 @@ struct Entry
         "kind": "row",
         "gap": 12,
         "align": "end",
+        "style": { "padding": 80 },
         "children": [
           {
             "kind": "node",
@@ -390,6 +435,7 @@ struct Entry
         "kind": "row",
         "gap": 12,
         "align": "end",
+        "style": { "padding": 80 },
         "children": [
           {
             "kind": "node",
@@ -441,6 +487,7 @@ struct Entry
         "kind": "row",
         "gap": 12,
         "align": "end",
+        "style": { "padding": 80 },
         "children": [
           {
             "kind": "node",
@@ -510,6 +557,24 @@ struct Entry
       "default": true
     }
   ],
+  "motion": {
+    "$if": {
+      "$var": "expanded"
+    },
+    "then": [
+      {
+        "kind": "reveal",
+        "from": "multiply",
+        "to": "b"
+      },
+      {
+        "kind": "reveal",
+        "from": "multiply",
+        "to": "c"
+      }
+    ],
+    "else": []
+  },
   "body": {
     "kind": "tree",
     "levelGap": 64,
@@ -581,3 +646,309 @@ struct Entry
 ```
 
 Вложенные элементы раскрываются через обычный `toggle` и `$if`. В этом случае состояние влияет на компоновку и экспорт, а стабильные ID сохраняют идентичность узлов. Вложенные свойства инспектора раскрываются независимо от схемы.
+
+## Семантические переходы
+
+Обычное перемещение по стабильному `id` не объясняет появление нового объекта с другим идентификатором. Необязательный массив `motion` задаёт дополнительные эффекты для входа в выбранное состояние. Эффекты можно вычислять через `$switch` и `$if`.
+
+| Эффект | `from` | `to` |
+| --- | --- | --- |
+| `move` | Узел предыдущего состояния, отсутствующий в новом | Новый узел |
+| `copy` | Узел, сохраняющийся в обоих состояниях | Новый узел |
+| `swap` | Первый узел перестановки | Второй узел перестановки |
+| `reveal` | Сохраняющийся родитель | Новый дочерний узел |
+| `flow` | Начало существующей направленной связи | Конец этой связи |
+
+Оба идентификатора обозначают элементы, а не произвольные координаты. До восьми эффектов на состояние. Они выполняются при появлении новой записи в `motion`, а не при каждой перерисовке, и не запускаются при первоначальной загрузке. Если фактические предыдущие узлы отсутствуют (например, при пропуске шага), используется обычный переход. `swap` использует отдельные траектории для узлов неизменного размера при наличии свободного места; добавь отступы для высоких блоков. `flow` проходит по рассчитанной траектории после геометрического перехода. Повторный запуск требует перехода через состояние без этой записи.
+
+Перенос, копирование и раскрытие — визуальные пояснения, а не операции над состоянием. Состояния должны быть заданы отдельно. Экспорт SVG содержит только итоговую схему; при reduced motion эффекты отключаются.
+
+### Перенос владения
+
+```diagram
+{
+  "title": "Перенос владения",
+  "width": 620,
+  "controls": [
+    {
+      "kind": "steps",
+      "id": "step",
+      "label": "Шаг",
+      "options": [
+        {
+          "label": "До переноса",
+          "value": 0
+        },
+        {
+          "label": "После переноса",
+          "value": 1
+        }
+      ],
+      "default": 0
+    }
+  ],
+  "motion": {
+    "$switch": "step",
+    "cases": {
+      "0": [
+        {
+          "kind": "move",
+          "from": "destination",
+          "to": "source"
+        }
+      ],
+      "1": [
+        {
+          "kind": "move",
+          "from": "source",
+          "to": "destination"
+        }
+      ]
+    }
+  },
+  "body": {
+    "kind": "row",
+    "gap": 64,
+    "children": [
+      {
+        "kind": "group",
+        "title": "Владелец A",
+        "width": 208,
+        "children": [
+          {
+            "$switch": "step",
+            "cases": {
+              "0": {
+                "kind": "node",
+                "id": "source",
+                "title": "Buffer",
+                "width": 164,
+                "height": 56,
+                "tone": "owner"
+              },
+              "1": {
+                "kind": "node",
+                "title": "Перемещено",
+                "width": 164,
+                "height": 56,
+                "moved": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "group",
+        "title": "Владелец B",
+        "width": 208,
+        "children": [
+          {
+            "$switch": "step",
+            "cases": {
+              "0": {
+                "kind": "node",
+                "title": "Нет значения",
+                "width": 164,
+                "height": 56
+              },
+              "1": {
+                "kind": "node",
+                "id": "destination",
+                "title": "Buffer",
+                "width": 164,
+                "height": 56,
+                "tone": "success"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "caption": "Учебная модель: объект покидает исходного владельца. Состояние после переноса задано автором."
+}
+```
+
+### Копирование
+```diagram
+{
+  "title": "Копирование значения",
+  "width": 620,
+  "controls": [
+    {
+      "kind": "steps",
+      "id": "step",
+      "label": "Шаг",
+      "options": [
+        {
+          "label": "До копирования",
+          "value": 0
+        },
+        {
+          "label": "После копирования",
+          "value": 1
+        }
+      ],
+      "default": 0
+    }
+  ],
+  "motion": {
+    "$switch": "step",
+    "cases": {
+      "0": [],
+      "1": [
+        {
+          "kind": "copy",
+          "from": "original",
+          "to": "copy"
+        }
+      ]
+    }
+  },
+  "body": {
+    "kind": "row",
+    "gap": 64,
+    "children": [
+      {
+        "kind": "group",
+        "title": "Источник",
+        "width": 208,
+        "children": [
+          {
+            "kind": "node",
+            "id": "original",
+            "title": "42",
+            "width": 164,
+            "height": 56,
+            "tone": "read"
+          }
+        ]
+      },
+      {
+        "kind": "group",
+        "title": "Получатель",
+        "width": 208,
+        "children": [
+          {
+            "$switch": "step",
+            "cases": {
+              "0": {
+                "kind": "node",
+                "title": "Нет значения",
+                "width": 164,
+                "height": 56
+              },
+              "1": {
+                "kind": "node",
+                "id": "copy",
+                "title": "42",
+                "width": 164,
+                "height": 56,
+                "tone": "success"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "caption": "Исходное значение остаётся на месте, получатель получает отдельное значение."
+}
+```
+
+### Передача по связям
+```diagram
+{
+  "title": "Передача данных",
+  "width": 620,
+  "controls": [
+    {
+      "kind": "steps",
+      "id": "step",
+      "label": "Шаг",
+      "options": [
+        {
+          "label": "Готово",
+          "value": 0
+        },
+        {
+          "label": "Разбор",
+          "value": 1
+        },
+        {
+          "label": "Анализ",
+          "value": 2
+        }
+      ],
+      "default": 0
+    }
+  ],
+  "motion": {
+    "$switch": "step",
+    "cases": {
+      "0": [],
+      "1": [
+        {
+          "kind": "flow",
+          "from": "source",
+          "to": "parser"
+        }
+      ],
+      "2": [
+        {
+          "kind": "flow",
+          "from": "parser",
+          "to": "analysis"
+        }
+      ]
+    }
+  },
+  "body": {
+    "kind": "column",
+    "gap": 48,
+    "children": [
+      {
+        "kind": "node",
+        "id": "source",
+        "title": "Исходный текст",
+        "width": 240,
+        "height": 56,
+        "tone": "read"
+      },
+      {
+        "kind": "node",
+        "id": "parser",
+        "title": "Парсер",
+        "width": 240,
+        "height": 56,
+        "tone": "owner"
+      },
+      {
+        "kind": "node",
+        "id": "analysis",
+        "title": "Анализ",
+        "width": 240,
+        "height": 56,
+        "tone": "success"
+      }
+    ]
+  },
+  "edges": [
+    {
+      "from": "source",
+      "to": "parser",
+      "tone": "read",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "from": "parser",
+      "to": "analysis",
+      "tone": "success",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "caption": "Маркер показывает направление передачи по существующей связи, а не выполнение программы."
+}
+```

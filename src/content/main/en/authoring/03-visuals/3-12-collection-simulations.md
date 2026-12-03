@@ -1365,6 +1365,152 @@ Both ends accept insertion and removal. Front and Back show their current values
 }
 ```
 
+## Object identity
+
+The interactive collections above use slot IDs, not object IDs. To demonstrate actual movement, author states with stable request identifiers even when their values are equal.
+
+```diagram
+{
+  "title": "FIFO: request identity",
+  "width": 680,
+  "controls": [
+    {
+      "kind": "steps",
+      "id": "step",
+      "label": "Step",
+      "options": [
+        {
+          "label": "Queued",
+          "value": 0
+        },
+        {
+          "label": "First request processed",
+          "value": 1
+        }
+      ],
+      "default": 0
+    }
+  ],
+  "motion": {
+    "$switch": "step",
+    "cases": {
+      "0": [
+        {
+          "kind": "move",
+          "from": "processed-a",
+          "to": "request-a"
+        }
+      ],
+      "1": [
+        {
+          "kind": "move",
+          "from": "request-a",
+          "to": "processed-a"
+        }
+      ]
+    }
+  },
+  "body": {
+    "kind": "column",
+    "gap": 34,
+    "children": [
+      {
+        "kind": "group",
+        "title": "Queue · front on the left",
+        "width": 580,
+        "children": [
+          {
+            "kind": "row",
+            "gap": 10,
+            "children": {
+              "$switch": "step",
+              "cases": {
+                "0": [
+                  {
+                    "kind": "node",
+                    "id": "request-a",
+                    "title": "A: 7",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  },
+                  {
+                    "kind": "node",
+                    "id": "request-b",
+                    "title": "B: 7",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  },
+                  {
+                    "kind": "node",
+                    "id": "request-c",
+                    "title": "C: 9",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  }
+                ],
+                "1": [
+                  {
+                    "kind": "node",
+                    "id": "request-b",
+                    "title": "B: 7",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  },
+                  {
+                    "kind": "node",
+                    "id": "request-c",
+                    "title": "C: 9",
+                    "width": 114,
+                    "height": 52,
+                    "tone": "read"
+                  },
+                  {
+                    "kind": "space",
+                    "width": 114,
+                    "height": 52
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "group",
+        "title": "Processed",
+        "width": 580,
+        "children": [
+          {
+            "$switch": "step",
+            "cases": {
+              "0": {
+                "kind": "node",
+                "title": "No requests",
+                "width": 114,
+                "height": 52
+              },
+              "1": {
+                "kind": "node",
+                "id": "processed-a",
+                "title": "A: 7",
+                "width": 114,
+                "height": 52,
+                "tone": "success"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "caption": "A and B carry the same value 7 but have different identities. A leaves; B and C retain their IDs."
+}
+```
+
 ## How it works
 
 All actions are composed from `append`, `remove`, `set` and `reset`. Indexed replacement uses `$map` and `$if`. Insertion appends once, then maps the resulting list into the new order; the two operations are atomic. The index-based IDs describe slots, not stable object identity. These models do not claim to implement Cvolo standard library types, complexity guarantees, capacity growth, or a physical ring buffer.
