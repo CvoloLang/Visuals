@@ -567,3 +567,48 @@ test('obsolete edges disappear before the node movement finishes', async ({ page
   await finish(host);
   expect(await numericStyle(node, 'x')).toBe(180);
 });
+
+test('call stack: internal group grows and shrinks with its frames', async ({ page }, testInfo) => {
+  await open(page, '3-14-algorithm-traces');
+  const figure = diagram(page, 2);
+  const group = key(figure, 'element:call-stack-frame');
+  const frame = group.locator('rect');
+  const header = group.locator('text');
+  const start = await numericStyle(frame, 'height');
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect(key(figure, 'element:process')).toHaveCount(1);
+  const expanded = Number(await frame.getAttribute('height'));
+  expect(expanded).toBeGreaterThan(start);
+  expect(await numericStyle(frame, 'height')).toBeCloseTo(start, 0);
+  await seek(figure, 200);
+  expect(await numericStyle(frame, 'height')).toBeGreaterThan(start);
+  expect(await numericStyle(frame, 'height')).toBeLessThan(expanded);
+  expect(await header.evaluate(node => {
+    const value = getComputedStyle(node).transform;
+    const matrix = new DOMMatrix(value === 'none' ? undefined : value);
+    return [matrix.a, matrix.d];
+  })).toEqual([1, 1]);
+  await capture(figure, testInfo, 'call-stack-growth-midpoint');
+  await finish(figure);
+  expect(await numericStyle(frame, 'height')).toBeCloseTo(expanded, 0);
+
+  await figure.locator('[data-diagram-step="-1"]').click();
+  await expect(key(figure, 'element:process')).toHaveCount(0);
+  expect(await numericStyle(frame, 'height')).toBeCloseTo(expanded, 0);
+  await seek(figure, 200);
+  const shrinking = await numericStyle(frame, 'height');
+  expect(shrinking).toBeGreaterThan(start);
+  expect(shrinking).toBeLessThan(expanded);
+  // Reverse while the internal frame is still shrinking.
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect(key(figure, 'element:process')).toHaveCount(1);
+  expect(await numericStyle(frame, 'height')).toBeCloseTo(shrinking, 0);
+  await finish(figure);
+  expect(await numericStyle(frame, 'height')).toBeCloseTo(expanded, 0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await figure.locator('[data-diagram-step="-1"]').click();
+  await expect(key(figure, 'element:process')).toHaveCount(0);
+  expect(await numericStyle(frame, 'height')).toBeCloseTo(start, 0);
+  expect(await frame.evaluate(node => node.getAnimations().length)).toBe(0);
+});

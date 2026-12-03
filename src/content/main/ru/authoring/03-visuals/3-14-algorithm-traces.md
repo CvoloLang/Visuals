@@ -2748,6 +2748,7 @@
       },
       {
         "kind": "group",
+        "id": "call-stack-frame",
         "title": "Вершина → основание",
         "gap": 10,
         "children": {

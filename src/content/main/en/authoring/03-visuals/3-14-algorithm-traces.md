@@ -2748,6 +2748,7 @@ Step through nested calls and returns. The same frame keeps its ID while suspend
       },
       {
         "kind": "group",
+        "id": "call-stack-frame",
         "title": "Top → bottom",
         "gap": 10,
         "children": {
