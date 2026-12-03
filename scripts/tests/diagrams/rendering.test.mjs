@@ -397,10 +397,13 @@ test('vertical memory preserves byte proportions, offsets, segment IDs and label
   const view = renderDiagramView(source).svg;
   const rectangles = [...view.matchAll(/data-visual-key="segment:memory:[^"]+"[^>]*>.*?<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map(match => match.slice(1).map(Number));
   assert.equal(rectangles.length, 3);
-  assert.deepEqual(rectangles.map(rect => rect[3]), [20, 60, 80]);
+  assert.deepEqual(rectangles.map(rect => Math.round(rect[3] * 10) / 10), [18.4, 56.8, 78.4]);
   assert.equal(new Set(rectangles.map(rect => rect[0])).size, 1);
-  assert.equal(rectangles[1][1], rectangles[0][1] + rectangles[0][3]);
-  assert.equal(rectangles[2][1], rectangles[1][1] + rectangles[1][3]);
+  assert.ok(Math.abs(rectangles[1][1] - rectangles[0][1] - rectangles[0][3] - 3.2) < .001);
+  assert.ok(Math.abs(rectangles[2][1] - rectangles[1][1] - rectangles[1][3] - 3.2) < .001);
+  const { verticalMemoryGeometry } = await import('../../../packages/visuals/src/render/layout.ts');
+  const { parse } = await import('../../../packages/visuals/src/render/parse.ts');
+  assert.deepEqual(verticalMemoryGeometry(parse(source).body).segments.map(entry => [entry.offset, entry.height]), [[0,20],[1,60],[4,80]]);
   for (const theme of ['light', 'dark']) {
     const svg = renderDiagramSvg(source, theme);
     assert.match(svg, /Padding · 3 B/);
@@ -476,4 +479,22 @@ test('viewport controls are opt-in HTML and never enter the portable SVG', () =>
     assert.doesNotMatch(figure, /data-diagram-explore=/);
   }
   assert.doesNotMatch(renderDiagramSvg(source), /data-diagram-viewport-action|diagram-zoom/);
+});
+
+test('adjacent memory outlines do not cover a selected segment border', async () => {
+  const { renderDiagramView } = await import('../../../packages/visuals/src/index.ts');
+  for (const orientation of ['horizontal', 'vertical']) {
+    const source = JSON.stringify({ body: { kind: 'memory-layout', id: 'memory', orientation, scale: 40,
+      segments: [
+        { id: 'integer', name: 'Integer', bytes: 4, tone: 'owner', description: 'Integer' },
+        { id: 'floating', name: 'Floating', bytes: 4, description: 'Floating' }
+      ] } });
+    const svg = renderDiagramView(source).svg;
+    const rects = [...svg.matchAll(/data-visual-key="segment:memory:[^"]+"[^>]*>.*?<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map(match => match.slice(1).map(Number));
+    assert.equal(rects.length, 2);
+    const axis = orientation === 'horizontal' ? 0 : 1;
+    const gap = rects[1][axis] - rects[0][axis] - rects[0][axis + 2];
+    assert.ok(gap > 2.5, 'inspection outlines must not overlap');
+    assert.ok(Math.abs(rects[1][axis] + rects[1][axis + 2] - rects[0][axis] - 320) < .001);
+  }
 });
