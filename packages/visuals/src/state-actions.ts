@@ -14,6 +14,7 @@ export type DiagramAction = {
   id: string;
   label: string;
   enabledWhen?: unknown;
+  toolbar?: boolean;
   updates: Update[];
 };
 
@@ -52,10 +53,11 @@ function readActions(source: string): DiagramAction[] {
   if (!Array.isArray(input) || input.length > 12) fail('actions must be an array of at most 12 actions');
   const identifiers = new Set<string>();
   const actions = input.map(raw => {
-    const action = record(raw, ['id', 'label', 'enabledWhen', 'updates'], 'action');
+    const action = record(raw, ['id', 'label', 'enabledWhen', 'updates', 'toolbar'], 'action');
     const id = identifier(action.id);
     if (identifiers.has(id)) fail('duplicate action ' + id);
     identifiers.add(id);
+    if (action.toolbar !== undefined && typeof action.toolbar !== 'boolean') fail('action toolbar must be boolean');
     const label = action.label;
     if (typeof label !== 'string' || !label.trim() || label.length > 120) fail('invalid action label');
     if (!Array.isArray(action.updates) || action.updates.length < 1 || action.updates.length > 8) {
@@ -78,7 +80,7 @@ function readActions(source: string): DiagramAction[] {
       if (op !== 'remove' && Object.hasOwn(update, 'index')) fail('unexpected action index');
       return { target, op, value: update.value, index: update.index };
     });
-    return { id, label, enabledWhen: action.enabledWhen, updates };
+    return { id, label, enabledWhen: action.enabledWhen, toolbar: action.toolbar as boolean | undefined, updates };
   });
   actionDefinitions.set(document, actions);
   return actions;

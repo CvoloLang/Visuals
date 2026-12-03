@@ -40,17 +40,20 @@ export function paintText(lines: TextLine[], x: number, y: number, centered: boo
 // Groups wrap only an element's own shapes, never its descendants. This
 // keeps independent animation transforms from being applied twice.
 function visualGroup(content: string, theme: Theme, key: string | undefined,
-  info: { link?: string; description?: string; inspector?: InspectorDetails }, label: string): string {
+  info: { link?: string; description?: string; inspector?: InspectorDetails; action?: string; pressed?: boolean; actionEnabled?: boolean }, label: string): string {
   if (!content) return content;
   const inspect = Boolean(info.link || info.description || info.inspector);
   const title = inspect ? '<title>' + escapeXml(label + (info.description ? ': ' + info.description : '')) + '</title>' : '';
   if (theme !== 'book') return inspect ? '<g>' + title + content + '</g>' : content;
   if (!key && !inspect) return content;
+  const action = info.action ? ' data-visual-action="' + escapeXml(info.action) + '" role="button" tabindex="' +
+    (info.actionEnabled ? '0' : '-1') + '" aria-disabled="' + String(!info.actionEnabled) + '" aria-label="' + escapeXml(label) + '"' +
+    (info.pressed === undefined ? '' : ' aria-pressed="' + String(info.pressed) + '"') : '';
   return '<g' + (key ? ' data-visual-key="' + escapeXml(key) + '"' : '') +
     (inspect ? ' data-visual-inspect="" data-visual-label="' + escapeXml(label) + '" data-visual-description="' +
       escapeXml(info.description ?? '') + '"' + (info.link ? ' data-visual-link="' + escapeXml(info.link) + '"' : '') +
       (info.inspector ? ' data-visual-details="' + escapeXml(JSON.stringify(info.inspector)) + '"' : '') +
-      ' tabindex="0" role="button" aria-pressed="false" aria-label="' + escapeXml(label) + '"' : '') +
+      ' tabindex="0" role="button" aria-pressed="false" aria-label="' + escapeXml(label) + '"' : '') + action +
     '>' + title + content + '</g>';
 }
 
@@ -99,7 +102,8 @@ export function paint(layout: Layout, theme: Theme, cell = false): string {
     parts.push(paintText(lines, x, y, align === 'center', theme, moved ? 'error' : tone, style.textColor, align));
   }
   const own = visualGroup(parts.join(''), theme, element.id ? 'element:' + element.id : undefined,
-    element, element.title ?? element.code ?? element.text ?? element.id ?? kind);
+    element, element.action ? [element.title, element.text].filter(Boolean).join(' ') || element.id! :
+      element.title ?? element.code ?? element.text ?? element.id ?? kind);
   return own + children.map(child => paint(child, theme, kind === 'cells')).join('');
 }
 

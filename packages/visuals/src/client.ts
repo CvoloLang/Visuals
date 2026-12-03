@@ -136,19 +136,29 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
     }
   }
 
-  function onAction(event: MouseEvent) {
+  function onAction(event: Event) {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLButtonElement>('[data-diagram-action]');
-    const figure = button?.closest<HTMLElement>('[data-diagram-source]');
+    const button = event.target.closest<HTMLButtonElement>('button[data-diagram-action]');
+    const node = event.target.closest<SVGGElement>('[data-visual-action]');
+    const target = button ?? node;
+    const figure = target?.closest<HTMLElement>('[data-diagram-source]');
     const source = figure?.dataset.diagramSource;
-    const actionId = button?.dataset.diagramAction;
-    if (!button || button.disabled || !figure || !source || !actionId || !article.contains(figure)) return;
+    const actionId = button?.dataset.diagramAction ?? node?.dataset.visualAction;
+    if (!target || button?.disabled || node?.getAttribute('aria-disabled') === 'true' ||
+      !figure || !source || !actionId || !article.contains(figure)) return;
     try {
       const previous = states.get(figure) ?? getState(getControls(source));
       commitState(figure, source, previous, applyAction(source, previous, actionId), true);
     } catch (cause) {
       showError(figure, cause);
     }
+  }
+
+  function onActionKeydown(event: KeyboardEvent) {
+    if (!(event.target instanceof Element) || !event.target.closest('[data-visual-action]') ||
+      (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    onAction(event);
   }
 
   function onInput(event: Event) {
@@ -233,6 +243,7 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
   article.addEventListener('input',onInput);
   article.addEventListener('change',onInput);
   article.addEventListener('click',onAction);
+  article.addEventListener('keydown', onActionKeydown);
   article.addEventListener('click',onNumberStep);
   const destroyFieldEditors = enhanceFieldEditors(article);
   const destroyNumberEditors = enhanceNumberEditors(article);
@@ -254,6 +265,7 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
     article.removeEventListener('input',onInput);
     article.removeEventListener('change',onInput);
     article.removeEventListener('click',onAction);
+    article.removeEventListener('keydown', onActionKeydown);
     article.removeEventListener('click',onNumberStep);
     for (const scroll of activeHosts) cancelVisualMotion(scroll);
     activeHosts.clear();

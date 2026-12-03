@@ -1937,6 +1937,28 @@
                   "$ref": "#/$defs/expression"
                 }
               ]
+            },
+            "action": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(?!constructor$|prototype$|__proto__$)[A-Za-z][A-Za-z0-9_-]*$",
+                  "maxLength": 120
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "pressed": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
             }
           },
           "required": [
@@ -2609,6 +2631,61 @@
                     "orientation"
                   ]
                 }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "const": "node"
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "inspector"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "description"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "link"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "pressed"
+                ]
+              },
+              "then": {
+                "required": [
+                  "action"
+                ]
               }
             }
           ]
@@ -4537,6 +4614,9 @@
           },
           "maxItems": 8,
           "minItems": 1
+        },
+        "toolbar": {
+          "type": "boolean"
         }
       },
       "required": [

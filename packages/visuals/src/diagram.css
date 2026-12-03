@@ -475,3 +475,8 @@
 .book-diagram:fullscreen > .book-diagram-controls { flex: none; max-height: 35dvh; overflow: auto; }
 .book-diagram:fullscreen > .book-diagram-view-controls { flex: none; }
 .book-diagram:fullscreen[data-diagram-explore] .book-diagram-scroll { flex: 1 0 160px; min-height: 160px; max-height: none; }
+
+/* Action nodes use the authored tone for selection; keyboard focus is distinct. */
+.book-diagram [data-visual-action] { cursor: pointer; outline: none; }
+.book-diagram [data-visual-action][aria-disabled=true] { cursor: default; }
+.book-diagram [data-visual-action]:not([aria-disabled=true]):is(:hover,:focus-visible) > rect { stroke-width: 2.5; }

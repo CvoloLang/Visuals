@@ -6,6 +6,7 @@ import { collect, measure, shift, textWidth, wrap } from './layout.ts';
 import { color, paint, paintText } from './svg.ts';
 import { edgeAnnotations, paintEdge, route } from './edges.ts';
 import { fail } from './validation.ts';
+import { getActions, isActionEnabled } from '../state-actions.ts';
 
 /** Only bounds are mutable during positioning. Share validated element and
  * text data, but give each viewport its own coordinate tree. */
@@ -15,6 +16,18 @@ function copyLayout(layout: Layout): Layout {
 
 function prepare(source: string, state: State, windows: NumberWindows) {
   const diagram = parse(materializeDiagram(source, state, windows));
+  // Resolve action references against the authored definitions, not DOM data.
+  let actions: ReturnType<typeof getActions> | undefined;
+  function bind(element: Diagram['body']) {
+    if (element.action) {
+      actions ??= getActions(source);
+      const action = actions.find(item => item.id === element.action);
+      if (!action) fail('unknown node action ' + element.action);
+      element.actionEnabled = isActionEnabled(source, state, action);
+    }
+    element.children.forEach(bind);
+  }
+  bind(diagram.body);
   return { diagram, layout: measure(diagram.body) };
 }
 

@@ -20,6 +20,10 @@ export type Element = {
   icon?: VisualIcon;
   codeBlock?: ReturnType<typeof parseCodeBlock>;
   inspector?: InspectorDetails;
+  /** An action node invokes a validated state action, independently of inspection. */
+  action?: string;
+  pressed?: boolean;
+  actionEnabled?: boolean;
   id?: string;
   link?: string;
   description?: string;

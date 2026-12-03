@@ -55,7 +55,8 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<button type="button" data-diagram-size>' + toolbarIcon('expand') +
     '<span class="book-diagram-show-native">' + (ru ? 'Исходный размер' : 'Original size') + '</span>' +
     '<span class="book-diagram-show-fit">' + (ru ? 'Вписать в ширину' : 'Fit to width') + '</span></button></div></details></div>';
-  const actionMarkup = actions.length ? '<div class="book-diagram-actions">' + actions.map(action =>
+  const toolbarActions = actions.filter(action => action.toolbar !== false);
+  const actionMarkup = toolbarActions.length ? '<div class="book-diagram-actions">' + toolbarActions.map(action =>
     '<button type="button" data-diagram-action="' + action.id + '"' + (isActionEnabled(source, state, action) ? '' : ' disabled') +
     '>' + escapeXml(action.label) + '</button>').join('') + '</div>' : '';
   const controlMarkup = renderControls(controls, filename, ru, source, state) + actionMarkup;

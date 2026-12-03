@@ -102,10 +102,17 @@ export function parse(source: string): Diagram {
   function parseElement(value: unknown, depth: number, location: string): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation'], 'element');
+    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation', 'action', 'pressed'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
+    const action = string(item.action, 'action', 120);
+    if (action !== undefined && (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(action) ||
+      kind !== 'node' || !id || item.inspector !== undefined || item.link !== undefined ||
+      item.description !== undefined)) fail('action requires a keyed node without inspection');
+    if (item.pressed !== undefined && (!action || typeof item.pressed !== 'boolean')) {
+      fail('pressed requires an action and a boolean');
+    }
     if (id) {
       if (ids.has(id)) fail('duplicate id ' + id);
       ids.add(id);
@@ -132,7 +139,7 @@ export function parse(source: string): Diagram {
     const max = number(item.max, 'max', 0.000001, Number.MAX_SAFE_INTEGER);
     if (kind === 'bar' && (plotValue === undefined || max === undefined || plotValue > max)) fail('bar requires 0 <= value <= max');
     return {
-      kind, icon, codeBlock, id, inspector: parseInspector(item.inspector), link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, orientation, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
+      kind, icon, codeBlock, id, action, pressed: item.pressed as boolean | undefined, inspector: parseInspector(item.inspector), link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, orientation, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
       title: string(item.title, 'title'), code: string(item.code, 'code', 2048), text: string(item.text, 'text'),
       tone: choice(item.tone, tones, 'tone') ?? 'neutral', style: parseStyle(item.style),
       moved: item.moved === true,
