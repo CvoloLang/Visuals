@@ -378,3 +378,35 @@ test('Book: call stack and BFS steps retain frames and visit the shared destinat
   await expect(key(graph, 'frontier')).toContainText('—');
   await expect(next(graph)).toBeDisabled();
 });
+
+test('List: click and keyboard select a cell for editing, and toggle selection off', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-12-collection-simulations');
+  const list = figure(page, 0);
+  const cell = index => list.locator('[data-visual-key="element:slot-' + index + '"]');
+  const value = list.locator('input[data-diagram-control="value"]');
+  const index = list.locator('input[data-diagram-control="index"]');
+  await cell(0).click();
+  await expect(index).toHaveValue('0');
+  await expect(value).toHaveValue('10');
+  await expect(cell(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(cell(1)).toHaveAttribute('aria-pressed', 'false');
+  await value.fill('77');
+  await action(list, 'replace').click();
+  await expect(cell(0)).toContainText('77');
+  await expect(cell(1)).toContainText('20');
+  await cell(0).click();
+  await expect(index).toHaveValue('-1');
+  await expect(cell(0)).toHaveAttribute('aria-pressed', 'false');
+  await expect(action(list, 'replace')).toBeDisabled();
+  await expect(action(list, 'remove')).toBeDisabled();
+  await expect(action(list, 'insert')).toBeDisabled();
+  await cell(2).focus();
+  await cell(2).press('Enter');
+  await expect(value).toHaveValue('30');
+  await expect(cell(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(cell(2)).toBeFocused();
+  await cell(2).press('Space');
+  await expect(cell(2)).toHaveAttribute('aria-pressed', 'false');
+  await expect(list.locator('[data-diagram-error]')).toBeHidden();
+});

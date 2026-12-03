@@ -231,3 +231,40 @@ test('cached authored definitions never share public mutations or reader state',
   for (let index = 0; index < 20; index++) getControls(JSON.stringify({ body: { kind: 'node', title: String(index) } }));
   assert.deepEqual(getControls(source)[0].default, [1]);
 });
+
+for (const locale of ['en', 'ru']) {
+  test('List cells select, load and deselect indexed values (' + locale + ')', async () => {
+    const { getControls, getState, getActions, applyAction, isActionEnabled, renderDiagramView } = await import('../../../packages/visuals/src/index.ts');
+    const url = new URL('../../../src/content/main/' + locale + '/authoring/03-visuals/3-12-collection-simulations.md', import.meta.url);
+    const [{ source }] = extractDiagrams(await readFile(url, 'utf8'));
+    const controls = getControls(source);
+    let state = getState(controls);
+    const actions = getActions(source);
+    const enabled = id => isActionEnabled(source, state, actions.find(action => action.id === id));
+    const select = id => { state = applyAction(source, state, 'select-' + id); };
+    select(0);
+    assert.equal(state.index, 0);
+    assert.equal(state.value, 10);
+    state = getState(controls, { ...state, value: -7 });
+    state = applyAction(source, state, 'replace');
+    assert.deepEqual(state.items, [-7, 20, 30]);
+    select(0);
+    assert.equal(state.index, -1);
+    assert.equal(state.value, -7);
+    assert.equal(enabled('replace'), false);
+    assert.equal(enabled('remove'), false);
+    assert.equal(enabled('insert'), false);
+    assert.doesNotMatch(renderDiagramView(source, state).svg, /aria-pressed="true"/);
+    select(2);
+    assert.equal(state.index, 2);
+    assert.equal(state.value, 30);
+    assert.match(renderDiagramView(source, state).svg, /data-visual-key="element:slot-2"[^>]*aria-pressed="true"/);
+    state = applyAction(source, state, 'clear');
+    assert.equal(state.index, -1);
+    assert.equal(enabled('select-0'), false);
+    assert.throws(() => select(0), /disabled/);
+    assert.equal(actions.filter(action => action.toolbar === false).length, 6);
+    assert.doesNotMatch(renderDiagramFigure(source, locale, 'list-selection'), /<button[^>]*data-diagram-action="select-/);
+    assert.doesNotMatch(renderDiagramSvg(source, 'light', state), /data-visual-action/);
+  });
+}

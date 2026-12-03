@@ -6,6 +6,8 @@ These live models use the same bounded `list` state and declarative actions. The
 
 Add appends; Insert inserts at an index (including Count); Set at index replaces an existing value; RemoveAt deletes an existing item. Invalid indices disable the relevant action.
 
+Click a cell to select it and load its current value into Value. Edit the value and press Set at index. Click the selected cell again to deselect it (index −1); indexed actions are disabled until a new selection. Enter and Space also work.
+
 ```diagram
 {
   "title": "List",
@@ -35,7 +37,7 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
       "kind": "number",
       "id": "index",
       "label": "Index",
-      "min": 0,
+      "min": -1,
       "max": 5,
       "default": 1
     }
@@ -80,22 +82,36 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
         "$op": "and",
         "args": [
           {
-            "$op": "lt",
-            "args": [
-              {
-                "$ref": "count"
-              },
-              6
-            ]
-          },
-          {
-            "$op": "lte",
+            "$op": "gte",
             "args": [
               {
                 "$var": "index"
               },
+              0
+            ]
+          },
+          {
+            "$op": "and",
+            "args": [
               {
-                "$ref": "count"
+                "$op": "lt",
+                "args": [
+                  {
+                    "$ref": "count"
+                  },
+                  6
+                ]
+              },
+              {
+                "$op": "lte",
+                "args": [
+                  {
+                    "$var": "index"
+                  },
+                  {
+                    "$ref": "count"
+                  }
+                ]
               }
             ]
           }
@@ -175,13 +191,27 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
       "id": "replace",
       "label": "Set at index",
       "enabledWhen": {
-        "$op": "lt",
+        "$op": "and",
         "args": [
           {
-            "$var": "index"
+            "$op": "gte",
+            "args": [
+              {
+                "$var": "index"
+              },
+              0
+            ]
           },
           {
-            "$ref": "count"
+            "$op": "lt",
+            "args": [
+              {
+                "$var": "index"
+              },
+              {
+                "$ref": "count"
+              }
+            ]
           }
         ]
       },
@@ -222,13 +252,27 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
       "id": "remove",
       "label": "RemoveAt",
       "enabledWhen": {
-        "$op": "lt",
+        "$op": "and",
         "args": [
           {
-            "$var": "index"
+            "$op": "gte",
+            "args": [
+              {
+                "$var": "index"
+              },
+              0
+            ]
           },
           {
-            "$ref": "count"
+            "$op": "lt",
+            "args": [
+              {
+                "$var": "index"
+              },
+              {
+                "$ref": "count"
+              }
+            ]
           }
         ]
       },
@@ -259,6 +303,11 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
           "target": "items",
           "op": "set",
           "value": []
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": -1
         }
       ]
     },
@@ -277,6 +326,366 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
         {
           "target": "index",
           "op": "reset"
+        }
+      ]
+    },
+    {
+      "id": "select-0",
+      "label": "Select cell 0",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          0,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                0
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                0
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                0
+              ]
+            },
+            "then": -1,
+            "else": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-1",
+      "label": "Select cell 1",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          1,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                1
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                1
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                1
+              ]
+            },
+            "then": -1,
+            "else": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-2",
+      "label": "Select cell 2",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          2,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                2
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                2
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                2
+              ]
+            },
+            "then": -1,
+            "else": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-3",
+      "label": "Select cell 3",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          3,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                3
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                3
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                3
+              ]
+            },
+            "then": -1,
+            "else": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-4",
+      "label": "Select cell 4",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          4,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                4
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                4
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                4
+              ]
+            },
+            "then": -1,
+            "else": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-5",
+      "label": "Select cell 5",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          5,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                5
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                5
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                5
+              ]
+            },
+            "then": -1,
+            "else": 5
+          }
         }
       ]
     }
@@ -314,13 +723,27 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
             "title": "At index",
             "code": {
               "$if": {
-                "$op": "lt",
+                "$op": "and",
                 "args": [
                   {
-                    "$var": "index"
+                    "$op": "gte",
+                    "args": [
+                      {
+                        "$var": "index"
+                      },
+                      0
+                    ]
                   },
                   {
-                    "$ref": "count"
+                    "$op": "lt",
+                    "args": [
+                      {
+                        "$var": "index"
+                      },
+                      {
+                        "$ref": "count"
+                      }
+                    ]
                   }
                 ]
               },
@@ -407,6 +830,25 @@ Add appends; Insert inserts at an index (including Count); Set at index replaces
                 },
                 "then": "owner",
                 "else": "read"
+              },
+              "action": {
+                "$concat": [
+                  "select-",
+                  {
+                    "$var": "position"
+                  }
+                ]
+              },
+              "pressed": {
+                "$op": "eq",
+                "args": [
+                  {
+                    "$var": "position"
+                  },
+                  {
+                    "$var": "index"
+                  }
+                ]
               }
             }
           },

@@ -6,6 +6,8 @@
 
 Add добавляет в конец; Insert вставляет по индексу (включая Count); «Заменить» меняет существующее значение; RemoveAt удаляет элемент. При недопустимом индексе соответствующая кнопка недоступна.
 
+Щёлкните по ячейке, чтобы выбрать её и подставить текущее значение в поле «Значение». Измените его и нажмите «Заменить». Повторный щелчок снимает выделение (индекс −1); действия по индексу отключаются до нового выбора. Также работают Enter и пробел.
+
 ```diagram
 {
   "title": "List",
@@ -35,7 +37,7 @@ Add добавляет в конец; Insert вставляет по индек�
       "kind": "number",
       "id": "index",
       "label": "Индекс",
-      "min": 0,
+      "min": -1,
       "max": 5,
       "default": 1
     }
@@ -80,22 +82,36 @@ Add добавляет в конец; Insert вставляет по индек�
         "$op": "and",
         "args": [
           {
-            "$op": "lt",
-            "args": [
-              {
-                "$ref": "count"
-              },
-              6
-            ]
-          },
-          {
-            "$op": "lte",
+            "$op": "gte",
             "args": [
               {
                 "$var": "index"
               },
+              0
+            ]
+          },
+          {
+            "$op": "and",
+            "args": [
               {
-                "$ref": "count"
+                "$op": "lt",
+                "args": [
+                  {
+                    "$ref": "count"
+                  },
+                  6
+                ]
+              },
+              {
+                "$op": "lte",
+                "args": [
+                  {
+                    "$var": "index"
+                  },
+                  {
+                    "$ref": "count"
+                  }
+                ]
               }
             ]
           }
@@ -175,13 +191,27 @@ Add добавляет в конец; Insert вставляет по индек�
       "id": "replace",
       "label": "Заменить",
       "enabledWhen": {
-        "$op": "lt",
+        "$op": "and",
         "args": [
           {
-            "$var": "index"
+            "$op": "gte",
+            "args": [
+              {
+                "$var": "index"
+              },
+              0
+            ]
           },
           {
-            "$ref": "count"
+            "$op": "lt",
+            "args": [
+              {
+                "$var": "index"
+              },
+              {
+                "$ref": "count"
+              }
+            ]
           }
         ]
       },
@@ -222,13 +252,27 @@ Add добавляет в конец; Insert вставляет по индек�
       "id": "remove",
       "label": "RemoveAt",
       "enabledWhen": {
-        "$op": "lt",
+        "$op": "and",
         "args": [
           {
-            "$var": "index"
+            "$op": "gte",
+            "args": [
+              {
+                "$var": "index"
+              },
+              0
+            ]
           },
           {
-            "$ref": "count"
+            "$op": "lt",
+            "args": [
+              {
+                "$var": "index"
+              },
+              {
+                "$ref": "count"
+              }
+            ]
           }
         ]
       },
@@ -259,6 +303,11 @@ Add добавляет в конец; Insert вставляет по индек�
           "target": "items",
           "op": "set",
           "value": []
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": -1
         }
       ]
     },
@@ -277,6 +326,366 @@ Add добавляет в конец; Insert вставляет по индек�
         {
           "target": "index",
           "op": "reset"
+        }
+      ]
+    },
+    {
+      "id": "select-0",
+      "label": "Выбрать ячейку 0",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          0,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                0
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                0
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                0
+              ]
+            },
+            "then": -1,
+            "else": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-1",
+      "label": "Выбрать ячейку 1",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          1,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                1
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                1
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                1
+              ]
+            },
+            "then": -1,
+            "else": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-2",
+      "label": "Выбрать ячейку 2",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          2,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                2
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                2
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                2
+              ]
+            },
+            "then": -1,
+            "else": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-3",
+      "label": "Выбрать ячейку 3",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          3,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                3
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                3
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                3
+              ]
+            },
+            "then": -1,
+            "else": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-4",
+      "label": "Выбрать ячейку 4",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          4,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                4
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                4
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                4
+              ]
+            },
+            "then": -1,
+            "else": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "select-5",
+      "label": "Выбрать ячейку 5",
+      "toolbar": false,
+      "enabledWhen": {
+        "$op": "lt",
+        "args": [
+          5,
+          {
+            "$ref": "count"
+          }
+        ]
+      },
+      "updates": [
+        {
+          "target": "value",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                5
+              ]
+            },
+            "then": {
+              "$var": "value"
+            },
+            "else": {
+              "$op": "at",
+              "args": [
+                {
+                  "$var": "items"
+                },
+                5
+              ]
+            }
+          }
+        },
+        {
+          "target": "index",
+          "op": "set",
+          "value": {
+            "$if": {
+              "$op": "eq",
+              "args": [
+                {
+                  "$var": "index"
+                },
+                5
+              ]
+            },
+            "then": -1,
+            "else": 5
+          }
         }
       ]
     }
@@ -314,13 +723,27 @@ Add добавляет в конец; Insert вставляет по индек�
             "title": "По индексу",
             "code": {
               "$if": {
-                "$op": "lt",
+                "$op": "and",
                 "args": [
                   {
-                    "$var": "index"
+                    "$op": "gte",
+                    "args": [
+                      {
+                        "$var": "index"
+                      },
+                      0
+                    ]
                   },
                   {
-                    "$ref": "count"
+                    "$op": "lt",
+                    "args": [
+                      {
+                        "$var": "index"
+                      },
+                      {
+                        "$ref": "count"
+                      }
+                    ]
                   }
                 ]
               },
@@ -407,6 +830,25 @@ Add добавляет в конец; Insert вставляет по индек�
                 },
                 "then": "owner",
                 "else": "read"
+              },
+              "action": {
+                "$concat": [
+                  "select-",
+                  {
+                    "$var": "position"
+                  }
+                ]
+              },
+              "pressed": {
+                "$op": "eq",
+                "args": [
+                  {
+                    "$var": "position"
+                  },
+                  {
+                    "$var": "index"
+                  }
+                ]
               }
             }
           },
