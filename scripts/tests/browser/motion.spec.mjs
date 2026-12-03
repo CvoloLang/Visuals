@@ -220,3 +220,197 @@ test('interrupted disappearance: returning IDs resume from their visible opacity
   await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
   expect(await numericStyle(returning, 'opacity')).toBe(1);
 });
+
+/** Read actual displayed bounds in SVG coordinates, including CSS motion.
+ * Page scrolling must not affect assertions about an object's position. */
+async function displayedBox(locator) {
+  return locator.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const matrix = node.ownerSVGElement.getScreenCTM();
+    const inverse = new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f]).inverse();
+    const a = new DOMPoint(rect.left, rect.top).matrixTransform(inverse);
+    const b = new DOMPoint(rect.right, rect.bottom).matrixTransform(inverse);
+    return { x: a.x, y: a.y, right: b.x, bottom: b.y };
+  });
+}
+
+function expectSamePosition(actual, expected) {
+  expect(actual.x).toBeCloseTo(expected.x, 0);
+  expect(actual.y).toBeCloseTo(expected.y, 0);
+}
+
+test('semantic move: ownership leaves the source and an interrupted reverse continues from the displayed position', async ({ page }, testInfo) => {
+  await open(page, '3-9-visual-interactions');
+  const figure = diagram(page, 3);
+  const source = key(figure, 'element:source').locator('rect');
+  const destination = key(figure, 'element:destination').locator('rect');
+  const start = await displayedBox(source);
+  expect(await figure.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect(destination).toHaveCount(1);
+  await expect(source).toHaveCount(0);
+  await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
+  expectSamePosition(await displayedBox(destination), start);
+  const target = Number(await destination.getAttribute('x'));
+  await seek(figure, 100);
+  const middle = await displayedBox(destination);
+  expect(middle.x).toBeGreaterThan(start.x);
+  expect(middle.x).toBeLessThan(target);
+  await capture(figure, testInfo, 'transfer-midpoint');
+  await figure.locator('[data-diagram-step="-1"]').click();
+  await expect(source).toHaveCount(1);
+  await expect(destination).toHaveCount(0);
+  expectSamePosition(await displayedBox(source), middle);
+  await finish(figure);
+  expectSamePosition(await displayedBox(source), start);
+  await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
+});
+
+test('semantic copy: the source remains while a separate destination travels into place', async ({ page }, testInfo) => {
+  await open(page, '3-9-visual-interactions');
+  const figure = diagram(page, 4);
+  const source = key(figure, 'element:original').locator('rect');
+  const copy = key(figure, 'element:copy').locator('rect');
+  const start = await displayedBox(source);
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect(copy).toHaveCount(1);
+  expectSamePosition(await displayedBox(copy), start);
+  expectSamePosition(await displayedBox(source), start);
+  await seek(figure, 100);
+  expect((await displayedBox(copy)).x).toBeGreaterThan(start.x);
+  expectSamePosition(await displayedBox(source), start);
+  await capture(figure, testInfo, 'copy-midpoint');
+  await finish(figure);
+  expect((await displayedBox(copy)).x).toBeCloseTo(Number(await copy.getAttribute('x')), 0);
+  await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
+});
+
+test('semantic swap: unequal-height sorting blocks travel through separate lanes', async ({ page }, testInfo) => {
+  await open(page, '3-9-visual-interactions');
+  const figure = diagram(page, 1);
+  const a = key(figure, 'element:item-4').locator('rect');
+  const b = key(figure, 'element:item-2').locator('rect');
+  const beforeA = await displayedBox(a);
+  const beforeB = await displayedBox(b);
+  expect(beforeA.x).toBeLessThan(beforeB.x);
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect.poll(async () => Number(await a.getAttribute('x'))).toBeGreaterThan(beforeA.x);
+  expectSamePosition(await displayedBox(a), beforeA);
+  expectSamePosition(await displayedBox(b), beforeB);
+  await seek(figure, 60);
+  const middleA = await displayedBox(a), middleB = await displayedBox(b);
+  expect(middleA.x).toBeGreaterThan(beforeA.x);
+  expect(middleB.x).toBeLessThan(beforeB.x);
+  expect(middleA.bottom).toBeLessThan(middleB.y);
+  await capture(figure, testInfo, 'swap-midpoint');
+  await finish(figure);
+  expect((await displayedBox(a)).x).toBeGreaterThan((await displayedBox(b)).x);
+  expect((await displayedBox(a)).y).toBeCloseTo(beforeA.y, 0);
+});
+
+test('semantic reveal: children enter from their parent direction and retain final geometry', async ({ page }, testInfo) => {
+  await open(page, '3-9-visual-interactions');
+  const figure = diagram(page, 2);
+  const toggle = figure.locator('input[data-diagram-control="expanded"]');
+  const child = key(figure, 'element:b');
+  await toggle.uncheck();
+  await expect(child).toHaveCount(0);
+  await finish(figure);
+  await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
+  await toggle.check();
+  await expect(child).toHaveCount(1);
+  expect(await numericStyle(child, 'opacity')).toBeLessThan(.05);
+  const initial = await displayedBox(child.locator('rect'));
+  const targetY = Number(await child.locator('rect').getAttribute('y'));
+  expect(initial.y).toBeLessThan(targetY);
+  await seek(figure, 120);
+  expect(await numericStyle(child, 'opacity')).toBeGreaterThan(.1);
+  expect((await displayedBox(child.locator('rect'))).y).toBeGreaterThan(initial.y);
+  await capture(figure, testInfo, 'reveal-midpoint');
+  await finish(figure);
+  expect((await displayedBox(child.locator('rect'))).y).toBeCloseTo(targetY, 0);
+});
+
+test('semantic flow: pulse follows the routed edge, cancels cleanly and is not exported', async ({ page }, testInfo) => {
+  await open(page, '3-9-visual-interactions');
+  const figure = diagram(page, 5);
+  const pulse = figure.locator('[data-motion-flow]');
+  await expect(pulse).toHaveCount(0);
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect(pulse).toHaveCount(1);
+  await expect(pulse).toHaveAttribute('aria-hidden', 'true');
+  expect(await numericStyle(pulse, 'opacity')).toBe(0);
+  const route = figure.locator('[data-visual-edge="source:parser:0"]');
+  const points = (await route.getAttribute('data-visual-flow-path')).split(' ').map(value => value.split(',').map(Number));
+  await seek(figure, 450);
+  const actual = await pulse.evaluate(node => {
+    const matrix = new DOMMatrix(getComputedStyle(node).transform);
+    return { x: matrix.e, y: matrix.f };
+  });
+  const first = points[0], last = points.at(-1);
+  expect(actual.x).toBeCloseTo((first[0] + last[0]) / 2, 1);
+  expect(actual.y).toBeCloseTo((first[1] + last[1]) / 2, 1);
+  expect(await numericStyle(pulse, 'opacity')).toBeGreaterThan(.9);
+  await capture(figure, testInfo, 'flow-midpoint');
+  const href = await figure.locator('[data-diagram-export="light"]').getAttribute('href');
+  expect(decodeURIComponent(href)).not.toContain('data-visual-motion');
+  expect(decodeURIComponent(href)).not.toContain('data-motion-flow');
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect(figure.locator('[data-visual-edge="parser:analysis:0"]')).toHaveAttribute('data-visual-flow-path', /.+/);
+  await expect(pulse).toHaveCount(1);
+  await finish(figure);
+  await expect(pulse).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await figure.locator('[data-diagram-step="-1"]').click();
+  await expect(figure.locator('[data-visual-edge="source:parser:0"]')).toHaveAttribute('data-visual-flow-path', /.+/);
+  await expect(pulse).toHaveCount(0);
+});
+
+test('semantic flow keyframes preserve bends and do not replay an unchanged entry', async ({ page }) => {
+  await open(page, '3-9-visual-interactions');
+  const result = await page.evaluate(async () => {
+    const { flowFrames } = await import('/packages/visuals/src/motion/semantic.ts');
+    const { replaceVisualSvg, cancelVisualMotion } = await import('/packages/visuals/src/motion.ts');
+    const host = document.createElement('div');
+    host.className = 'book-diagram-scroll';
+    document.body.append(host);
+    const make = active => '<svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"' +
+      (active ? ' data-visual-motion=\'[{"kind":"flow","from":"a","to":"b"}]\'' : '') +
+      '><g data-visual-edge="a:b:0" data-visual-flow-path="20,20 60,20 60,80"><polyline points="20,20 60,20 60,80" fill="none" stroke="red"/></g></svg>';
+    host.innerHTML = make(false);
+    replaceVisualSvg(host, make(true));
+    const activated = host.querySelectorAll('[data-motion-flow]').length;
+    const frames = flowFrames(host.querySelector('[data-visual-edge]'));
+    replaceVisualSvg(host, make(true));
+    const repeated = host.querySelectorAll('[data-motion-flow]').length;
+    replaceVisualSvg(host, make(false));
+    replaceVisualSvg(host, make(true));
+    const reactivated = host.querySelectorAll('[data-motion-flow]').length;
+    cancelVisualMotion(host);
+    const cleaned = host.querySelectorAll('[data-motion-flow]').length;
+    host.remove();
+    return { activated, repeated, reactivated, cleaned, bend: frames.find(frame => frame.offset === .4)?.transform };
+  });
+  expect(result).toEqual({ activated: 1, repeated: 0, reactivated: 1, cleaned: 0, bend: 'translate(60px,20px)' });
+});
+
+test('FIFO identity: removing the first of two equal values preserves the other request', async ({ page }) => {
+  await open(page, '3-12-collection-simulations');
+  const figure = diagram(page, 4);
+  const first = key(figure, 'element:request-a').locator('rect');
+  const second = key(figure, 'element:request-b').locator('rect');
+  const processed = key(figure, 'element:processed-a').locator('rect');
+  const startA = await displayedBox(first);
+  const startB = await displayedBox(second);
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect(processed).toHaveCount(1);
+  await expect(first).toHaveCount(0);
+  expectSamePosition(await displayedBox(processed), startA);
+  expectSamePosition(await displayedBox(second), startB);
+  await seek(figure, 120);
+  expect((await displayedBox(processed)).y).toBeGreaterThan(startA.y);
+  expect((await displayedBox(second)).x).toBeLessThan(startB.x);
+  await finish(figure);
+  await expect(key(figure, 'element:request-b')).toContainText('B: 7');
+  await expect(key(figure, 'element:processed-a')).toContainText('A: 7');
+});
