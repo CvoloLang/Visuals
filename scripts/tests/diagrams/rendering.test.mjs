@@ -397,13 +397,10 @@ test('vertical memory preserves byte proportions, offsets, segment IDs and label
   const view = renderDiagramView(source).svg;
   const rectangles = [...view.matchAll(/data-visual-key="segment:memory:[^"]+"[^>]*>.*?<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)].map(match => match.slice(1).map(Number));
   assert.equal(rectangles.length, 3);
-  assert.deepEqual(rectangles.map(rect => Math.round(rect[3] * 10) / 10), [18.4, 56.8, 78.4]);
+  assert.deepEqual(rectangles.map(rect => rect[3]), [20, 60, 80]);
   assert.equal(new Set(rectangles.map(rect => rect[0])).size, 1);
-  assert.ok(Math.abs(rectangles[1][1] - rectangles[0][1] - rectangles[0][3] - 3.2) < .001);
-  assert.ok(Math.abs(rectangles[2][1] - rectangles[1][1] - rectangles[1][3] - 3.2) < .001);
-  const { verticalMemoryGeometry } = await import('../../../packages/visuals/src/render/layout.ts');
-  const { parse } = await import('../../../packages/visuals/src/render/parse.ts');
-  assert.deepEqual(verticalMemoryGeometry(parse(source).body).segments.map(entry => [entry.offset, entry.height]), [[0,20],[1,60],[4,80]]);
+  assert.equal(rectangles[1][1], rectangles[0][1] + rectangles[0][3]);
+  assert.equal(rectangles[2][1], rectangles[1][1] + rectangles[1][3]);
   for (const theme of ['light', 'dark']) {
     const svg = renderDiagramSvg(source, theme);
     assert.match(svg, /Padding · 3 B/);
@@ -494,7 +491,8 @@ test('adjacent memory outlines do not cover a selected segment border', async ()
     assert.equal(rects.length, 2);
     const axis = orientation === 'horizontal' ? 0 : 1;
     const gap = rects[1][axis] - rects[0][axis] - rects[0][axis + 2];
-    assert.ok(gap > 2.5, 'inspection outlines must not overlap');
+    assert.equal(gap, 0, 'byte intervals remain contiguous');
+    assert.equal([...svg.matchAll(/style="clip-path:inset\(0\) fill-box"/g)].length, 2);
     assert.ok(Math.abs(rects[1][axis] + rects[1][axis + 2] - rects[0][axis] - 320) < .001);
   }
 });

@@ -109,12 +109,6 @@ export function paint(layout: Layout, theme: Theme, cell = false): string {
 
 // A byte strip is deliberately independent of ordinary node minimum widths.
 // A one-byte segment is always exactly half as wide as a two-byte segment.
-/** Keep neighboring segment outlines disjoint, even when inspection
- * thickens one stroke. The logical byte interval and labels stay unchanged. */
-function memorySegmentInset(length: number, strokeWidth: number, neighborStroke: number) {
-  return Math.min(length / 4, Math.max(2.5, strokeWidth, neighborStroke) / 2 + .35);
-}
-
 function paintPlot(layout: Layout, theme: Theme) {
   const { element, bounds: r, lines } = layout;
   const style = element.style;
@@ -147,7 +141,7 @@ function paintPlot(layout: Layout, theme: Theme) {
   let offset = 0;
   let lastLabelEnd = -Infinity;
   const finalLabelStart = x + total * scale - textWidth(String(total),12,false);
-  for (const [index, segment] of element.segments.entries()) {
+  for (const segment of element.segments) {
     const sx = x + offset * scale;
     const w = segment.bytes * scale;
     const colorValue = segment.style.color ?? color(theme, segment.tone);
@@ -156,13 +150,10 @@ function paintPlot(layout: Layout, theme: Theme) {
       result += label(String(offset), sx, y + 8, 12, color(theme,'muted'), 'start');
       lastLabelEnd = sx + labelWidth;
     }
-    const stroke = segment.style.strokeWidth ?? 1.2;
-    const left = index === 0 ? 0 : memorySegmentInset(w, stroke, element.segments[index - 1].style.strokeWidth ?? 1.2);
-    const right = index === element.segments.length - 1 ? 0 : memorySegmentInset(w, stroke, element.segments[index + 1].style.strokeWidth ?? 1.2);
-    let segmentMarkup = '<rect x="' + (sx + left) + '" y="' + (y+18) + '" width="' + (w - left - right) + '" height="54" rx="' + (segment.style.radius ?? 3) +
+    let segmentMarkup = '<rect x="' + sx + '" y="' + (y+18) + '" width="' + w + '" height="54" rx="' + (segment.style.radius ?? 3) +
       '" fill="' + (segment.style.fill ?? colorValue) + '" fill-opacity="' + (segment.style.fillOpacity ?? .16) + '" stroke="' +
       (segment.style.stroke ?? colorValue) + '" stroke-opacity="' + (segment.style.strokeOpacity ?? 1) + '" stroke-width="' + (segment.style.strokeWidth ?? 1.2) +
-      '"' + (segment.padding || segment.style.dashed ? ' stroke-dasharray="5 3"' : '') + '/>';
+      '" style="clip-path:inset(0) fill-box"' + (segment.padding || segment.style.dashed ? ' stroke-dasharray="5 3"' : '') + '/>';
     const name = textWidth(segment.name, 14, false) <= w - 6 ? segment.name :
       textWidth(segment.name, 11, false) <= w - 6 ? segment.name : segment.name.slice(0,1);
     const textColor = segment.style.textColor ?? color(theme,'foreground');
@@ -187,7 +178,7 @@ function paintVerticalMemory(layout: Layout, theme: Theme, top: number) {
     '<text x="' + cx + '" y="' + cy + '" font-size="' + size + '" text-anchor="' + anchor + '" fill="' + fill + '">' + escapeXml(value) + '</text>';
   let result = '';
   let lastOffset = -Infinity;
-  for (const [index, entry] of geometry.segments.entries()) {
+  for (const entry of geometry.segments) {
     const { segment, offset, height } = entry;
     const y = top + entry.y;
     const labelY = top + entry.labelY;
@@ -197,13 +188,10 @@ function paintVerticalMemory(layout: Layout, theme: Theme, top: number) {
       lastOffset = y;
     }
     const edgeX = x + geometry.stripWidth;
-    const stroke = segment.style.strokeWidth ?? 1.2;
-    const before = index === 0 ? 0 : memorySegmentInset(height, stroke, geometry.segments[index - 1].segment.style.strokeWidth ?? 1.2);
-    const after = index === geometry.segments.length - 1 ? 0 : memorySegmentInset(height, stroke, geometry.segments[index + 1].segment.style.strokeWidth ?? 1.2);
-    let markup = '<rect x="' + x + '" y="' + (y + before) + '" width="' + geometry.stripWidth + '" height="' + (height - before - after) +
+    let markup = '<rect x="' + x + '" y="' + y + '" width="' + geometry.stripWidth + '" height="' + height +
       '" rx="' + (segment.style.radius ?? 3) + '" fill="' + (segment.style.fill ?? accent) + '" fill-opacity="' +
       (segment.style.fillOpacity ?? .16) + '" stroke="' + (segment.style.stroke ?? accent) + '" stroke-opacity="' +
-      (segment.style.strokeOpacity ?? 1) + '" stroke-width="' + (segment.style.strokeWidth ?? 1.2) + '"' +
+      (segment.style.strokeOpacity ?? 1) + '" stroke-width="' + (segment.style.strokeWidth ?? 1.2) + '" style="clip-path:inset(0) fill-box"' +
       (segment.padding || segment.style.dashed ? ' stroke-dasharray="5 3"' : '') + '/>';
     markup += '<path d="M' + edgeX + ' ' + (y + height / 2) + ' L' + (labelX - 5) + ' ' + labelY +
       '" stroke="' + accent + '" stroke-opacity=".55" fill="none"/>';
