@@ -8,7 +8,7 @@ import { prepareDiagram } from '../../lib/prepare-diagram.ts';
 import { renderDiagramFigure, renderDiagramSvg } from '../../../packages/visuals/src/index.ts';
 
 const schema = JSON.parse(await readFile(new URL('../../../packages/visuals/diagram.schema.json', import.meta.url), 'utf8'));
-const ajv = new Ajv2020({ allErrors: true, strict: false });
+const ajv = new Ajv2020({ allErrors: true, strict: false, strictSchema: true });
 const validate = ajv.compile(schema);
 const node = { kind: 'node', title: 'Value' };
 
@@ -68,6 +68,16 @@ const cases = [
   ['valid numeric control and action', action([{ target: 'value', op: 'increment' }]), true],
   ['conflicting section children', { body: { kind: 'section', title: 'Section', children: [], rows: [] } }, false],
   ['dynamic kind and title', { body: { kind: { $if: true, then: 'node', else: 'text' }, title: { $concat: ['A', 1] } } }, true],
+  ['space with identity', { body: { kind: 'space', id: 'space' } }, false],
+  ['missing code text', { body: { kind: 'code' } }, false],
+  ['invalid code language', { body: { kind: 'code', code: 'x', language: 'a b' } }, false],
+  ['invalid code token color', { body: { kind: 'code', code: 'x', codeTokens: [[{ text: 'x', light: '#abc' }]] } }, false],
+  ['non-node memory cell', { body: { kind: 'cells', children: [{ kind: 'text', text: 'Value' }] } }, false],
+  ['tree node without identity', { body: { kind: 'tree', root: { node } } }, false],
+  ['legend with unsupported width', { body: { kind: 'legend', width: 120, items: [{ label: 'Value' }] } }, false],
+  ['operation arity', { body: { ...node, title: { $op: 'add', args: [1] } } }, false],
+  ['hex color with trailing newline', { body: { ...node, style: { color: '#abc\n' } } }, false],
+  ['empty inspector property', { body: { ...node, inspector: { properties: [{ label: 'Value' }] } } }, false],
   ['unknown style property', { body: { ...node, style: { unsupported: 1 } } }, false]
 ];
 

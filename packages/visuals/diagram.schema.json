@@ -196,7 +196,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                        "maxLength": 64,
+                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                       },
                       {
                         "$ref": "#/$defs/expression"
@@ -206,7 +207,10 @@
                   "title": {
                     "anyOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 240,
+                        "minLength": 1,
+                        "pattern": "\\S"
                       },
                       {
                         "$ref": "#/$defs/expression"
@@ -307,7 +311,8 @@
                   "subtitle": {
                     "anyOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 240
                       },
                       {
                         "$ref": "#/$defs/expression"
@@ -500,7 +505,89 @@
             "$op",
             "args"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "$op": {
+                    "enum": [
+                      "not",
+                      "length",
+                      "sum"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "args": {
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "$op": {
+                    "enum": [
+                      "add",
+                      "sub",
+                      "mul",
+                      "div",
+                      "mod",
+                      "min",
+                      "max",
+                      "lt",
+                      "lte",
+                      "gt",
+                      "gte",
+                      "eq",
+                      "ne",
+                      "and",
+                      "or",
+                      "at",
+                      "bitNot"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "args": {
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "$op": {
+                    "enum": [
+                      "slice",
+                      "bitAnd",
+                      "bitOr",
+                      "bitXor",
+                      "shiftLeft",
+                      "shiftRight"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "args": {
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              }
+            }
+          ]
         },
         {
           "type": "object",
@@ -686,7 +773,7 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
             },
             {
               "$ref": "#/$defs/expression"
@@ -697,7 +784,7 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
             },
             {
               "$ref": "#/$defs/expression"
@@ -708,7 +795,7 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
             },
             {
               "$ref": "#/$defs/expression"
@@ -719,7 +806,7 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
             },
             {
               "$ref": "#/$defs/expression"
@@ -844,7 +931,10 @@
         "label": {
           "anyOf": [
             {
-              "type": "string"
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1,
+              "pattern": "\\S"
             },
             {
               "$ref": "#/$defs/expression"
@@ -854,10 +944,17 @@
         "value": {
           "anyOf": [
             {
-              "type": [
-                "string",
-                "number",
-                "boolean"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": [
+                    "number",
+                    "boolean"
+                  ]
+                }
               ]
             },
             {
@@ -883,7 +980,32 @@
       "required": [
         "label"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "value"
+          ]
+        },
+        {
+          "required": [
+            "children"
+          ],
+          "properties": {
+            "children": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 1
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            }
+          }
+        }
+      ]
     },
     "inspector": {
       "type": "object",
@@ -910,7 +1032,10 @@
               "label": {
                 "anyOf": [
                   {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "\\S"
                   },
                   {
                     "$ref": "#/$defs/expression"
@@ -920,7 +1045,10 @@
               "href": {
                 "anyOf": [
                   {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "pattern": "\\S"
                   },
                   {
                     "$ref": "#/$defs/expression"
@@ -940,8 +1068,16 @@
           "type": "object",
           "properties": {
             "block": {
-              "type": "string",
-              "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*(?![\\s\\S])",
+                  "maxLength": 64
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
             },
             "from": {
               "anyOf": [
@@ -1008,7 +1144,8 @@
         "description": {
           "anyOf": [
             {
-              "type": "string"
+              "type": "string",
+              "maxLength": 400
             },
             {
               "$ref": "#/$defs/expression"
@@ -1028,7 +1165,8 @@
         "name": {
           "anyOf": [
             {
-              "type": "string"
+              "type": "string",
+              "maxLength": 80
             },
             {
               "$ref": "#/$defs/expression"
@@ -1111,7 +1249,36 @@
           "type": "object",
           "properties": {
             "node": {
-              "$ref": "#/$defs/element"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/expression"
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/element"
+                    },
+                    {
+                      "required": [
+                        "kind",
+                        "id"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "anyOf": [
+                            {
+                              "const": "node"
+                            },
+                            {
+                              "$ref": "#/$defs/expression"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
             },
             "children": {
               "anyOf": [
@@ -1147,7 +1314,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -1158,7 +1326,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -1371,7 +1540,8 @@
             "language": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_+.-]{1,32}(?![\\s\\S])"
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -1411,23 +1581,26 @@
                   "type": "object",
                   "properties": {
                     "text": {
-                      "type": "string"
+                      "type": "string",
+                      "minLength": 1
                     },
                     "light": {
                       "type": "string",
-                      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+                      "pattern": "^#[a-fA-F0-9]{6}(?![\\s\\S])"
                     },
                     "dark": {
                       "type": "string",
-                      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+                      "pattern": "^#[a-fA-F0-9]{6}(?![\\s\\S])"
                     }
                   },
                   "required": [
                     "text"
                   ],
                   "additionalProperties": false
-                }
-              }
+                },
+                "maxItems": 160
+              },
+              "maxItems": 48
             },
             "children": {
               "anyOf": [
@@ -1480,7 +1653,9 @@
             "value": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -1490,7 +1665,9 @@
             "max": {
               "anyOf": [
                 {
-                  "type": "number"
+                  "type": "number",
+                  "minimum": 0.000001,
+                  "maximum": 9007199254740991
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -1569,7 +1746,10 @@
                       "label": {
                         "anyOf": [
                           {
-                            "type": "string"
+                            "type": "string",
+                            "maxLength": 240,
+                            "minLength": 1,
+                            "pattern": "\\S"
                           },
                           {
                             "$ref": "#/$defs/expression"
@@ -1597,7 +1777,7 @@
                         "anyOf": [
                           {
                             "type": "string",
-                            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+                            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
                           },
                           {
                             "$ref": "#/$defs/expression"
@@ -2164,6 +2344,154 @@
                   ]
                 }
               }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "space"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "code"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "code"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "cells"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "children": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "allOf": [
+                            {
+                              "$ref": "#/$defs/element"
+                            },
+                            {
+                              "if": {
+                                "required": [
+                                  "kind"
+                                ]
+                              },
+                              "then": {
+                                "properties": {
+                                  "kind": {
+                                    "anyOf": [
+                                      {
+                                        "const": "node"
+                                      },
+                                      {
+                                        "$ref": "#/$defs/expression"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "legend"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "kind",
+                    "id",
+                    "items",
+                    "columns",
+                    "gap",
+                    "title",
+                    "align"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "tree"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "propertyNames": {
+                  "enum": [
+                    "kind",
+                    "root",
+                    "levelGap",
+                    "siblingGap",
+                    "id"
+                  ]
+                }
+              }
             }
           ]
         },
@@ -2177,7 +2505,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -2187,7 +2516,10 @@
             "title": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 240,
+                  "minLength": 1,
+                  "pattern": "\\S"
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -2288,7 +2620,8 @@
             "subtitle": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 240
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -2332,7 +2665,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -2379,7 +2713,8 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                                "maxLength": 64,
+                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2389,7 +2724,10 @@
                           "title": {
                             "anyOf": [
                               {
-                                "type": "string"
+                                "type": "string",
+                                "maxLength": 240,
+                                "minLength": 1,
+                                "pattern": "\\S"
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2490,7 +2828,8 @@
                           "subtitle": {
                             "anyOf": [
                               {
-                                "type": "string"
+                                "type": "string",
+                                "maxLength": 240
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2516,7 +2855,13 @@
                           "kind",
                           "title"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "not": {
+                          "required": [
+                            "children",
+                            "rows"
+                          ]
+                        }
                       },
                       {
                         "$ref": "#/$defs/expression"
@@ -2594,7 +2939,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -2654,7 +3000,10 @@
                   "items": {
                     "anyOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 240,
+                        "minLength": 1,
+                        "pattern": "\\S"
                       },
                       {
                         "type": "object",
@@ -2662,7 +3011,10 @@
                           "label": {
                             "anyOf": [
                               {
-                                "type": "string"
+                                "type": "string",
+                                "maxLength": 240,
+                                "minLength": 1,
+                                "pattern": "\\S"
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2673,7 +3025,8 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                                "maxLength": 64,
+                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2722,7 +3075,8 @@
                           "description": {
                             "anyOf": [
                               {
-                                "type": "string"
+                                "type": "string",
+                                "maxLength": 400
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2733,7 +3087,8 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                                "maxLength": 64,
+                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2786,7 +3141,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -2846,7 +3202,10 @@
                   "items": {
                     "anyOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 240,
+                        "minLength": 1,
+                        "pattern": "\\S"
                       },
                       {
                         "type": "object",
@@ -2854,7 +3213,10 @@
                           "label": {
                             "anyOf": [
                               {
-                                "type": "string"
+                                "type": "string",
+                                "maxLength": 240,
+                                "minLength": 1,
+                                "pattern": "\\S"
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2865,7 +3227,8 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                                "maxLength": 64,
+                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2914,7 +3277,8 @@
                           "description": {
                             "anyOf": [
                               {
-                                "type": "string"
+                                "type": "string",
+                                "maxLength": 400
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -2925,7 +3289,8 @@
                             "anyOf": [
                               {
                                 "type": "string",
-                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+                                "maxLength": 64,
+                                "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
                               },
                               {
                                 "$ref": "#/$defs/expression"
@@ -3081,7 +3446,8 @@
         "label": {
           "anyOf": [
             {
-              "type": "string"
+              "type": "string",
+              "maxLength": 80
             },
             {
               "$ref": "#/$defs/expression"
@@ -3691,7 +4057,7 @@
                   },
                   "color": {
                     "type": "string",
-                    "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+                    "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
                   }
                 },
                 "required": [
