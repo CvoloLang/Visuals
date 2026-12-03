@@ -39,6 +39,12 @@ function textLines(element: Element, width: number): TextLine[] {
   return lines;
 }
 
+/** Unbroken words and code lines define the minimum usable text width. */
+function minimumTextWidth(element: Element) {
+  return Math.max(0, ...textLines(element, Infinity).flatMap(line =>
+    (line.mono ? [line.value] : line.value.split(/\s+/)).map(value => textWidth(value, line.size, line.mono))));
+}
+
 export function linesHeight(lines: TextLine[]) {
   return lines.reduce((sum, line) => sum + line.size + 6, 0);
 }
@@ -61,8 +67,9 @@ function measureGrid(element: Element, minimumWidth: number): Layout {
   const gap = element.gap;
   const natural = element.children.map(child => measure(child));
   const padding = elementPadding(element);
+  const headingWidth = minimumTextWidth(element);
   const cellWidth = Math.ceil(Math.max(...natural.map(child => child.bounds.w),
-    (Math.max(minimumWidth, element.width ?? 0) - 2 * padding - (columns - 1) * gap) / columns));
+    (Math.max(minimumWidth, element.width ?? 0, headingWidth + 2 * padding + 2) - 2 * padding - (columns - 1) * gap) / columns));
   const cells = element.children.map((child, index) =>
     child.kind !== 'node' || natural[index].bounds.w === cellWidth ? natural[index] : measure(child, cellWidth));
   const contentWidth = columns * cellWidth + (columns - 1) * gap;
@@ -82,6 +89,7 @@ function measureGrid(element: Element, minimumWidth: number): Layout {
       const extra = height - cell.bounds.h;
       const offset = element.align === 'start' ? 0 : element.align === 'end' ? extra : extra / 2;
       if (cell.element.kind === 'node') {
+        for (const nested of cell.children) shift(nested, 0, extra / 2);
         cell.bounds.h = height;
         shift(cell, padding + column * (cellWidth + gap), y);
       } else {
@@ -139,8 +147,7 @@ export function measure(element: Element, minimumWidth = 0): Layout {
   const gap = element.gap;
   if (kind === 'divider') return { element, bounds: { x: 0, y: 0, w: element.width ?? 320, h: element.height ?? 12 }, children, lines: [] };
   if (kind === 'memory-layout' || kind === 'bar') {
-    const headingWidth = Math.max(0, ...textLines(element, Infinity).flatMap(line =>
-      (line.mono ? [line.value] : line.value.split(/\s+/)).map(value => textWidth(value, line.size, line.mono)))) + 24;
+    const headingWidth = minimumTextWidth(element) + 24;
     if (element.orientation === 'vertical') {
       const memory = kind === 'memory-layout' ? verticalMemoryGeometry(element) : undefined;
       const w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, headingWidth, memory?.width ?? 120));
@@ -177,7 +184,7 @@ export function measure(element: Element, minimumWidth = 0): Layout {
     String(value ?? '').split(/\s+/).map((word) => textWidth(word, Number(size), Boolean(mono)))));
   let w = Math.ceil(Math.max(minimumWidth, element.width ?? 0, framed && element.width === undefined ? 94 : 0,
     childWidth + 2 * padding, Math.min(naturalText, 310) + 2 * padding + 2, codeWidth + 2 * padding + 2, longestWord + 2 * padding + 2));
-  if (element.stretch && children.length) {
+  if (element.stretch && children.length && !horizontal) {
     // A grid rounds its cell widths up. Iterate until the containing width
     // accommodates the rounded result without growing it on each pass.
     children = element.children.map((child, index) =>
@@ -205,8 +212,13 @@ export function measure(element: Element, minimumWidth = 0): Layout {
 
   // Memory cells share a height. They are laid out edge-to-edge, not as
   // individually rounded boxes, so they read as a contiguous memory block.
-  if (kind === 'cells') {
-    for (const child of children) child.bounds.h = childHeight;
+  if (kind === 'cells' || (horizontal && element.stretch)) {
+    for (const child of children) {
+      if (kind !== 'cells' && child.element.kind !== 'node' && child.element.kind !== 'group') continue;
+      const height = kind === 'cells' ? childHeight : roomH;
+      for (const nested of child.children) shift(nested, 0, (height - child.bounds.h) / 2);
+      child.bounds.h = height;
+    }
   }
   let cursor = horizontal ? padding + (roomW - childWidth) / 2 : padding + header + separation + (roomH - childHeight) / 2;
   const alignOffset = (available: number, size: number) => element.align === 'start' ? 0 : element.align === 'end' ? available - size : (available - size) / 2;

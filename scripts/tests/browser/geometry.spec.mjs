@@ -32,6 +32,34 @@ for (const locale of ['en', 'ru']) {
             const matrix = svg.getScreenCTM();
             if (!matrix) continue;
             const inverse = new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f]).inverse();
+            const bounds = node => {
+              const rect = node.getBoundingClientRect();
+              const a = new DOMPoint(rect.left, rect.top).matrixTransform(inverse);
+              const b = new DOMPoint(rect.right, rect.bottom).matrixTransform(inverse);
+              return { x: a.x, y: a.y, right: b.x, bottom: b.y };
+            };
+            const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.x, b.x) > 2 &&
+              Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 2;
+            for (const group of svg.querySelectorAll('[data-visual-key^="element:"]')) {
+              const labels = [...group.querySelectorAll(':scope > text')].filter(node => node.textContent.trim());
+              const frames = [...group.querySelectorAll(':scope > rect, :scope > ellipse')];
+              const key = group.getAttribute('data-visual-key');
+              for (let i = 0; i < labels.length; i++) {
+                const a = bounds(labels[i]);
+                for (let j = i + 1; j < labels.length; j++) {
+                  if (overlap(a, bounds(labels[j]))) issues.push({ diagram: index, key, labelOverlap: [labels[i].textContent, labels[j].textContent] });
+                }
+                // Bars contain two rectangles and a heading outside them.
+                // A single enclosing frame is a different contract.
+                if (frames.length === 1 && !group.querySelector(':scope > path')) {
+                  const frame = bounds(frames[0]);
+                  if (frame.bottom - frame.y >= 40 && (a.x < frame.x - 2 || a.y < frame.y - 2 ||
+                    a.right > frame.right + 2 || a.bottom > frame.bottom + 2)) {
+                    issues.push({ diagram: index, key, labelOutsideFrame: labels[i].textContent });
+                  }
+                }
+              }
+            }
             for (const node of svg.querySelectorAll('text, rect, ellipse, polyline, polygon, path')) {
               if (node.closest('defs, [data-motion-ghost]')) continue;
               const rect = node.getBoundingClientRect();
