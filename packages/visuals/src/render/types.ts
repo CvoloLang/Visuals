@@ -42,7 +42,8 @@ export type Element = {
   children: Element[];
 };
 export type Edge = { from: string; to: string; tone: Tone; style: Style; label?: string; arrow: boolean; gap: number; fromSide?: Side; toSide?: Side };
-export type Diagram = { title: string; caption: string; align?: 'left' | 'center' | 'right'; width?: number; style: Style; body: Element; edges: Edge[] };
+export type MotionEffect = { kind: 'move' | 'copy' | 'swap' | 'reveal' | 'flow'; from: string; to: string };
+export type Diagram = { title: string; caption: string; align?: 'left' | 'center' | 'right'; width?: number; style: Style; body: Element; edges: Edge[]; motion: MotionEffect[] };
 export type Point = { x: number; y: number };
 export type Rect = Point & { w: number; h: number };
 export type TextLine = { value: string; size: number; mono: boolean; strong: boolean; muted: boolean; strike: boolean };

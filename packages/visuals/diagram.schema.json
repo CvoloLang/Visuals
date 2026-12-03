@@ -357,6 +357,75 @@
           "$ref": "#/$defs/expression"
         }
       ]
+    },
+    "motion": {
+      "anyOf": [
+        {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "move",
+                          "copy",
+                          "swap",
+                          "reveal",
+                          "flow"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  },
+                  "from": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  },
+                  "to": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "$ref": "#/$defs/expression"
+              }
+            ]
+          }
+        },
+        {
+          "$ref": "#/$defs/expression"
+        }
+      ]
     }
   },
   "required": [],

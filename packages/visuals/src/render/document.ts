@@ -51,14 +51,19 @@ function compose(diagram: Diagram, layout: Layout, embedded: boolean) {
       ({ value, size: 18, mono: false, strong: true, muted: false, strike: false })), 24, 16, false, theme) : '';
     const footer = diagram.caption ? paintText(captionLines.map((value) =>
       ({ value, size: 13, mono: false, strong: false, muted: true, strike: false })), 24, height - 19 * captionLines.length - 12, false, theme) : '';
+    const motion = theme === 'book' && embedded && diagram.motion.length
+      ? ' data-visual-motion="' + escapeXml(JSON.stringify(diagram.motion)) + '"' : '';
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' +
       width + ' ' + height + '" role="' + (embedded ? 'group' : 'img') + '" aria-label="' + escapeXml(title) +
-      '" font-family="system-ui, sans-serif"><title>' + escapeXml(title) + '</title><desc>' + escapeXml(diagram.caption) + '</desc>' +
+      '" font-family="system-ui, sans-serif"' + motion + '><title>' + escapeXml(title) + '</title><desc>' + escapeXml(diagram.caption) + '</desc>' +
       '<rect x="1" y="1" width="' + (width - 2) + '" height="' + (height - 2) +
       '" rx="' + (diagram.style.radius ?? 12) + '" fill="' + (diagram.style.fill ?? color(theme, 'background')) + '" fill-opacity="' + (diagram.style.fillOpacity ?? 1) + '" stroke="' + (diagram.style.stroke ?? color(theme, 'frame')) + '" stroke-opacity="' + (diagram.style.strokeOpacity ?? 1) + '"/>' +
       header + paint(layout, theme) + edges.map(({ edge, key, points, annotations }) => {
         const markup = paintEdge(points, edge, theme, annotations);
-        return theme === 'book' ? '<g data-visual-edge="' + escapeXml(key) + '">' + markup + '</g>' : markup;
+        const flow = theme === 'book' && embedded && diagram.motion.some(effect =>
+          effect.kind === 'flow' && effect.from === edge.from && effect.to === edge.to);
+        const path = flow ? ' data-visual-flow-path="' + points.map(p => p.x + ',' + p.y).join(' ') + '"' : '';
+        return theme === 'book' ? '<g data-visual-edge="' + escapeXml(key) + '"' + path + '>' + markup + '</g>' : markup;
       }).join('') +
       footer + '</svg>';
   }

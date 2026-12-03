@@ -4,6 +4,7 @@ import { parseCodeBlock } from '../code-block.ts';
 import { iconNames } from '../icons.ts';
 import type { Diagram, Element, Edge, Kind, Segment, Style } from './types.ts';
 import { fail } from './validation.ts';
+import { parseMotion } from './motion.ts';
 
 /** Validate the materialized document before any geometry is calculated. */
 const tones = ['neutral', 'owner', 'read', 'write', 'success', 'error'] as const;
@@ -84,7 +85,7 @@ export function parse(source: string): Diagram {
   try { raw = JSON.parse(source); }
   catch (error) { fail(error instanceof Error ? error.message : 'invalid JSON'); }
   const root = record(raw, 'root');
-  keys(root, ['title', 'caption', 'body', 'edges', 'width', 'style', 'align'], 'root');
+  keys(root, ['title', 'caption', 'body', 'edges', 'width', 'style', 'align', 'motion'], 'root');
   const ids = new Set<string>();
   let count = 0;
 
@@ -155,5 +156,5 @@ export function parse(source: string): Diagram {
     return { from, to, tone: choice(edge.tone, tones, 'edge tone') ?? 'owner', style: parseStyle(edge.style), label: string(edge.label, 'edge.label', 80), arrow: edge.arrow !== false, gap: number(edge.gap, 'edge.gap', 0, 24) ?? (edge.arrow === false ? 0 : 5),
       fromSide: choice(edge.fromSide, sides, 'fromSide'), toSide: choice(edge.toSide, sides, 'toSide') };
   });
-  return { title: string(root.title, 'title') ?? '', caption: string(root.caption, 'caption', 400) ?? '', align: choice(root.align, ['left', 'center', 'right'], 'root.align'), width: number(root.width, 'width', 320, 1600), style: parseStyle(root.style), body, edges };
+  return { title: string(root.title, 'title') ?? '', caption: string(root.caption, 'caption', 400) ?? '', align: choice(root.align, ['left', 'center', 'right'], 'root.align'), width: number(root.width, 'width', 320, 1600), style: parseStyle(root.style), body, edges, motion: parseMotion(root.motion, body, edges) };
 }
