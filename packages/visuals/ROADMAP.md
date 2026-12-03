@@ -73,6 +73,7 @@ PNG export is deferred unless documentation actually needs it.
 - Visual regression implemented in Chromium CI: four reviewed baseline images for architecture and stack diagrams in light/dark themes and representative mobile/desktop widths. Expand coverage for other diagram types as needed.
 - Semantic motion implemented: explicit move/copy/swap/reveal/flow effects with bilingual examples, state-independent SVG export and browser intermediate-frame tests.
 - Rendering optimization implemented: bounded authored-document cache, shared measurement across viewports and shared routing for portable themes. Verified byte-for-byte SVG equivalence across the authored corpus; benchmark documented in ARCHITECTURE.md.
+- Opt-in viewport exploration: bounded zoom, drag and keyboard panning, native fullscreen, preserving simulation state and export geometry.
 - Verify large data windows, bounds, security, keyboard behavior, reduced motion, listener cleanup, and portable HTML.
 - Verify generated English SVG gallery against source.
 

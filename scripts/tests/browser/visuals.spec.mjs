@@ -236,3 +236,103 @@ test('standalone: reduced motion and rapid changes keep the latest geometry and 
   await expect(element.locator('rect')).toHaveAttribute('width', '180');
   expect(await svg(diagram).evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
 });
+
+async function openViewport(diagram) {
+  await diagram.locator('.book-diagram-menu > summary').click();
+  await diagram.locator('[data-diagram-view="open"]').click();
+  await expect(diagram.locator('.book-diagram-view-controls')).toBeVisible();
+}
+
+const viewAction = (diagram, action) => diagram.locator('[data-diagram-view="' + action + '"]');
+
+test('Book: zoom and drag pan a static architecture diagram without modifying the export', async ({ page }) => {
+  await openBook(page, '3-13-layout-recipes');
+  const diagram = figure(page, 0);
+  const host = diagram.locator('.book-diagram-scroll');
+  const exportLink = diagram.locator('[data-diagram-export="light"]');
+  const original = await exportLink.getAttribute('href');
+  await openViewport(diagram);
+  const before = await svg(diagram).evaluate(node => node.getBoundingClientRect().width);
+  await viewAction(diagram, 'in').click();
+  await expect(diagram.locator('[data-diagram-zoom]')).toHaveText('125%');
+  expect(await svg(diagram).evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThan(before);
+  for (let i = 0; i < 3; i++) await viewAction(diagram, 'in').click();
+  await expect(diagram.locator('[data-diagram-zoom]')).toHaveText('250%');
+  await host.scrollIntoViewIfNeeded();
+  await host.evaluate(node => { node.scrollLeft = 0; node.scrollTop = 0; });
+  const box = await host.boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + Math.min(box.height / 2, 150);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 100, y - 70, { steps: 8 });
+  await page.mouse.up();
+  const offsets = await host.evaluate(node => [node.scrollLeft, node.scrollTop]);
+  expect(offsets[0]).toBeGreaterThan(50);
+  expect(offsets[1]).toBeGreaterThan(30);
+  await expect(host).not.toHaveAttribute('data-diagram-dragging', '');
+  await host.focus();
+  await host.press('ArrowRight');
+  expect(await host.evaluate(node => node.scrollLeft)).toBeGreaterThan(offsets[0]);
+  await host.press('0');
+  await expect(diagram.locator('[data-diagram-zoom]')).toHaveText('100%');
+  expect(await host.evaluate(node => node.scrollLeft)).toBe(0);
+  await expect(exportLink).toHaveAttribute('href', original);
+  await viewAction(diagram, 'close').click();
+  await expect(diagram.locator('.book-diagram-view-controls')).toBeHidden();
+  await expect(diagram).not.toHaveAttribute('data-diagram-explore', '');
+  await expect(diagram.locator('.book-diagram-menu > summary')).toBeFocused();
+});
+
+test('standalone: zoom survives redraw, fullscreen retains interactive state and restores focus', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(fixtureUrl);
+  const diagram = figure(page, 1);
+  const host = diagram.locator('.book-diagram-scroll');
+  const element = diagram.locator('[data-visual-key="element:stepNode"]');
+  await openViewport(diagram);
+  await viewAction(diagram, 'in').click();
+  await viewAction(diagram, 'in').click();
+  await expect(diagram.locator('[data-diagram-zoom]')).toHaveText('150%');
+  await diagram.locator('[data-diagram-step="1"]').click();
+  await expect(svg(diagram)).toContainText('Step: 1');
+  await expect(diagram.locator('[data-diagram-zoom]')).toHaveText('150%');
+  await expect.poll(() => host.evaluate(node => node.style.getPropertyValue('--diagram-zoom'))).toBe('1.5');
+  const full = viewAction(diagram, 'fullscreen');
+  await expect(full).toBeEnabled();
+  await full.click();
+  await expect.poll(() => diagram.evaluate(node => node.ownerDocument.fullscreenElement === node)).toBe(true);
+  await expect(full).toHaveAttribute('aria-pressed', 'true');
+  await diagram.locator('[data-diagram-step="1"]').click();
+  await expect(svg(diagram)).toContainText('Step: 2');
+  await element.focus();
+  await element.press('Enter');
+  await expect(element).toHaveAttribute('aria-pressed', 'true');
+  await full.click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+  await expect(full).toHaveAttribute('aria-pressed', 'false');
+  await expect(full).toBeFocused();
+  await expect(svg(diagram)).toContainText('Step: 2');
+  await expect(diagram.locator('[data-diagram-zoom]')).toHaveText('150%');
+  await expect(element).toHaveAttribute('aria-pressed', 'true');
+  const exported = decodeURIComponent(await diagram.locator('[data-diagram-export="light"]').getAttribute('href'));
+  expect(exported).toContain('Step: 2');
+  expect(exported).not.toContain('diagram-zoom');
+});
+
+test('Book: mobile viewer is bounded and closing restores the original responsive size mode', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openBook(page, '3-13-layout-recipes');
+  const diagram = figure(page, 0);
+  const host = diagram.locator('.book-diagram-scroll');
+  const before = await svg(diagram).evaluate(node => node.getBoundingClientRect().width);
+  await openViewport(diagram);
+  for (let i = 0; i < 6; i++) await viewAction(diagram, 'in').click();
+  await expect(diagram.locator('[data-diagram-zoom]')).toHaveText('400%');
+  await expect(viewAction(diagram, 'in')).toBeDisabled();
+  expect(await host.evaluate(node => node.scrollWidth)).toBeGreaterThan(await host.evaluate(node => node.clientWidth));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  await viewAction(diagram, 'close').click();
+  expect(await svg(diagram).evaluate(node => node.getBoundingClientRect().width)).toBeCloseTo(before, 0);
+  await expect(diagram.locator('.book-diagram-view-controls')).toBeHidden();
+});

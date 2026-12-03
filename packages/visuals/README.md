@@ -5,7 +5,7 @@ Framework-independent TypeScript engine for declarative technical diagrams.
 - `src/index.ts`: server-safe public API.
 - `src/model/`: authored controls, state validation, template expansion and memory layout.
 - `src/render/`: validated render tree, geometry, edge routing, SVG and figure markup.
-- `src/client/`: browser controls and toolbar. `src/client.ts` coordinates their lifecycle and redraws.
+- `src/client/`: browser controls, toolbar and viewport. `src/client.ts` coordinates their lifecycle and redraws.
 - `src/diagram.css`: responsive styles and theme tokens.
 - `src/standalone.ts`: entry for the portable HTML bundle.
 
@@ -28,6 +28,10 @@ This is a private source package consumed through local paths, not a published n
 From the Book root, run `npm run diagrams:test` (includes schema parity) or `npx tsc -p packages/visuals/tsconfig.json`. For browser tests, run `npx playwright install chromium` once and then `npm run diagrams:browser`. The committed visual baselines target the Ubuntu 24.04 Chromium CI environment. See [ARCHITECTURE.md](ARCHITECTURE.md) for the test contract and explicit baseline updates.
 
 `enhanceDiagrams(container, { openSource: (markdown, title) => { /* host viewer */ } })` optionally delegates source viewing to the host application. Without this callback, the package opens its own native dialog. The callback receives the original Markdown fence, independent of the current parameter state.
+
+## Diagram viewport
+
+Open **Zoom and pan** in a diagram menu to explore it without changing the article's normal layout. Zoom ranges from 50% to 400% of the available width. Use the buttons or focus the diagram and press +, − or 0 (fit). Drag with the mouse, scroll with touch or trackpad, or use the arrow keys. Fullscreen uses the native browser API when available. Closing the viewer restores the previous responsive size mode. Zoom, scroll and fullscreen are presentation state only; simulation and portable SVG exports are unaffected.
 
 ## Editors
 

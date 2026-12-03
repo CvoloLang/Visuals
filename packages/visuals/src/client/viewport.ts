@@ -106,6 +106,7 @@ export function enhanceDiagramViewport(article: HTMLElement) {
         await figure.requestFullscreen();
       }
     } catch {
+      fullscreenFocus = undefined;
       if (status) status.textContent = status.dataset.failure ?? '';
     }
   }

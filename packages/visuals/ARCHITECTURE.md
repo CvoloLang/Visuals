@@ -61,6 +61,7 @@ The SVG path has no DOM dependency at execution time. Host preparation performs 
 | `render/controls.ts`, `render/figure.ts` | Server-rendered controls and figure shell. |
 | `markup.ts` | Shared HTML/XML escaping for text and quoted attributes. |
 | `client.ts`, `client/controls.ts`, `client/toolbar.ts` | Browser lifecycle, native input synchronization, menu and source dialog. |
+| `client/viewport.ts` | Opt-in zoom, native scrolling, drag panning, keyboard shortcuts and fullscreen lifecycle. |
 | `field-editor.ts`, `number-editor.ts`, `mask-editor.ts` | Pure editor validation, operations and diagram projections. |
 | Corresponding `*-editor-view.ts` | Editor markup and delegated DOM interactions. |
 | `motion.ts`, `inspection.ts`, `inspector-model.ts`, `playback.ts` | Stable-ID transitions, inspection metadata, source linking and optional playback. |
@@ -120,7 +121,7 @@ npx playwright install chromium
 npm run diagrams:browser
 ```
 
-On Linux CI, Playwright installs browser dependencies with `--with-deps` on Ubuntu 24.04. The browser suite in `scripts/tests/browser/` starts Book with its ordinary development command and also tests HTML exported by the real CLI. Tests cover shared actions, mobile navigation, input availability and focus, export, playback, source inspection, editor paging and reordering, bit controls and reduced motion. Static SVG remains readable without JavaScript. Playwright captures a trace and screenshot on failure.
+On Linux CI, Playwright installs browser dependencies with `--with-deps` on Ubuntu 24.04. The browser suite in `scripts/tests/browser/` starts Book with its ordinary development command and also tests HTML exported by the real CLI. Tests cover shared actions, mobile navigation, input availability and focus, export, playback, source inspection, editor paging and reordering, bit controls and reduced motion. The viewport suite covers zoom bounds, drag/keyboard panning, responsive containment, fullscreen and interactive redraw/export isolation. The viewport uses CSS SVG width and native scroll coordinates rather than transforming the entire figure. Static SVG remains readable without JavaScript. Playwright captures a trace and screenshot on failure.
 
 The separate `motion.spec.mjs` suite pauses real Web Animations at deterministic times and checks intermediate geometry, opacity, interruption and cleanup, as well as semantic moves, copies, exchanges, tree reveals and routed flow, in addition to the reduced-motion functional test. Screenshots of representative intermediate frames are saved with the test results. This is Chromium verification, not a claim about all browsers or frame-rate performance.
 
