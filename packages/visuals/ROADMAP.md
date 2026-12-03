@@ -70,7 +70,8 @@ PNG export is deferred unless documentation actually needs it.
 
 - Full TypeScript and Svelte checks, unit tests and document build/verification.
 - Browser tests (Playwright/Chromium) implemented in CI: controls, shared state, actions, editor drag-and-drop, playback, selection/focus, mobile navigation, export, reduced motion and hydration. Expand coverage for interrupted animations, listener cleanup and other browser engines.
-- Visual regression in light/dark themes and representative mobile/desktop widths.
+- Visual regression implemented in Chromium CI: four reviewed baseline images for architecture and stack diagrams in light/dark themes and representative mobile/desktop widths. Expand coverage for other diagram types as needed.
+- Rendering optimization implemented: bounded authored-document cache, shared measurement across viewports and shared routing for portable themes. Verified byte-for-byte SVG equivalence across the authored corpus; benchmark documented in ARCHITECTURE.md.
 - Verify large data windows, bounds, security, keyboard behavior, reduced motion, listener cleanup, and portable HTML.
 - Verify generated English SVG gallery against source.
 
