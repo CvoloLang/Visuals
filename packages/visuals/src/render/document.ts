@@ -1,6 +1,6 @@
 import { escapeXml } from '../markup.ts';
 import { materializeDiagram, type State, type NumberWindows } from '../model.ts';
-import type { Diagram, Layout, Theme } from './types.ts';
+import type { Diagram, Edge, Layout, Point, Rect, Theme } from './types.ts';
 import { parse } from './parse.ts';
 import { collect, measure, shift, textWidth, wrap } from './layout.ts';
 import { color, paint, paintText } from './svg.ts';
@@ -34,16 +34,17 @@ function compose(diagram: Diagram, layout: Layout, embedded: boolean) {
   shift(layout, (width - layout.bounds.w) / 2, 24 + headerHeight);
   const items = collect(layout);
   const edgeOccurrences = new Map<string, number>();
-  const edges = diagram.edges.map(edge => {
+  const edges: { edge: Edge; key: string; points: Point[]; annotations: Rect[] }[] = [];
+  for (const edge of diagram.edges) {
     const pair = edge.from + ':' + edge.to;
     const occurrence = edgeOccurrences.get(pair) ?? 0;
     edgeOccurrences.set(pair, occurrence + 1);
-    return {
+    edges.push({
       edge, key: pair + ':' + occurrence,
-      points: route(edge, items, { x: 0, y: 0, w: width, h: height }),
+      points: route(edge, items, { x: 0, y: 0, w: width, h: height }, edges),
       annotations: edgeAnnotations(edge, items)
-    };
-  });
+    });
+  }
 
   function svg(theme: Theme) {
     const title = diagram.title || 'Diagram';

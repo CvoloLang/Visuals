@@ -3,6 +3,7 @@ import type { Edge, Layout, Point, Rect, Side, Theme } from './types.ts';
 import { linesHeight, textWidth } from './layout.ts';
 import { color } from './svg.ts';
 import { fail } from './validation.ts';
+import { crosses, direction, findDetour, routeConflicts } from './routing.ts';
 
 function contains(outer: Rect, inner: Rect) {
   return outer.x <= inner.x && outer.y <= inner.y && outer.x + outer.w >= inner.x + inner.w && outer.y + outer.h >= inner.y + inner.h;
@@ -47,13 +48,6 @@ function simplify(points: Point[]) {
   return result;
 }
 
-function crosses(a: Point, b: Point, rect: Rect) {
-  if (a.x === b.x) return a.x > rect.x && a.x < rect.x + rect.w &&
-    Math.min(a.y, b.y) < rect.y + rect.h && Math.max(a.y, b.y) > rect.y;
-  if (a.y === b.y) return a.y > rect.y && a.y < rect.y + rect.h &&
-    Math.min(a.x, b.x) < rect.x + rect.w && Math.max(a.x, b.x) > rect.x;
-  return true;
-}
 
 // Unframed annotations are soft obstacles, unlike actual memory and node
 // boundaries. Use the same estimated text metrics as the painter.
@@ -77,77 +71,103 @@ export function edgeAnnotations(edge: Edge, items: Layout[]): Rect[] {
     .flatMap(annotationBounds);
 }
 
-export function route(edge: Edge, items: Layout[], canvas: Rect): Point[] {
+export function route(edge: Edge, items: Layout[], canvas: Rect, previous: { edge: Edge; points: Point[] }[] = []): Point[] {
   const source = items.find((item) => item.element.id === edge.from)!;
   const target = items.find((item) => item.element.id === edge.to)!;
   const from = source.bounds;
   const to = target.bounds;
   const automatic = automaticSides(from, to);
-  const fromSide = edge.fromSide ?? automatic[0];
-  const toSide = edge.toSide ?? automatic[1];
-  const start = anchor(from, fromSide);
-  const end = anchor(to, toSide);
-  // For composite memory regions, align the port with the incoming pointer
-  // when possible. This avoids an unnecessary bend and does not imply that
-  // the arrow points at any particular member of the composite value.
-  if (target.element.kind === 'cells' || target.element.kind === 'group') {
-    if (toSide === 'top' || toSide === 'bottom') {
-      end.x = Math.max(to.x + 12, Math.min(to.x + to.w - 12, start.x));
-    } else {
-      end.y = Math.max(to.y + 12, Math.min(to.y + to.h - 12, start.y));
+  const unrelated = previous.filter(item => ![item.edge.from, item.edge.to].some(id => id === edge.from || id === edge.to)).map(item => item.points);
+  const conflict = (a: Point, b: Point) => routeConflicts(a, b, unrelated);
+  function attempt(fromSide: Side, toSide: Side): Point[] | undefined {
+    const start = anchor(from, fromSide);
+    const end = anchor(to, toSide);
+    // For composite memory regions, align the port with the incoming pointer
+    // when possible. This avoids an unnecessary bend and does not imply that
+    // the arrow points at any particular member of the composite value.
+    if (target.element.kind === 'cells' || target.element.kind === 'group') {
+      if (toSide === 'top' || toSide === 'bottom') {
+        end.x = Math.max(to.x + 12, Math.min(to.x + to.w - 12, start.x));
+      } else {
+        end.y = Math.max(to.y + 12, Math.min(to.y + to.h - 12, start.y));
+      }
     }
+    const a = outward(start, fromSide), b = outward(end, toSide);
+    const blockers = items.filter(({ element, bounds }) =>
+      ['group', 'node', 'ellipse', 'code', 'memory-layout', 'bar', 'icon'].includes(element.kind) &&
+      bounds !== from && bounds !== to && !contains(bounds, from) && !contains(bounds, to) &&
+      !contains(from, bounds) && !contains(to, bounds))
+      .map(({ bounds }) => ({ x: bounds.x - 4, y: bounds.y - 4, w: bounds.w + 8, h: bounds.h + 8 }));
+    const annotations = edgeAnnotations(edge, items);
+    const corridors = [...blockers, ...annotations];
+    // Try straight, elbow and corridor paths. Candidate corridors are derived
+    // from obstacle boundaries; no pixel-based search or unbounded recursion.
+    const xs = [(a.x + b.x) / 2, 10, canvas.w - 10, ...corridors.flatMap((r) => [r.x - 3, r.x + r.w + 3])];
+    const ys = [(a.y + b.y) / 2, 10, canvas.h - 10, ...corridors.flatMap((r) => [r.y - 3, r.y + r.h + 3])];
+    const middleY = (start.y + end.y) / 2;
+    const centeredBranch = !edge.arrow && fromSide === 'bottom' && toSide === 'top' && start.y < end.y;
+    const candidates: Point[][] = [
+      ...(centeredBranch ? [[a, { x: a.x, y: middleY }, { x: b.x, y: middleY }, b]] : []),
+      [a, { x: a.x, y: b.y }, b],
+      [a, { x: b.x, y: a.y }, b],
+      ...xs.map((x) => [a, { x, y: a.y }, { x, y: b.y }, b]),
+      ...ys.map((y) => [a, { x: a.x, y }, { x: b.x, y }, b])
+    ];
+    const obstacles = [...blockers, from, to];
+    let best: Point[] | undefined;
+    let cost = Infinity;
+    function consider(middle: Point[]) {
+      const points = simplify([start, ...middle, end]);
+      if (points.some((p) => p.x < 4 || p.y < 4 || p.x > canvas.w - 4 || p.y > canvas.h - 4)) return;
+      if (points.slice(1).some((point, i) => obstacles.some((rect) => crosses(points[i], point, rect)))) return;
+      const length = points.slice(1).reduce((sum, point, i) =>
+        sum + Math.abs(point.x - points[i].x) + Math.abs(point.y - points[i].y), 0) + 20 * (points.length - 2);
+      // Prefer clear routes when comparable, but do not create several
+      // unnecessary bends just to avoid an unframed text annotation.
+      const intersections = annotations.filter((rect) =>
+        points.slice(1).some((point, i) => crosses(points[i], point, rect))).length;
+      // Short terminal legs shrink the arrowhead and put it on the corner.
+      // Prefer a corridor with room for the shaft, head and endpoint gap.
+      const distance = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+      const firstLeg = distance(points[0], points[1]);
+      const lastLeg = distance(points[points.length - 2], points[points.length - 1]);
+      const clearance = edge.arrow && points.length > 2
+        ? 4 * (Math.max(0, edge.gap + 12 - firstLeg) + Math.max(0, edge.gap + 18 - lastLeg))
+        : 0;
+      // Prefer a shared horizontal branch centered in the whitespace rather
+      // than a short terminal leg right against a child node.
+      const branchPenalty = centeredBranch && start.x !== end.x
+        ? points.slice(1).reduce((sum, point, index) => {
+          const previous = points[index];
+          return sum + (point.y === previous.y ? Math.abs(point.y - middleY) * .25 : 0);
+        }, 0) : 0;
+      const conflicts = points.slice(1).reduce((sum, point, i) => sum + conflict(points[i], point), 0);
+      const score = length + intersections * 8 + clearance + branchPenalty + conflicts;
+      if (score < cost) { best = points; cost = score; }
+    }
+    for (const candidate of candidates) consider(candidate);
+    if (!best || best.slice(1).some((point, i) => conflict(best![i], point) > 0)) {
+      const detour = findDetour(a, b, direction(start, a), direction(b, end), obstacles, canvas, conflict);
+      if (detour) consider(detour);
+    }
+    return best;
   }
-  const a = outward(start, fromSide), b = outward(end, toSide);
-  const blockers = items.filter(({ element, bounds }) =>
-    (element.kind === 'group' || element.kind === 'node' || element.kind === 'ellipse') &&
-    bounds !== from && bounds !== to && !contains(bounds, from) && !contains(bounds, to) &&
-    !contains(from, bounds) && !contains(to, bounds))
-    .map(({ bounds }) => ({ x: bounds.x - 4, y: bounds.y - 4, w: bounds.w + 8, h: bounds.h + 8 }));
-  const annotations = edgeAnnotations(edge, items);
-  const corridors = [...blockers, ...annotations];
-  // Try straight, elbow and corridor paths. Candidate corridors are derived
-  // from obstacle boundaries; no pixel-based search or unbounded recursion.
-  const xs = [(a.x + b.x) / 2, 10, canvas.w - 10, ...corridors.flatMap((r) => [r.x - 3, r.x + r.w + 3])];
-  const ys = [(a.y + b.y) / 2, 10, canvas.h - 10, ...corridors.flatMap((r) => [r.y - 3, r.y + r.h + 3])];
-  const middleY = (start.y + end.y) / 2;
-  const centeredBranch = !edge.arrow && fromSide === 'bottom' && toSide === 'top' && start.y < end.y;
-  const candidates: Point[][] = [
-    ...(centeredBranch ? [[a, { x: a.x, y: middleY }, { x: b.x, y: middleY }, b]] : []),
-    [a, { x: a.x, y: b.y }, b],
-    [a, { x: b.x, y: a.y }, b],
-    ...xs.map((x) => [a, { x, y: a.y }, { x, y: b.y }, b]),
-    ...ys.map((y) => [a, { x: a.x, y }, { x: b.x, y }, b])
-  ];
-  const obstacles = [...blockers, from, to];
+
+  const preferred = attempt(edge.fromSide ?? automatic[0], edge.toSide ?? automatic[1]);
+  if (preferred) return insetEdgeEndpoints(preferred, edge.gap);
+  // Explicit ports are a contract. Only unspecified ports may be retried.
+  const sides: Side[] = ['top', 'right', 'bottom', 'left'];
   let best: Point[] | undefined;
   let cost = Infinity;
-  for (const middle of candidates) {
-    const points = simplify([start, ...middle, end]);
-    if (points.some((p) => p.x < 4 || p.y < 4 || p.x > canvas.w - 4 || p.y > canvas.h - 4)) continue;
-    if (points.slice(1).some((point, i) => obstacles.some((rect) => crosses(points[i], point, rect)))) continue;
-    const length = points.slice(1).reduce((sum, point, i) =>
-      sum + Math.abs(point.x - points[i].x) + Math.abs(point.y - points[i].y), 0) + 20 * (points.length - 2);
-    // Prefer clear routes when comparable, but do not create several
-    // unnecessary bends just to avoid an unframed text annotation.
-    const intersections = annotations.filter((rect) =>
-      points.slice(1).some((point, i) => crosses(points[i], point, rect))).length;
-    // Short terminal legs shrink the arrowhead and put it on the corner.
-    // Prefer a corridor with room for the shaft, head and endpoint gap.
-    const distance = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-    const firstLeg = distance(points[0], points[1]);
-    const lastLeg = distance(points[points.length - 2], points[points.length - 1]);
-    const clearance = edge.arrow && points.length > 2
-      ? 4 * (Math.max(0, edge.gap + 12 - firstLeg) + Math.max(0, edge.gap + 18 - lastLeg))
-      : 0;
-    // Prefer a shared horizontal branch centered in the whitespace rather
-    // than a short terminal leg right against a child node.
-    const branchPenalty = centeredBranch && start.x !== end.x
-      ? points.slice(1).reduce((sum, point, index) => {
-        const previous = points[index];
-        return sum + (point.y === previous.y ? Math.abs(point.y - middleY) * .25 : 0);
-      }, 0) : 0;
-    const score = length + intersections * 8 + clearance + branchPenalty;
-    if (score < cost) { best = points; cost = score; }
+  for (const fromSide of edge.fromSide ? [edge.fromSide] : sides) {
+    for (const toSide of edge.toSide ? [edge.toSide] : sides) {
+      if (fromSide === (edge.fromSide ?? automatic[0]) && toSide === (edge.toSide ?? automatic[1])) continue;
+      const points = attempt(fromSide, toSide);
+      if (!points) continue;
+      const score = points.slice(1).reduce((sum, p, i) => sum + Math.abs(p.x - points[i].x) +
+        Math.abs(p.y - points[i].y) + conflict(points[i], p), 0) + 20 * (points.length - 2);
+      if (score < cost) { best = points; cost = score; }
+    }
   }
   if (!best) fail('cannot route ' + edge.from + ' → ' + edge.to + '; increase gaps or specify edge sides');
   return insetEdgeEndpoints(best, edge.gap);
