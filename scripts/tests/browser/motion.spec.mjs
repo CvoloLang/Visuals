@@ -490,3 +490,48 @@ test('motion starts and stops gently rather than launching a block at full speed
   await finish(figure);
   expect((await displayedBox(target)).x).toBeCloseTo(end, 0);
 });
+
+test('FIFO dequeue preserves the identity and displayed position of equal values', async ({ page }) => {
+  await open(page, '3-12-collection-simulations');
+  const figure = diagram(page, 2);
+  const action = id => figure.locator('[data-diagram-action="' + id + '"]');
+  for (let index = 0; index < 3; index++) {
+    await action('enqueue').click();
+    await expect(key(figure, 'element:queue-' + (index + 3))).toHaveCount(1);
+    await finish(figure);
+  }
+  for (let index = 0; index < 3; index++) {
+    await action('dequeue').click();
+    await expect(key(figure, 'element:queue-' + index)).toHaveCount(0);
+    await finish(figure);
+  }
+  const retained = key(figure, 'element:queue-4').locator('rect');
+  const before = await displayedBox(retained);
+  await action('dequeue').click();
+  await expect(key(figure, 'element:queue-3')).toHaveCount(0);
+  await expect(key(figure, 'element:queue-4')).toContainText('40');
+  expectSamePosition(await displayedBox(retained), before);
+  await seek(figure, 200);
+  expect((await displayedBox(retained)).x).toBeLessThan(before.x);
+  await finish(figure);
+  await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
+});
+
+test('memory orientation changes preserve segment identity and the byte ratios', async ({ page }) => {
+  await open(page, '3-6-memory-visualizations');
+  const figure = diagram(page, 2);
+  const host = figure.locator('.book-diagram-scroll');
+  const tag = key(figure, 'segment:layout:tag').locator('rect');
+  const value = key(figure, 'segment:layout:value').locator('rect');
+  const before = await numericStyle(host, 'height');
+  expect(Number(await value.getAttribute('height'))).toBe(4 * Number(await tag.getAttribute('height')));
+  await choose(figure, 'orientation', 0);
+  await expect(value).toHaveAttribute('width', '96');
+  await expect(tag).toHaveAttribute('width', '24');
+  await expect(host).toHaveAttribute('data-motion-height', '');
+  expect(await numericStyle(host, 'height')).toBeCloseTo(before, 0);
+  await finish(figure);
+  expect(await numericStyle(host, 'height')).toBeLessThan(before);
+  await expect(host).not.toHaveAttribute('data-motion-height', '');
+  await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
+});
