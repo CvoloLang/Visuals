@@ -336,3 +336,45 @@ test('Book: mobile viewer is bounded and closing restores the original responsiv
   expect(await svg(diagram).evaluate(node => node.getBoundingClientRect().width)).toBeCloseTo(before, 0);
   await expect(diagram.locator('.book-diagram-view-controls')).toBeHidden();
 });
+
+test('Book: ring buffer wraps physical slots and hash probing prevents duplicates', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-14-algorithm-traces');
+  const ring = figure(page, 0);
+  const key = (diagram, id) => diagram.locator('[data-visual-key="element:' + id + '"]');
+  for (let i = 0; i < 3; i++) await action(ring, 'enqueue').click();
+  await expect(action(ring, 'enqueue')).toBeDisabled();
+  await expect(key(ring, 'count-value')).toContainText('6');
+  await expect(key(ring, 'tail-value')).toContainText('0');
+  await action(ring, 'dequeue').click();
+  await action(ring, 'enqueue').click();
+  await expect(key(ring, 'ring-0')).toContainText('40');
+  await expect(key(ring, 'head-value')).toContainText('1');
+  await expect(key(ring, 'tail-value')).toContainText('1');
+  const hash = figure(page, 1);
+  await expect(key(hash, 'probe-count')).toContainText('3');
+  await action(hash, 'insert').click();
+  await expect(key(hash, 'bucket-2')).toContainText('10');
+  await expect(key(hash, 'lookup-status')).toContainText('Key found');
+  await expect(action(hash, 'insert')).toBeDisabled();
+});
+
+test('Book: call stack and BFS steps retain frames and visit the shared destination once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-14-algorithm-traces');
+  const stack = figure(page, 2);
+  const next = diagram => diagram.locator('[data-diagram-step="1"]');
+  const key = (diagram, id) => diagram.locator('[data-visual-key="element:' + id + '"]');
+  await next(stack).click();
+  await next(stack).click();
+  await expect(key(stack, 'read')).toBeVisible();
+  await expect(key(stack, 'main')).toBeVisible();
+  await next(stack).click();
+  await expect(key(stack, 'read')).toHaveCount(0);
+  await expect(key(stack, 'process')).toBeVisible();
+  const graph = figure(page, 3);
+  for (let i = 0; i < 6; i++) await next(graph).click();
+  await expect(key(graph, 'visited')).toContainText('A B C D E F');
+  await expect(key(graph, 'frontier')).toContainText('—');
+  await expect(next(graph)).toBeDisabled();
+});

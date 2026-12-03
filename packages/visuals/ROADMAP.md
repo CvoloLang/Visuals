@@ -79,6 +79,8 @@ PNG export is deferred unless documentation actually needs it.
 
 The authoring guide is organized as a dedicated Visuals chapter (3). Section 3.12 adds indexed list, LIFO stack, FIFO queue and deque acceptance scenarios using existing state operations, with boundary and transition tests.
 
+Section 3.14 adds an interactive fixed-capacity ring buffer and linear-probing hash table, plus explicit call-stack and BFS traces using the same primitives and state engine. These are educational models, not library or ABI implementations.
+
 Reference scenarios: stack/heap, array/slice, structure layout and optimization, ownership, generic specialization, AoS/SoA, bitwise operations, endianness, fixed-block allocator, stack/queue, sorting, AST, constraints, matrix multiplication, diagnostics. Implement examples using general primitives; do not make one new engine per scenario.
 
 ## 7. Release
