@@ -1,7 +1,7 @@
 export type DiagramClientOptions = { openSource?: (markdown: string, title: string) => void };
 
 /** Native toolbar and source dialog; independent of simulation state. */
-export function enhanceDiagramToolbar(article: HTMLElement, options: DiagramClientOptions) {
+export function enhanceDiagramToolbar(article: HTMLElement, options: DiagramClientOptions, closeViewport: (figure: HTMLElement) => void) {
   // Native details handles Enter/Space and works before hydration. The
   // delegated listeners add dismissal and the optional original-size view.
   const owner = article.ownerDocument;
@@ -76,6 +76,7 @@ export function enhanceDiagramToolbar(article: HTMLElement, options: DiagramClie
       if (!figure) return;
       const scroll = figure.querySelector<HTMLElement>('.book-diagram-scroll');
       if (!scroll) return;
+      closeViewport(figure);
       // Read the current CSS mode so the responsive breakpoint has one source
       // of truth. A manual choice overrides the default for this figure only.
       const native = owner.defaultView?.getComputedStyle(scroll).overflowX === 'auto';

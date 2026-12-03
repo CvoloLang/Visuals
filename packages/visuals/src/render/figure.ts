@@ -51,6 +51,7 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<button type="button" data-diagram-open-source>' + toolbarIcon('source') + '<span>' + (ru ? 'Посмотреть исходник' : 'View source') + '</span></button>' +
     link('light', ru ? 'Скачать SVG (светлая)' : 'Download SVG (light)') + link('dark', ru ? 'Скачать SVG (тёмная)' : 'Download SVG (dark)') +
     '<button type="button" data-diagram-copy data-copy-success="' + (ru ? 'Код скопирован' : 'Source copied') + '" data-copy-failure="' + (ru ? 'Не удалось скопировать. Выделите код вручную.' : 'Copy failed. Select the source manually.') + '">' + toolbarIcon('copy') + '<span>' + (ru ? 'Копировать Markdown' : 'Copy Markdown') + '</span></button>' +
+    '<button type="button" data-diagram-view="open">' + toolbarIcon('expand') + '<span>' + (ru ? 'Масштаб и перемещение' : 'Zoom and pan') + '</span></button>' +
     '<button type="button" data-diagram-size>' + toolbarIcon('expand') +
     '<span class="book-diagram-show-native">' + (ru ? 'Исходный размер' : 'Original size') + '</span>' +
     '<span class="book-diagram-show-fit">' + (ru ? 'Вписать в ширину' : 'Fit to width') + '</span></button></div></details></div>';
@@ -67,8 +68,18 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
     '<span>' + (ru ? 'Копировать' : 'Copy') + '</span></button>' +
     '<button type="button" data-diagram-close-source aria-label="' + (ru ? 'Закрыть' : 'Close') + '">×</button></div></header>' +
     '<pre tabindex="0" data-diagram-markdown>' + escapeXml(markdown) + '</pre><div data-diagram-copy-status role="status"></div></dialog>';
+  const viewButton = (action: string, label: string, content: string) =>
+    '<button type="button" data-diagram-view="' + action + '" aria-label="' + label + '" title="' + label + '">' + content + '</button>';
+  const viewControls = '<div class="book-diagram-view-controls" role="group" aria-label="' + (ru ? 'Управление видом' : 'View controls') + '" hidden>' +
+    viewButton('out', ru ? 'Уменьшить' : 'Zoom out', '−') +
+    '<output data-diagram-zoom aria-live="polite">100%</output>' +
+    viewButton('in', ru ? 'Увеличить' : 'Zoom in', '+') +
+    viewButton('reset', ru ? 'Вписать в ширину' : 'Fit to width', ru ? 'Вписать' : 'Fit') +
+    viewButton('fullscreen', ru ? 'Полноэкранный режим' : 'Fullscreen', toolbarIcon('expand')) +
+    viewButton('close', ru ? 'Закрыть просмотр' : 'Close viewer', '×') +
+    '<span data-diagram-view-status role="status" data-failure="' + (ru ? 'Полноэкранный режим недоступен' : 'Fullscreen unavailable') + '"></span></div>';
   return '<figure class="book-diagram' + (controls.length ? ' book-diagram-interactive' : '') + '" style="--book-diagram-width:' + preferredWidth + 'px"' + (diagram.align ? ' data-diagram-align="' + diagram.align + '"' : '') + interactive + '>' + toolbar +
     (controlMarkup ? '<div class="book-diagram-controls" data-diagram-pending inert>' + controlMarkup + '</div>' : '') +
-    '<div class="book-diagram-scroll" role="region" tabindex="0" aria-label="' + (ru ? 'Схема' : 'Diagram') + '">' +
+    viewControls + '<div class="book-diagram-scroll" role="region" tabindex="0" aria-label="' + (ru ? 'Схема' : 'Diagram') + '">' +
     embedded.svg('book') + '</div><div class="book-visual-inspector" data-visual-inspector hidden><div data-visual-inspector-label></div><div data-visual-inspector-description></div><div data-visual-inspector-details></div><button type="button" data-visual-clear aria-label="' + (ru ? 'Снять выделение' : 'Clear selection') + '">×</button></div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
 }

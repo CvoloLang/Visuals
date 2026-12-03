@@ -13,6 +13,7 @@ import { getControls, getState, getControlAvailability, type State } from './mod
 import { buildDiagramViews } from './render/document.ts';
 import { syncAvailability, syncActions, syncControlInputs, onNumberStep, syncSteps, onStepClick, activateDiagramControls } from './client/controls.ts';
 import { enhanceDiagramToolbar, type DiagramClientOptions } from './client/toolbar.ts';
+import { enhanceDiagramViewport } from './client/viewport.ts';
 
 /** Coordinate delegated article events, validated state and batched redraws. */
 export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOptions = {}) {
@@ -209,7 +210,8 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
     if (link?.getAttribute('aria-disabled') === 'true') event.preventDefault();
   }
 
-  const destroyToolbar = enhanceDiagramToolbar(article, options);
+  const viewport = enhanceDiagramViewport(article);
+  const destroyToolbar = enhanceDiagramToolbar(article, options, viewport.close);
   article.addEventListener('click',beforeDownload);
   article.addEventListener('input',onInput);
   article.addEventListener('change',onInput);
@@ -227,6 +229,7 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
     article.removeAttribute('data-visuals-ready');
     deactivateControls();
     destroyToolbar();
+    viewport.destroy();
     article.removeEventListener('click',beforeDownload);
     article.removeEventListener('input',onInput);
     article.removeEventListener('change',onInput);
