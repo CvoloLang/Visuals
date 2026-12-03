@@ -176,10 +176,10 @@ test('compatible edge routes interpolate and cancellation leaves no stale geomet
   });
   expectPoints(result.points, '70,30 150,30 150,70 220,70');
   expect(result.animations, JSON.stringify(result)).toBeGreaterThan(0);
-  await seek(page.locator('.book-diagram-scroll').last(), 20);
+  await seek(page.locator('.book-diagram-scroll').last(), 100);
   const edgeOpacity = await page.evaluate(() => Number(getComputedStyle(window.motionFixture.host.querySelector('[data-visual-edge]')).opacity));
   expect(edgeOpacity).toBeLessThan(1);
-  expect(edgeOpacity).toBeGreaterThanOrEqual(.65);
+  expect(edgeOpacity).toBeGreaterThanOrEqual(.82);
   await page.clock.runFor(120);
   const midpoint = await page.evaluate(() => window.motionFixture.host.querySelector('polyline').getAttribute('points'));
   const y = Number(midpoint.split(' ').at(-1).split(',')[1]);
@@ -192,7 +192,7 @@ test('compatible edge routes interpolate and cancellation leaves no stale geomet
     return { before, after: host.querySelector('polyline').getAttribute('points') };
   });
   expectPoints(interrupted.after, interrupted.before);
-  await page.clock.runFor(260);
+  await page.clock.runFor(420);
   expect(await page.evaluate(() => window.motionFixture.host.querySelector('polyline').getAttribute('points'))).toBe('70,30 150,30 150,70 220,70');
   const cleaned = await page.evaluate(() => {
     const { host, svg, replaceVisualSvg, cancelVisualMotion } = window.motionFixture;
@@ -301,7 +301,7 @@ test('semantic swap: unequal-height sorting blocks travel through separate lanes
   await expect.poll(async () => Number(await a.getAttribute('x'))).toBeGreaterThan(beforeA.x);
   expectSamePosition(await displayedBox(a), beforeA);
   expectSamePosition(await displayedBox(b), beforeB);
-  await seek(figure, 60);
+  await seek(figure, 200);
   const middleA = await displayedBox(a), middleB = await displayedBox(b);
   expect(middleA.x).toBeGreaterThan(beforeA.x);
   expect(middleB.x).toBeLessThan(beforeB.x);
@@ -346,7 +346,7 @@ test('semantic flow: pulse follows the routed edge, cancels cleanly and is not e
   expect(await numericStyle(pulse, 'opacity')).toBe(0);
   const route = figure.locator('[data-visual-edge="source:parser:0"]');
   const points = (await route.getAttribute('data-visual-flow-path')).split(' ').map(value => value.split(',').map(Number));
-  await seek(figure, 450);
+  await seek(figure, 610);
   const actual = await pulse.evaluate(node => {
     const matrix = new DOMMatrix(getComputedStyle(node).transform);
     return { x: matrix.e, y: matrix.f };
@@ -463,8 +463,30 @@ test('AST expression code fades only changed text and settles before geometry', 
   const fades = await source.evaluate(node => Array.from(node.querySelectorAll('text')).flatMap(text =>
     text.getAnimations().filter(animation => animation.effect.getKeyframes().some(frame => frame.opacity !== undefined))
       .map(animation => ({ duration: animation.effect.getTiming().duration, text: text.textContent }))));
-  expect(fades).toEqual([{ duration: 160, text: expect.stringContaining('(a + b) * c') }]);
-  await seek(figure, 160);
+  expect(fades).toEqual([{ duration: 220, text: expect.stringContaining('(a + b) * c') }]);
+  await seek(figure, 220);
   expect(await source.evaluate(node => Array.from(node.querySelectorAll('text')).every(text => Number(getComputedStyle(text).opacity) === 1))).toBe(true);
   await finish(figure);
+});
+
+test('motion starts and stops gently rather than launching a block at full speed', async ({ page }) => {
+  await open(page, '3-9-visual-interactions');
+  const figure = diagram(page, 3);
+  const start = await displayedBox(key(figure, 'element:source').locator('rect'));
+  await figure.locator('[data-diagram-step="1"]').click();
+  const target = key(figure, 'element:destination').locator('rect');
+  await expect(target).toHaveCount(1);
+  const end = Number(await target.getAttribute('x'));
+  const distance = end - start.x;
+  await seek(figure, 40);
+  const early = (await displayedBox(target)).x - start.x;
+  expect(early / distance).toBeLessThan(.05);
+  expect(early).toBeGreaterThan(0);
+  await seek(figure, 200);
+  const middle = (await displayedBox(target)).x - start.x;
+  expect(middle / distance).toBeCloseTo(.5, 1);
+  await seek(figure, 360);
+  expect((end - (await displayedBox(target)).x) / distance).toBeLessThan(.05);
+  await finish(figure);
+  expect((await displayedBox(target)).x).toBeCloseTo(end, 0);
 });

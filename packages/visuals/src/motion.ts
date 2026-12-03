@@ -8,8 +8,8 @@ type Snapshot = { box: DOMRect; node: SVGGElement; clone: SVGGElement; colors: S
 type Departure = { node: SVGGElement; animation: Animation };
 type Motion = { animations: Set<Animation>; cancelFrames: Set<() => void>; ghosts: Set<SVGGElement>; departures: Map<string, Departure> };
 const activeMotion = new WeakMap<HTMLElement, Motion>();
-// This cubic has a linear time axis and matches the edge interpolation curve.
-const timing = { duration: 240, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'backwards' as const };
+// Smoothstep: zero velocity at both ends, with the same curve for SVG routes.
+const timing = { duration: 400, easing: 'cubic-bezier(.333333,0,.666667,1)', fill: 'backwards' as const };
 
 export function cancelVisualMotion(host: HTMLElement) {
   const motion = activeMotion.get(host);
@@ -197,7 +197,7 @@ function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGEle
     motion.cancelFrames.delete(restore);
   }
   function draw(progress: number) {
-    const eased = 1 - (1 - progress) ** 3;
+    const eased = progress * progress * (3 - 2 * progress);
     for (const { shape, from, to } of transitions) {
       const coordinates = from.map((value, index) => value + (to[index] - value) * eased);
       const pairs: string[] = [];
@@ -344,7 +344,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
       // easier to follow without flashing an otherwise unchanged edge.
       animate(motion, edge, [
         { opacity: previous.opacity, offset: 0 },
-        { opacity: Math.min(previous.opacity, .65), offset: .25 },
+        { opacity: Math.min(previous.opacity, .82), offset: .35 },
         { opacity: 1, offset: 1 }
       ]);
       continue;

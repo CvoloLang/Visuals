@@ -8,11 +8,11 @@ export type Primitive = {
 };
 
 type Animator = (node: SVGElement, frames: Keyframe[], duration?: number) => void;
-const textDuration = 160;
+const textDuration = 220;
 
 function animateLabel(previous: SVGElement | undefined, current: SVGElement, opacity: number, animate: Animator) {
   const changed = previous?.textContent !== current.textContent;
-  const from = changed ? Math.min(.3, opacity) : opacity;
+  const from = changed ? Math.min(.45, opacity) : opacity;
   if (from < .99) animate(current, [{ opacity: from }, { opacity: 1 }], textDuration);
 }
 

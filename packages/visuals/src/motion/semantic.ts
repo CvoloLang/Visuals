@@ -89,12 +89,18 @@ export function swapFrames(from: DOMRect, to: DOMRect, svg: SVGSVGElement, scree
   const amplitude = Math.min(80, Math.abs(nx) * halfWidth + Math.abs(ny) * halfHeight + 5, roomX, roomY);
   if (amplitude < 1) return;
   const translate = (x: number, y: number) => 'translate(' + x + 'px,' + y + 'px)';
-  return [
-    { offset: 0, transform: translate(-dx, -dy) },
-    { offset: .22, transform: translate(-dx + nx * amplitude, -dy + ny * amplitude) },
-    { offset: .78, transform: translate(nx * amplitude, ny * amplitude) },
-    { offset: 1, transform: 'none' }
-  ];
+  // Overlap lift and travel with rounded corners, keeping the full lane
+  // clearance during the exchange. Avoid abrupt velocity changes at bends.
+  const smooth = (value: number) => {
+    const t = Math.max(0, Math.min(1, value));
+    return t * t * (3 - 2 * t);
+  };
+  return Array.from({ length: 25 }, (_, index) => {
+    const offset = index / 24;
+    const travel = smooth((offset - .16) / .68);
+    const lift = amplitude * smooth(offset / .32) * smooth((1 - offset) / .32);
+    return { offset, transform: translate(-dx * (1 - travel) + nx * lift, -dy * (1 - travel) + ny * lift) };
+  });
 }
 
 /** Reveal from the parent direction without implying a copy of the parent. */
