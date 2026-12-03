@@ -65,15 +65,14 @@ function localCenter(box: DOMRect, inverse: DOMMatrix) {
   return center(box).matrixTransform(inverse);
 }
 
-/** Add a perpendicular arc to the ordinary primitive motion. The sign
- * reverses with travel direction, placing the two items on opposite sides.
- * Limit the arc to the available viewport space. */
+/** Move equal-size snapshots through separate lanes: lift, exchange,
+ * settle. Each item takes the opposite side of the travel axis. */
 export function swapFrames(from: DOMRect, to: DOMRect, svg: SVGSVGElement, screen: DOMMatrix): Keyframe[] | undefined {
   const inverse = screen.inverse();
   const a = localCenter(from, inverse), b = localCenter(to, inverse);
   const dx = b.x - a.x, dy = b.y - a.y;
   const length = Math.hypot(dx, dy);
-  if (length < 1) return;
+  if (length < 1 || Math.abs(from.width - to.width) > .5 || Math.abs(from.height - to.height) > .5) return;
   const nx = -dy / length, ny = dx / length;
   const view = svg.viewBox.baseVal;
   const left = Math.min(from.left, to.left), right = Math.max(from.right, to.right);
@@ -82,12 +81,17 @@ export function swapFrames(from: DOMRect, to: DOMRect, svg: SVGSVGElement, scree
   const max = new DOMPoint(right, bottom).matrixTransform(inverse);
   const roomX = nx > 0 ? (view.x + view.width - max.x - 4) / nx : nx < 0 ? (min.x - view.x - 4) / -nx : Infinity;
   const roomY = ny > 0 ? (view.y + view.height - max.y - 4) / ny : ny < 0 ? (min.y - view.y - 4) / -ny : Infinity;
-  const amplitude = Math.max(0, Math.min(64, Math.max(24, length * .35), roomX, roomY));
+  const halfWidth = to.width / Math.abs(screen.a) / 2;
+  const halfHeight = to.height / Math.abs(screen.d) / 2;
+  const amplitude = Math.min(80, Math.abs(nx) * halfWidth + Math.abs(ny) * halfHeight + 5, roomX, roomY);
   if (amplitude < 1) return;
-  return [0, .25, .5, .75, 1].map(offset => {
-    const distance = amplitude * 4 * offset * (1 - offset);
-    return { offset, transform: 'translate(' + nx * distance + 'px,' + ny * distance + 'px)' };
-  });
+  const translate = (x: number, y: number) => 'translate(' + x + 'px,' + y + 'px)';
+  return [
+    { offset: 0, transform: translate(-dx, -dy) },
+    { offset: .22, transform: translate(-dx + nx * amplitude, -dy + ny * amplitude) },
+    { offset: .78, transform: translate(nx * amplitude, ny * amplitude) },
+    { offset: 1, transform: 'none' }
+  ];
 }
 
 /** Reveal from the parent direction without implying a copy of the parent. */

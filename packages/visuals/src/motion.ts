@@ -248,7 +248,9 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     const a = previous.box;
     const b = current.box;
     const displaced = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.width - b.width) + Math.abs(a.height - b.height) > .5;
-    const primitives = animatePrimitives(previous.primitives, current.primitives, screen,
+    const swap = semantic.swaps.has(key) ? swapFrames(a, b, svg, screen) : undefined;
+    if (swap) animate(motion, current.node, swap);
+    const primitives = swap || animatePrimitives(previous.primitives, current.primitives, screen,
       (node, frames) => animate(motion, node, frames));
     if ((!primitives && displaced) || Number(previous.opacity) < .99) {
       const from: Keyframe = { opacity: Number(previous.opacity) };
@@ -259,10 +261,6 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
         to.transform = 'none';
       }
       animate(motion, current.node, [from, to]);
-    }
-    if (primitives && semantic.swaps.has(key)) {
-      const frames = swapFrames(a, b, svg, screen);
-      if (frames) animate(motion, current.node, frames);
     }
     animateColors(motion, previous, current);
   }
