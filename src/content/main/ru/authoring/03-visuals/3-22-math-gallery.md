@@ -710,7 +710,7 @@
         "kind": "math",
         "id": "math-schrodinger",
         "title": "Нестационарное уравнение Шрёдингера",
-        "latex": "iℏ\\frac{\\partialψ}{\\partial t}=-\\frac{ℏ^2}{2m}\\nabla^2ψ+Vψ",
+        "latex": "iℏ\\frac{\\partial\\psi}{\\partial t}=-\\frac{ℏ^2}{2m}\\nabla^2\\psi+V\\psi",
         "style": {
           "fontSize": 24,
           "padding": 6
