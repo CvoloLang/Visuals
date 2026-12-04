@@ -43,6 +43,10 @@ function controlSignature(control: Control): string {
     const { playback: _playback, ...choice } = definition;
     return JSON.stringify({ ...choice, options: definition.options.map(option => option.value) });
   }
+  if (definition.kind === 'slider') {
+    const { playbackRate: _rate, ...range } = definition;
+    return JSON.stringify(range);
+  }
   return JSON.stringify(definition);
 }
 
