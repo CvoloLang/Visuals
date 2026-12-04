@@ -17,7 +17,7 @@
   let loadError = $state('');
   let position = $state({ line: 1, column: 1 });
   let viewStates: Partial<Record<DiagramFormat, editor.ICodeEditorViewState | null>> = {};
-  let activeFormat: DiagramFormat | undefined;
+  let activeFormat = $state<DiagramFormat>();
   let syncing = false;
 
   onMount(() => {
@@ -101,7 +101,7 @@
   export function formatSource() { void instance?.getAction('editor.action.formatDocument')?.run(); }
 </script>
 
-<div class="relative flex min-h-0 flex-1 flex-col" data-editor-ready={loaded}>
+<div class="relative flex min-h-0 flex-1 flex-col" data-editor-ready={loaded} data-editor-format={activeFormat}>
   <div bind:this={host} id="visual-source" class="min-h-0 flex-1 overflow-hidden"></div>
   {#if !loaded}
     <div class="absolute inset-0 grid place-items-center p-6 text-sm text-zinc-500">
