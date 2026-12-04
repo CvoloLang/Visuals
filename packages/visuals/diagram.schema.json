@@ -1658,7 +1658,8 @@
                     "polygon",
                     "path",
                     "arc",
-                    "image"
+                    "image",
+                    "math"
                   ]
                 },
                 {
@@ -2439,6 +2440,18 @@
                     "cover",
                     "stretch"
                   ]
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "latex": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -4085,6 +4098,52 @@
                         "$ref": "#/$defs/expression"
                       }
                     ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "math"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "latex"
+                ],
+                "properties": {
+                  "code": false,
+                  "text": false,
+                  "moved": false,
+                  "segments": false,
+                  "value": false,
+                  "max": false,
+                  "scale": false,
+                  "gap": false,
+                  "stretch": false,
+                  "children": false
+                }
+              },
+              "else": {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "latex": false
                   }
                 }
               }
