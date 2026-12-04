@@ -528,7 +528,7 @@ test('embedded images fit, inspect and decode in both portable formats offline',
 test('gallery combines actions, sequences, shared chart state and portable images', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openBook(page, '3-20-visual-gallery');
-  await expect(page.locator('.book-diagram')).toHaveCount(12);
+  await expect(page.locator('.book-diagram')).toHaveCount(17);
   const machine = figure(page,0);
   const state = id => machine.locator('[data-visual-key="element:' + id + '"]');
   await expect(state('idle')).toHaveAttribute('aria-pressed','true');
@@ -666,5 +666,68 @@ test('genealogy, opposing arrows and continuity layouts keep distinct junctions 
   const exported = decodeURIComponent((await family.locator('[data-diagram-export="light"]').getAttribute('href')).split(',')[1]);
   expect(exported).toContain('Adelaide');
   expect(exported).not.toContain('data-visual-key');
+  await expect(page.locator('.book-diagram [data-diagram-error]:not([hidden])')).toHaveCount(0);
+});
+
+test('resource models recompute bounded values and preserve weekly totals', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-20-visual-gallery');
+  const funds = figure(page,12);
+  const value = (diagram,id) => diagram.locator('[data-visual-key="element:' + id + '"]');
+  const input = (diagram,id) => diagram.locator('input[data-diagram-control="' + id + '"]');
+  const set = async (diagram,id,next) => {
+    const control = input(diagram,id);
+    await control.fill(String(next));
+    await control.blur();
+  };
+  await expect(value(funds,'free')).toContainText('40000');
+  await expect(value(funds,'shortfall')).toContainText('25000');
+  await set(funds,'cash',200000);
+  await expect(value(funds,'free')).toContainText('120000');
+  await expect(value(funds,'shortfall')).toContainText('0');
+  await set(funds,'assets',0);
+  await expect(value(funds,'free')).toContainText('0');
+  await expect(value(funds,'shortfall')).toContainText('65000');
+  await expect(funds.locator('[data-diagram-error]')).toBeHidden();
+  await action(funds,'reset').click();
+  await expect(value(funds,'free')).toContainText('40000');
+  const week = figure(page,13);
+  await expect(value(week,'own-book')).toContainText('10 h');
+  await expect(value(week,'commissions')).toContainText('8 h');
+  await input(week,'bookHours').fill('18');
+  await expect(value(week,'own-book')).toContainText('18 h');
+  await expect(value(week,'commissions')).toContainText('0 h');
+  await expect(week.locator('[data-visual-key^="element:hours-"] path')).toHaveCount(6);
+});
+
+test('relative chronology and measurement precision preserve fixed facts and handle zero uncertainty', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-20-visual-gallery');
+  const dates = figure(page,14);
+  const value = (diagram,id) => diagram.locator('[data-visual-key="element:' + id + '"]');
+  const input = (diagram,id) => diagram.locator('input[data-diagram-control="' + id + '"]');
+  await expect(value(dates,'date-george')).toContainText('1918');
+  await expect(value(dates,'date-friends')).toContainText('2026');
+  await input(dates,'year').fill('2040');
+  await expect(value(dates,'date-george')).toContainText('1924');
+  await expect(value(dates,'date-friends')).toContainText('2032');
+  await expect(value(dates,'history-0')).toContainText('2003');
+  await expect(value(dates,'history-1')).toContainText('2007–2009');
+  await expect(value(dates,'history-2')).toContainText('2020');
+  const measurements = figure(page,15);
+  await expect(value(measurements,'difference')).toContainText('0.1700 mm');
+  await expect(value(measurements,'uncertainty')).toContainText('0.1281 mm');
+  await expect(value(measurements,'normalized')).toContainText('1.327');
+  await expect(value(measurements,'boundary')).toContainText('0.2561 mm');
+  for (const id of ['ua','ub']) {
+    await input(measurements,id).fill('0');
+    await input(measurements,id).blur();
+  }
+  await expect(value(measurements,'normalized')).toContainText('—');
+  await expect(measurements.locator('[data-diagram-error]')).toBeHidden();
+  await action(measurements,'reset').click();
+  await expect(value(measurements,'normalized')).toContainText('1.327');
+  const timeline = figure(page,16);
+  await expect(timeline.locator('[data-visual-key^="element:histories-history-"]')).toHaveCount(4);
   await expect(page.locator('.book-diagram [data-diagram-error]:not([hidden])')).toHaveCount(0);
 });
