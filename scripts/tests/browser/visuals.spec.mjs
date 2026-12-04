@@ -528,7 +528,7 @@ test('embedded images fit, inspect and decode in both portable formats offline',
 test('gallery combines actions, sequences, shared chart state and portable images', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openBook(page, '3-20-visual-gallery');
-  await expect(page.locator('.book-diagram')).toHaveCount(6);
+  await expect(page.locator('.book-diagram')).toHaveCount(9);
   const machine = figure(page,0);
   const state = id => machine.locator('[data-visual-key="element:' + id + '"]');
   await expect(state('idle')).toHaveAttribute('aria-pressed','true');
@@ -590,4 +590,38 @@ test('opening the first Book diagram source keeps the viewer open through highli
   await expect(modal).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(modal).toBeHidden();
+});
+
+test('relationship gallery preserves directed topology, focus and independent groups', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-20-visual-gallery');
+  const network = figure(page,6);
+  const node = id => network.locator('[data-visual-key="element:' + id + '"]');
+  const edge = (from, to) => network.locator('[data-visual-edge="' + from + ':' + to + ':0"]');
+  await expect(network.locator('[data-visual-key^="element:"]')).toHaveCount(10);
+  await expect(network.locator('[data-visual-edge]')).toHaveCount(10);
+  const incident = edge('leoni','celine');
+  const unrelated = edge('victor','dorian');
+  const path = incident.locator('path');
+  const initial = await path.getAttribute('d');
+  await network.locator('select[data-diagram-control="focus"]').selectOption({ label: 'Leoni' });
+  await expect(path).toHaveAttribute('stroke-opacity','0.92');
+  await expect(unrelated.locator('path')).toHaveAttribute('stroke-opacity','0.15');
+  await expect(path).toHaveAttribute('d',initial);
+  await node('leoni').focus();
+  await node('leoni').press('Enter');
+  await expect(node('leoni')).toHaveAttribute('aria-pressed','true');
+  await expect(node('leoni')).toHaveAttribute('data-visual-description', /Miriam.*Noa.*Celine/);
+  const exported = decodeURIComponent((await network.locator('[data-diagram-export="light"]').getAttribute('href')).split(',')[1]);
+  expect(exported).toContain('stroke-opacity="0.15"');
+  expect(exported).not.toContain('data-visual-key');
+  const science = figure(page,7);
+  await expect(science.locator('[data-visual-key^="element:"] ellipse')).toHaveCount(11);
+  await expect(science.locator('[data-visual-edge]')).toHaveCount(12);
+  await expect(science.locator('[data-visual-edge="elias:camille:0"] path')).toHaveAttribute('d', / C /);
+  const groups = figure(page,8);
+  await expect(groups.locator('[data-visual-key^="element:"] ellipse')).toHaveCount(12);
+  await expect(groups.locator('[data-visual-edge]')).toHaveCount(9);
+  await expect(groups.locator('[data-visual-edge="kira:nina:0"]')).toHaveCount(1);
+  await expect(page.locator('.book-diagram [data-diagram-error]:not([hidden])')).toHaveCount(0);
 });
