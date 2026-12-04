@@ -13,6 +13,7 @@ const elementFields: Record<string,string[]> = {
 };
 
 type Token = { image: string; startOffset: number };
+const functions = ['sin','cos','sqrt','abs','pow','min','max','linspace','sum','length','at','slice','concat','formatNumber'];
 type Block = { kind: string; variant?: string; used: Set<string> };
 
 /** Use Langium's lexer, not textual brace matching: comments and strings
@@ -40,7 +41,7 @@ export function propertyContext(tokens: Token[]): Block | undefined {
 
 export function propertiesFor(block: Block): string[] {
     if (block.kind === 'chart') {
-        const variant = schema.$defs.element.anyOf.find(entry => entry.properties?.kind?.const === 'chart' &&
+        const variant = schema.$defs.element.anyOf.find(entry => 'properties' in entry && entry.properties?.kind?.const === 'chart' &&
             entry.properties.chartType?.anyOf?.some(value => value.enum?.includes(block.variant ?? '')));
         const fields = Object.keys(variant?.properties ?? {}).filter(key => !['kind','id','chartType','series','x','y'].includes(key));
         return fields.filter(key => !(block.variant === 'bar' || block.variant === 'scatter') || !['showPoints','interpolation'].includes(key));
@@ -70,14 +71,29 @@ export class VisualsCompletionProvider extends DefaultCompletionProvider {
         const start = offset-prefix.length;
         const tokens = this.services.parser.Lexer.tokenize(text.slice(0,start)).tokens;
         const block = propertyContext(tokens);
-        if (!block) return result;
+
         const end = offset + (/^[A-Za-z_0-9]*/.exec(text.slice(offset))?.[0].length ?? 0);
         const range = {start:document.textDocument.positionAt(start),end:document.textDocument.positionAt(end)};
-        const names = propertiesFor(block).filter(name => !block.used.has(name) && name.startsWith(prefix));
-        const items = names.map(name => ({
+        const names = block ? propertiesFor(block).filter(name => !block.used.has(name) && name.startsWith(prefix)) : [];
+        const items: import('vscode-languageserver').CompletionItem[] = names.map(name => ({
             label:name, kind:CompletionItemKind.Property, detail:details[name] ?? 'Visuals property',
             textEdit:{range,newText:name}, sortText:'0'+name
         }));
+        // Only add expression symbols after an assignment or expression operator.
+        const previous = tokens.at(-1)?.image;
+        if (!block && previous && ['=','+=','(','[',',','+','-','*','/','%','?','colon',':','=>','&&','||','!','==','!=','<','>','<=','>=','when'].includes(previous)) {
+            const symbols = new Map<string,{kind:CompletionItemKind;detail:string}>();
+            const root = document.parseResult.value as {members?: { $type:string; name?:string }[]};
+            for (const member of root.members ?? []) {
+                if (member.name && ['Slider','Toggle','Constant'].includes(member.$type)) symbols.set(member.name,{kind:CompletionItemKind.Variable,detail:member.$type === 'Constant' ? 'Computed value' : 'Interactive control'});
+            }
+            for (const name of functions) symbols.set(name,{kind:CompletionItemKind.Function,detail:'Visuals built-in function'});
+            for (const [name,info] of symbols) {
+                if (!name.startsWith(prefix)) continue;
+                items.push({label:name,kind:info.kind,detail:info.detail,textEdit:{range,newText:name},sortText:'0'+name});
+                names.push(name);
+            }
+        }
         const labels = new Set(names);
         return {isIncomplete:true,items:[...items,...result.items.filter(item=>!labels.has(item.label))]};
     }
