@@ -6541,7 +6541,7 @@
 ```diagram toml
 title = "Физика простого маятника"
 caption = "Модель малых углов, g = 9,81 м/с². Время идёт непрерывно до 60 с; воспроизведение можно остановить или перемотать. При изменении длины рассчитывается траектория новой модели."
-[[ controls ]]
+[[controls]]
 kind = "slider"
 id = "length"
 label = "Длина маятника B, м"
@@ -6550,7 +6550,7 @@ max = 1.5
 step = 0.05
 default = 1
 
-[[ controls ]]
+[[controls]]
 kind = "slider"
 id = "time"
 label = "Время модели, с"
@@ -6560,7 +6560,7 @@ step = 0.001
 default = 0
 playbackRate = 1
 
-[[ actions ]]
+[[actions]]
 id = "reset"
 label = "Сбросить"
 updates = [{ target = "length", op = "reset" }, { target = "time", op = "reset" }]
@@ -6586,21 +6586,21 @@ kind = "canvas"
 width = 575
 height = 445
 
-[[ body.children ]]
+[[body.children]]
 kind = "line"
 x = 85
 y = 22
 points = [{ x = 0, y = 0 }, { x = 120, y = 0 }]
 style = { stroke = "#8191A3", strokeWidth = 5 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "line"
 x = 145
 y = 26
 points = [{ x = 0, y = 0 }, { x = 0, y = { "$ref" = "rodA" } }]
 style = { stroke = "#8191A3", strokeOpacity = 0.55, dashed = true, strokeWidth = 1.2 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "line"
 id = "rod-a"
 x = 80
@@ -6608,7 +6608,7 @@ y = 26
 points = [{ x = 65, y = 0 }, { x = { "$op" = "add", args = [65, { "$ref" = "dxA" }] }, y = { "$ref" = "dyA" } }]
 style = { stroke = "#5893B0", strokeWidth = 3 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "circle"
 id = "bob-a"
 x = { "$op" = "add", args = [133, { "$ref" = "dxA" }] }
@@ -6616,7 +6616,7 @@ y = { "$op" = "add", args = [14, { "$ref" = "dyA" }] }
 width = 24
 style = { fill = "#5893B0", fillOpacity = 1, strokeWidth = 0 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "text"
 text = "Маятник A"
 x = 25
@@ -6624,7 +6624,7 @@ y = 260
 width = 240
 style = { fontSize = 14, padding = 0 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "text"
 id = "length-a"
 text = { "$concat" = [{ "$format" = "number", value = 0.25, digits = 2 }, " м"] }
@@ -6633,7 +6633,7 @@ y = 286
 width = 240
 style = { fontSize = 14, padding = 0 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "text"
 id = "period-a"
 text = { "$concat" = ["T = ", { "$format" = "number", value = { "$ref" = "periodA" }, digits = 2 }, " с"] }
@@ -6642,21 +6642,21 @@ y = 310
 width = 240
 style = { fontSize = 14, padding = 0 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "line"
 x = 370
 y = 22
 points = [{ x = 0, y = 0 }, { x = 120, y = 0 }]
 style = { stroke = "#8191A3", strokeWidth = 5 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "line"
 x = 430
 y = 26
 points = [{ x = 0, y = 0 }, { x = 0, y = { "$ref" = "rodB" } }]
 style = { stroke = "#8191A3", strokeOpacity = 0.55, dashed = true, strokeWidth = 1.2 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "line"
 id = "rod-b"
 x = 365
@@ -6664,7 +6664,7 @@ y = 26
 points = [{ x = 65, y = 0 }, { x = { "$op" = "add", args = [65, { "$ref" = "dxB" }] }, y = { "$ref" = "dyB" } }]
 style = { stroke = "#5893B0", strokeWidth = 3 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "circle"
 id = "bob-b"
 x = { "$op" = "add", args = [418, { "$ref" = "dxB" }] }
@@ -6672,7 +6672,7 @@ y = { "$op" = "add", args = [14, { "$ref" = "dyB" }] }
 width = 24
 style = { fill = "#5893B0", fillOpacity = 1, strokeWidth = 0 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "text"
 text = "Маятник B"
 x = 310
@@ -6680,7 +6680,7 @@ y = 260
 width = 240
 style = { fontSize = 14, padding = 0 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "text"
 id = "length-b"
 text = { "$concat" = [{ "$format" = "number", value = { "$var" = "length" }, digits = 2 }, " м"] }
@@ -6689,7 +6689,7 @@ y = 286
 width = 240
 style = { fontSize = 14, padding = 0 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "text"
 id = "period-b"
 text = { "$concat" = ["T = ", { "$format" = "number", value = { "$ref" = "periodB" }, digits = 2 }, " с"] }
@@ -6698,7 +6698,7 @@ y = 310
 width = 240
 style = { fontSize = 14, padding = 0 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "text"
 text = "T ≈ 2π √(L/g)"
 x = 0
@@ -6706,7 +6706,7 @@ y = 350
 width = 575
 style = { fontSize = 18, padding = 0 }
 
-[[ body.children ]]
+[[body.children]]
 kind = "metric"
 id = "ratio"
 title = "Отношение периодов B/A"
@@ -7079,7 +7079,7 @@ style = { fontSize = 14, valueSize = 22, padding = 0 }
 
 ## Музыкальные интервалы
 
-Нотный стан, ноты и подписи собираются из обычных векторных примитивов. В TOML массив `[data].cards` и `$map` создают четыре вложенных холста из одного шаблона; именованные стили переиспользуются. Это не музыкальная нотация общего назначения.
+Нотный стан, ноты и подписи собираются из обычных векторных примитивов. В TOML массив `data.cards` и `$map` создают четыре вложенных холста из одного шаблона; именованные стили переиспользуются. Это не музыкальная нотация общего назначения.
 
 ```diagram toml
 title = "Музыкальные интервалы"
@@ -7125,7 +7125,7 @@ y = 0
 width = 132
 height = 220
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "rect"
 x = 0
 y = 2
@@ -7133,7 +7133,7 @@ width = 132
 height = 208
 styleRef = "frame"
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "text"
 text = { "$op" = "at", args = [{ "$var" = "card" }, 0] }
 x = 0
@@ -7141,7 +7141,7 @@ y = 12
 width = 132
 style = { fontSize = 20, padding = 0 }
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "path"
 x = 15
 y = 61
@@ -7159,42 +7159,42 @@ commands = [
 ]
 styleRef = "staff"
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "line"
 x = 25
 y = 121
 points = [{ x = 0, y = 0 }, { x = 29, y = 0 }]
 styleRef = "staff"
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "circle"
 x = 31
 y = 116
 width = 10
 styleRef = "note"
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "line"
 x = 39
 y = 82
 points = [{ x = 0, y = 0 }, { x = 0, y = 39 }]
 styleRef = "stem"
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "circle"
 x = 78
 y = { "$op" = "sub", args = [116, { "$ref" = "noteOffset" }] }
 width = 10
 styleRef = "note"
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "line"
 x = 86
 y = { "$op" = "sub", args = [82, { "$ref" = "noteOffset" }] }
 points = [{ x = 0, y = 0 }, { x = 0, y = 39 }]
 styleRef = "stem"
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "text"
 text = { "$op" = "at", args = [{ "$var" = "card" }, 1] }
 x = 0
@@ -7202,7 +7202,7 @@ y = 145
 width = 132
 style = { fontSize = 19, padding = 0 }
 
-[[ body.children.template.children ]]
+[[body.children.template.children]]
 kind = "text"
 text = { "$op" = "at", args = [{ "$var" = "card" }, 2] }
 x = 0
