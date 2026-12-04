@@ -528,7 +528,7 @@ test('embedded images fit, inspect and decode in both portable formats offline',
 test('gallery combines actions, sequences, shared chart state and portable images', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openBook(page, '3-20-visual-gallery');
-  await expect(page.locator('.book-diagram')).toHaveCount(9);
+  await expect(page.locator('.book-diagram')).toHaveCount(12);
   const machine = figure(page,0);
   const state = id => machine.locator('[data-visual-key="element:' + id + '"]');
   await expect(state('idle')).toHaveAttribute('aria-pressed','true');
@@ -623,5 +623,48 @@ test('relationship gallery preserves directed topology, focus and independent gr
   await expect(groups.locator('[data-visual-key^="element:"] ellipse')).toHaveCount(12);
   await expect(groups.locator('[data-visual-edge]')).toHaveCount(9);
   await expect(groups.locator('[data-visual-edge="kira:nina:0"]')).toHaveCount(1);
+  await expect(page.locator('.book-diagram [data-diagram-error]:not([hidden])')).toHaveCount(0);
+});
+
+test('genealogy, opposing arrows and continuity layouts keep distinct junctions and ports', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-20-visual-gallery');
+  const family = figure(page,9);
+  const branch = id => family.locator('[data-visual-key="element:' + id + '"] path');
+  await expect(branch('founders-branch')).toHaveAttribute('d', /^M .* M .* M /);
+  await expect(branch('henry-branch')).toHaveAttribute('d', /^M .* M .* M /);
+  const adelaide = family.locator('[data-visual-key="element:adelaide"]');
+  await expect(adelaide).toContainText('31 years');
+  await adelaide.focus();
+  await adelaide.press('Enter');
+  await expect(adelaide).toHaveAttribute('aria-pressed','true');
+  await expect(adelaide).toHaveAttribute('data-visual-description','Third generation');
+  const dependency = figure(page,10);
+  await expect(dependency.locator('[data-visual-edge]')).toHaveCount(3);
+  const down = dependency.locator('[data-visual-edge="fund-out:lab-in:0"]');
+  const up = dependency.locator('[data-visual-edge="lab-out:fund-in:0"]');
+  await expect(down.locator('polygon')).toHaveCount(1);
+  await expect(up.locator('polygon')).toHaveCount(1);
+  const endpoints = async edge => {
+    const d = await edge.locator('path').getAttribute('d');
+    return d.replace(/[ML]/g,' ').trim().split(/\s+/).map(Number);
+  };
+  const a = await endpoints(down), b = await endpoints(up);
+  expect(a).toHaveLength(4);
+  expect(b).toHaveLength(4);
+  expect(a[0]).toBeCloseTo(a[2], 3);
+  expect(b[0]).toBeCloseTo(b[2], 3);
+  expect(a[0]).toBeLessThan(b[0]);
+  expect(a[1]).toBeLessThan(a[3]);
+  expect(b[1]).toBeGreaterThan(b[3]);
+  const identity = figure(page,11);
+  await expect(identity.locator('[data-visual-edge]')).toHaveCount(8);
+  await expect(identity.locator('[data-visual-edge] path[stroke-dasharray]')).toHaveCount(4);
+  await expect(identity.locator('[data-visual-edge] polygon')).toHaveCount(0);
+  const main = identity.locator('[data-visual-key="element:continuity"]');
+  await expect(main).toContainText('Personal continuity');
+  const exported = decodeURIComponent((await family.locator('[data-diagram-export="light"]').getAttribute('href')).split(',')[1]);
+  expect(exported).toContain('Adelaide');
+  expect(exported).not.toContain('data-visual-key');
   await expect(page.locator('.book-diagram [data-diagram-error]:not([hidden])')).toHaveCount(0);
 });
