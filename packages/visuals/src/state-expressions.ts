@@ -105,6 +105,24 @@ export function resolveOperation(operator: unknown, values: unknown[]): unknown 
       const end = integer(values[2], start, collection.length);
       return collection.slice(start, end);
     }
+    case 'linspace': {
+      arity(values, 3);
+      const start = number(values[0]), end = number(values[1]);
+      const count = integer(values[2], 2, 64);
+      if (end <= start) fail('linspace requires increasing bounds');
+      return Array.from({ length: count }, (_, index) => index === count - 1 ? end : number(start + (end - start) * (index / (count - 1))));
+    }
+    case 'sin':
+    case 'cos':
+    case 'sqrt':
+    case 'abs': {
+      arity(values, 1);
+      const value = number(values[0]);
+      if (operator === 'sin') return Math.sin(value);
+      if (operator === 'cos') return Math.cos(value);
+      if (operator === 'sqrt') return number(Math.sqrt(value));
+      return Math.abs(value);
+    }
     case 'sum':
       arity(values, 1);
       return list(values[0]).reduce<number>((total, value) => number(total + number(value)), 0);
@@ -124,6 +142,7 @@ export function resolveOperation(operator: unknown, values: unknown[]): unknown 
     case 'add': return number(left + right);
     case 'sub': return number(left - right);
     case 'mul': return number(left * right);
+    case 'pow': return number(left ** right);
     case 'div': return number(left / right);
     case 'mod': return number(left % right);
     case 'min': return Math.min(left, right);
