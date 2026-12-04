@@ -1,0 +1,78 @@
+grammar Visuals
+
+entry Diagram:
+    'diagram' title=STRING '{' members+=Member* '}';
+
+Member:
+    Slider | Constant | Style | Element | Connection;
+
+Slider:
+    'slider' name=ID '=' initial=Expression 'in' minimum=Expression '..' maximum=Expression
+    ('step' step=Expression)? ('rate' rate=Expression)? ';';
+
+Constant:
+    'val' name=ID '=' value=Expression ';';
+
+Style:
+    'style' name=ID '{' properties+=Property* '}';
+
+Element:
+    kind=ElementKind (variant=ChartKind)? (name=ID)? (label=STRING)?
+    ('(' arguments+=Expression (',' arguments+=Expression)* ')')?
+    (':' style=ID)?
+    ('{' members+=ElementMember* '}' | ';');
+
+ElementMember:
+    Property | Element | Connection | Series;
+
+Series:
+    'series' label=STRING '{' properties+=Property* '}';
+
+Property:
+    name=ID '=' value=Expression ';';
+
+Connection:
+    from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');
+
+Endpoint:
+    name=ID '.' side=Side;
+
+ElementKind returns string:
+    'canvas' | 'row' | 'column' | 'group' | 'grid' | 'node' | 'text' |
+    'metric' | 'math' | 'rect' | 'circle' | 'line' | 'chart';
+
+ChartKind returns string:
+    'line' | 'area' | 'bar' | 'scatter' | 'pie' | 'donut' | 'timeline' | 'gantt';
+
+Side returns string:
+    'top' | 'right' | 'bottom' | 'left';
+
+Expression:
+    Addition;
+
+Addition infers Expression:
+    Multiplication ({infer Binary.left=current} operator=('+' | '-') right=Multiplication)*;
+
+Multiplication infers Expression:
+    Unary ({infer Binary.left=current} operator=('*' | '/' | '%') right=Unary)*;
+
+Unary infers Expression:
+    {infer Negation} '-' operand=Unary | Postfix;
+
+Postfix infers Expression:
+    Primary ({infer MapExpression.source=current} '.' 'map' '(' parameter=ID '=>' body=Expression ')')*;
+
+Primary infers Expression:
+    {infer NumberLiteral} value=NUMBER |
+    {infer StringLiteral} value=STRING |
+    {infer BooleanLiteral} value=('true' | 'false') |
+    {infer ArrayLiteral} '[' (items+=Expression (',' items+=Expression)*)? ']' |
+    {infer ReferenceOrCall} name=ID ('(' (arguments+=Expression (',' arguments+=Expression)*)? ')')? |
+    '(' Expression ')';
+
+hidden terminal WS: /\s+/;
+hidden terminal LINE_COMMENT: /\/\/[^\r\n]*/;
+hidden terminal BLOCK_COMMENT: /\/\*[\s\S]*?\*\//;
+terminal ID: /[a-zA-Z_][a-zA-Z_0-9]*/;
+terminal NUMBER returns number: /[0-9]+(\.[0-9]+)?/;
+terminal STRING: /"(\\.|[^"\\\r\n])*"/;
