@@ -1,0 +1,27 @@
+import { EmptyFileSystem, inject } from 'langium';
+import { createDefaultModule, createDefaultSharedModule, startLanguageServer } from 'langium/lsp';
+import type { Connection } from 'vscode-languageserver';
+import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.ts';
+import { compileVisuals } from './compiler.ts';
+
+export function startVisualsServer(connection: Connection) {
+    const shared = inject(createDefaultSharedModule({ connection, ...EmptyFileSystem }), VisualsGeneratedSharedModule);
+    const services = inject(createDefaultModule({ shared }), VisualsGeneratedModule);
+    shared.ServiceRegistry.register(services);
+    services.validation.ValidationRegistry.register({
+        Diagram: (node, accept) => {
+            const source = node.$cstNode?.text;
+            if (!source) return;
+            try {
+                compileVisuals(source);
+            } catch (cause) {
+                const message = cause instanceof Error ? cause.message : String(cause);
+                const match = /^(\d+):(\d+):\s*(.*)/s.exec(message);
+                const line = Math.max(0, Number(match?.[1] ?? 1) - 1);
+                const character = Math.max(0, Number(match?.[2] ?? 1) - 1);
+                accept('error', match?.[3] ?? message, { node, range: { start: {line,character}, end: {line,character:character+1} } });
+            }
+        }
+    });
+    startLanguageServer(shared);
+}
