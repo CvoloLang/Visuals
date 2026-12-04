@@ -1,6 +1,6 @@
 # 3.20 Visual gallery
 
-This chapter combines the library's capabilities into complete examples. All are declarative: UML-like diagrams, sequences, state machines and dashboards need no separate rendering engines. Open View source in each figure's menu to obtain its JSON, and export the current state as SVG.
+This chapter combines the library's capabilities into complete examples. All are declarative: UML-like diagrams, sequences, state machines and dashboards need no separate rendering engines. Open View source in each figure's menu to obtain its JSON or TOML, and export the current state as SVG.
 
 ## State machine
 
@@ -6053,7 +6053,7 @@ A single slider recomputes nine relative dates as T0 minus an offset. Three hist
 
 ## Comparing independent measurements
 
-Compute the absolute difference, combined uncertainty, normalized difference and k = 2 threshold. `digits` retains a specified number of decimal places. The formula uses plain text rather than LaTeX.
+Compute the absolute difference, combined uncertainty, normalized difference and k = 2 threshold. `digits` retains a specified number of decimal places. The formula uses a `math` element with LaTeX syntax.
 
 ```diagram
 {
@@ -6181,13 +6181,13 @@ Compute the absolute difference, combined uncertainty, normalized difference and
     "gap": 8,
     "children": [
       {
-        "kind": "text",
-        "title": "u_d = √(u_A² + u_B²)",
+        "kind": "math",
         "width": 520,
         "style": {
           "fontSize": 18,
           "padding": 8
-        }
+        },
+        "latex": "u_d = \\sqrt{u_A^2+u_B^2}"
       },
       {
         "kind": "row",
@@ -6699,10 +6699,10 @@ width = 240
 style = { fontSize = 14, padding = 0 }
 
 [[body.children]]
-kind = "text"
-text = "T ≈ 2π √(L/g)"
+kind = "math"
+latex = 'T \approx 2\pi\sqrt{\frac{L}{g}}'
 x = 0
-y = 350
+y = 345
 width = 575
 style = { fontSize = 18, padding = 0 }
 
