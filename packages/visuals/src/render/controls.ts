@@ -34,7 +34,10 @@ export function renderControls(controls: Control[], id: string, ru: boolean, sou
     }
     if (control.kind === 'slider') {
       return '<label class="book-diagram-control"><span>' + label + ' <output data-diagram-output="' + control.id + '">' + control.default + '</output></span>' +
-        '<input type="range" name="' + name + '" data-diagram-control="' + control.id + '" min="' + control.min + '" max="' + control.max + '" step="' + control.step + '" value="' + control.default + '"></label>';
+        '<input type="range" name="' + name + '" data-diagram-control="' + control.id + '" min="' + control.min + '" max="' + control.max + '" step="' + control.step + '" value="' + control.default + '"></label>' +
+        (control.playbackRate === undefined ? '' : '<div class="book-diagram-actions"><button type="button" data-range-playback="' + control.id +
+          '" data-rate="' + control.playbackRate + '" aria-pressed="false" data-play-label="' + (ru ? 'Воспроизвести' : 'Play') +
+          '" data-pause-label="' + (ru ? 'Пауза' : 'Pause') + '">' + (ru ? 'Воспроизвести' : 'Play') + '</button></div>');
     }
     if (control.kind === 'steps') {
       const index = control.options.findIndex((option) => option.value === control.default);
