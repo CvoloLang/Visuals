@@ -52,13 +52,13 @@
   }
 </script>
 
-<section data-visual-builder class="mb-4 grid gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800 sm:grid-cols-2">
+<section data-visual-builder class="flex flex-col gap-4">
   <div class="min-w-0">
-    <h2 class="mb-2 text-sm font-semibold">{ru ? 'Дерево элементов' : 'Element tree'}</h2>
+    <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">{ru ? 'Дерево элементов' : 'Element tree'}</h2>
     {#if !parsed || !entries.length}
-      <p class="text-xs text-zinc-500">{ru ? 'Нет доступного дерева body. Исправьте или разверните исходник.' : 'No editable body tree. Correct or expand the source.'}</p>
+      <p class="text-xs leading-relaxed text-zinc-500">{ru ? 'Нет доступного дерева body. Исправьте или разверните исходник.' : 'No editable body tree. Correct or expand the source.'}</p>
     {:else}
-      <div class="max-h-60 overflow-auto" role="group" aria-label={ru ? 'Элементы' : 'Elements'}>
+      <div class="max-h-80 overflow-auto" role="group" aria-label={ru ? 'Элементы' : 'Elements'}>
         {#each entries as entry (entry.path.join('.'))}
           <button type="button" data-builder-path={entry.path.join('.')} aria-pressed={selected.join('.') === entry.path.join('.')}
             onclick={() => select(entry.path)} style:padding-left={(8 + entry.depth * 12) + 'px'}
@@ -78,8 +78,8 @@
         class="rounded border border-zinc-300 px-2 py-1.5 text-sm disabled:opacity-40 dark:border-zinc-700">{ru ? 'Удалить' : 'Remove'}</button>
     </div>
   </div>
-  <div class="min-w-0">
-    <h2 class="mb-2 text-sm font-semibold">{ru ? 'Свойства' : 'Properties'}</h2>
+  <div class="min-w-0 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+    <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">{ru ? 'Свойства' : 'Properties'}</h2>
     {#if node}
       <p class="mb-2 font-mono text-xs text-zinc-500">{'body' + selected.map(i => '.children[' + i + ']').join('')}</p>
       <div class="grid gap-2">
@@ -101,6 +101,6 @@
       <p class="text-xs text-zinc-500">{ru ? 'Выберите обычный элемент. Шаблоны редактируются в коде.' : 'Select a literal element. Templates are edited in source.'}</p>
     {/if}
   </div>
-  <p class="text-xs text-zinc-500 sm:col-span-2">{ru ? 'Изменения проверяются перед записью. Форматирование и комментарии при визуальном редактировании не сохраняются; выражения остаются в исходной модели.' : 'Edits are validated before writing. Visual edits reserialize the source and do not retain comments or formatting; expressions remain in the authored model.'}</p>
-  {#if error}<p data-builder-error role="alert" class="break-words text-xs text-red-600 sm:col-span-2 dark:text-red-400">{error}</p>{/if}
+  <p class="text-xs text-zinc-500">{ru ? 'Изменения проверяются перед записью. Форматирование и комментарии при визуальном редактировании не сохраняются; выражения остаются в исходной модели.' : 'Edits are validated before writing. Visual edits reserialize the source and do not retain comments or formatting; expressions remain in the authored model.'}</p>
+  {#if error}<p data-builder-error role="alert" class="break-words text-xs text-red-600 dark:text-red-400">{error}</p>{/if}
 </section>
