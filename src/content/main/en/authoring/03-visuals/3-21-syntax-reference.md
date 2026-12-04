@@ -1,6 +1,6 @@
 # 3.21 Syntax reference
 
-This is the Cvolo Visuals declarative format reference, not Cvolo language syntax. JSON and TOML describe the same model. Book accepts `diagram`, `diagram json` and `diagram toml` fences. Open Playground in the top navigation (`/visuals/`). Paste the contents of a fence without backticks. Edits are validated and rendered live; an error retains the last valid diagram. Each format has a separate draft.
+This is the Cvolo Visuals declarative format reference, not Cvolo language syntax. JSON and TOML describe the same model. Book accepts `diagram`, `diagram json` and `diagram toml` fences. Open Playground in the top navigation (`/visuals/`). Paste the contents of a fence without backticks. Edits are validated and rendered live; an error retains the last valid diagram. Each format has a separate draft. Explicit JSON ↔ TOML conversion replaces the target draft while preserving authored data; unsupported TOML values (such as null) are rejected. Comments and formatting are not preserved on conversion. Highlight displays a separate highlighted source preview. Choose View source → Open in playground from a figure to transfer the original JSON/TOML.
 
 ## Document structure
 
@@ -46,7 +46,7 @@ In TOML, `[body]` declares an object and `[[body.children]]` declares one array 
 | `section`, `stackFlow`, `cardRow`, `chipGrid` | Composition recipes. |
 | `chart` | Eight chart types: line, area, bar, scatter, pie, donut, timeline, gantt. |
 
-Give linked and animated nodes unique stable IDs. row/column/grid use gap and align; grid also uses columns. canvas has no frame: add a separate rect. Common styles include color, fill, stroke, textColor, fillOpacity, strokeOpacity, strokeWidth, radius, fontSize, valueSize, padding, dashed and textAlign (depending on kind). Declare reusable styles in styles and refer to them with styleRef; local style wins.
+Canvas child card dimensions are minimums: long labels may increase the measured width. Allow room in manual layouts and align ports to measured bounds; overlaps are not automatically resolved. Give linked and animated nodes unique stable IDs. row/column/grid use gap and align; grid also uses columns. canvas has no frame: add a separate rect. Common styles include color, fill, stroke, textColor, fillOpacity, strokeOpacity, strokeWidth, radius, fontSize, valueSize, padding, dashed and textAlign (depending on kind). Declare reusable styles in styles and refer to them with styleRef; local style wins.
 
 ```diagram toml
 title = "Connected nodes"
