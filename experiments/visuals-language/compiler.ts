@@ -20,8 +20,16 @@ function fail(node: Ast, message: string): never {
 export function compileVisuals(source: string): Model {
     if (source.length > 64000) throw new Error('Source exceeds 64,000 characters');
     const parsed = services.parser.LangiumParser.parse(source);
-    const error = parsed.lexerErrors[0] ?? parsed.parserErrors[0];
-    if (error) throw new Error(error.message);
+    const lexer = parsed.lexerErrors[0];
+    if (lexer) throw new Error((lexer.line ?? 1) + ':' + (lexer.column ?? 1) + ': ' + lexer.message);
+    const parser = parsed.parserErrors[0];
+    if (parser) {
+        const token = parser.token;
+        const lines = source.split(/\r?\n/);
+        const line = Number.isFinite(token.startLine) ? token.startLine : lines.length;
+        const column = Number.isFinite(token.startColumn) ? token.startColumn : lines[lines.length - 1].length + 1;
+        throw new Error(line + ':' + column + ': ' + parser.message);
+    }
     const root = parsed.value as Ast;
     const controls = new Set<string>(), constants = new Set<string>(), styles = new Set<string>(), ids = new Set<string>(), actions = new Set<string>();
     const model: Model = { title: root.title };
