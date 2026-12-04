@@ -9,7 +9,7 @@ const pending = new Map<number, { resolve: (json: string) => void; reject: (erro
 
 function getWorker(): Worker {
   if (worker) return worker;
-  const next = new Worker(new URL('./compiler.worker.ts', import.meta.url), { type: 'module' });
+  const next = new Worker(new URL('../../../experiments/visuals-language/browser/compiler.js', import.meta.url), { type: 'module' });
   worker = next;
   next.onmessage = (event: MessageEvent<{ id: number; json?: string; error?: string }>) => {
     const request = pending.get(event.data.id);
