@@ -151,4 +151,13 @@ Use `renderDiagramExports(source, state, windows)` when both portable themes are
 
 During the optimization, a one-off CI comparison against commit `b7d31bc61d876be6396434f850dc9f1e46c267c3` verified byte-for-byte equality of all three SVG outputs for 184 finite states from the authored Markdown corpus (552 SVGs). A warmed Node.js benchmark on eight English examples from sections 3.7 and 3.13 rendered 320 sets of three views per sample: median 364 ms before, 188 ms after (five runs). This measures rendering, not full browser interaction latency. The temporary historical-checkout step was removed after verification; permanent tests cover API equivalence, isolation and visual snapshots.
 
+The reproducible benchmark is `npm run visuals:benchmark`. It prepares representative English authored diagrams once and measures the three SVGs of each redraw (embedded, light and dark), with five samples of three corpus passes. The common corpus includes shared state, collections, layout recipes, algorithm traces and a 36-node / 30-edge graph; the extended corpus includes geometry, curves, charts, images and the gallery. Default and last finite states are sampled without claiming exhaustive control coverage. It reports environment, revision, case IDs, median sample mean, p95 individual redraw, output bytes and raw sample means. Compare with the pre-extension engine in a separate checkout:
+
+```sh
+git worktree add --detach ../visuals-baseline a560871568f7fe0c0befd233eef4c79c5960b361
+npm run visuals:benchmark -- --baseline ../visuals-baseline
+```
+
+Both engines receive identical prepared input for common cases; new-only cases establish a baseline for the new library. The report also counts identical common SVG outputs. CI stores the JSON report. Timing is not a pass/fail threshold on noisy shared runners: investigate sustained material regressions in the same environment. These measurements exclude DOM, browser decoding, CSS, host preparation and garbage-collection retention; lifecycle browser tests separately verify teardown.
+
 See [ROADMAP.md](ROADMAP.md) for the remaining acceptance scope.

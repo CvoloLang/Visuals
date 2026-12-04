@@ -17,7 +17,7 @@ Complete these milestones before final release acceptance. Each uses the existin
 | C. Connections | Straight, rounded orthogonal and cubic links; retain automatic orthogonal defaults | Accepted: CI 47347159078 passed; connection examples and curved motion |
 | D. Data | Shared numeric/category scales; line, area, bar, scatter, pie/donut and interval timelines | Accepted: CI 47348754294 passed; eight chart types, bilingual examples and browser interactions |
 | E. Images | Bounded embedded raster resources, aspect fitting and portable exports | Accepted: CI 47350453786 passed; validated PNG/JPEG and offline HTML/SVG |
-| F. Integration | Bilingual gallery, schema and API docs, state/actions and animation acceptance | Implemented: bilingual gallery 3.20, combined interaction tests and API reference; awaiting CI |
+| F. Integration | Bilingual gallery, schema and API docs, state/actions and animation acceptance | Accepted: CI 47351741258 passed; bilingual gallery, combined interaction tests and packaged API reference |
 
 After F, finish the seven release gates once. Specialized instruments (including gnomons), physics, 3D, arbitrary scripts, a visual editor and a new language remain excluded. No separate future release is assumed.
 
@@ -27,13 +27,23 @@ Complete each gate once, in order. Reopen a completed gate only for a concrete r
 
 | Gate | Work | Exit criteria | Status |
 | --- | --- | --- | --- |
-| 1. Visual acceptance | Existing authored corpus, actual SVG bounds, internal labels, contiguous memory geometry, representative light/dark and mobile/desktop views | Geometry checks and existing screenshot regressions pass; review reported defects; no known blocking clipping or unintended overlaps | Previously green: CI 47093108624; recheck after extension |
-| 2. Motion | Resize, nested frames, movement, semantic effects, disappearing edges, interruption, reduced motion | Intermediate-frame tests pass in Chromium, Firefox and WebKit; no known stale geometry or discontinuities in supported scenarios | Pending final acceptance |
-| 3. Interaction and portability | Controls, shared state, selection, cell editing, keyboard, playback, viewport, offline HTML, SVG export, teardown | Existing browser and CLI regression suites pass; exported state is correct; no known blocking interaction defects | Pending final acceptance |
-| 4. Performance | Reproducible benchmark, complex valid diagrams, repeated updates, detached DOM cleanup | Record environment, corpus, render times and comparison with baseline; investigate measured material regressions and retained runtime resources; document limits | Pending |
+| 1. Visual acceptance | Existing authored corpus, actual SVG bounds, internal labels, contiguous memory geometry, representative light/dark and mobile/desktop views | Geometry checks and existing screenshot regressions pass; review reported defects; no known blocking clipping or unintended overlaps | Accepted: CI 47351741258 |
+| 2. Motion | Resize, nested frames, movement, semantic effects, disappearing edges, interruption, reduced motion | Intermediate-frame tests pass in Chromium, Firefox and WebKit; no known stale geometry or discontinuities in supported scenarios | Accepted: CI 47351741258 |
+| 3. Interaction and portability | Controls, shared state, selection, cell editing, keyboard, playback, viewport, offline HTML, SVG export, teardown | Existing browser and CLI regression suites pass; exported state is correct; no known blocking interaction defects | Accepted: CI 47351741258 |
+| 4. Performance | Reproducible benchmark, complex valid diagrams, repeated updates, detached DOM cleanup | Record environment, corpus, render times and comparison with baseline; investigate measured material regressions and retained runtime resources; document limits | Benchmark implemented; awaiting comparative CI results |
 | 5. Security | Input validation, resource limits, SVG escaping, dependency audit | No unresolved critical/high dependency vulnerability without a documented affected-path assessment and explicit maintainer acceptance; malformed inputs rejected safely | Pending |
 | 6. Maintainability | Public API and schema reference, architecture and algorithm notes, diagnostics, build/test/export instructions, known limitations | A new maintainer can build, test, author, debug and extend using repository documentation; no unfinished advertised features or mandatory follow-up work | Pending |
 | 7. Release | Review final diff, version and changelog, clean CI, generated documentation | All prior gates complete; exact release commit has green production build and all three browser jobs; maintainer explicitly approves integration and release | Pending |
+
+### Acceptance evidence
+
+Baseline for final acceptance: commit `f9b61cc6e3630603024201bac0a05556a87fc3ac`, [CI 47351741258](https://github.com/CvoloLang/book/actions/runs/47351741258). All 156 Node tests, TypeScript checks, documentation verification, isolated package installation and production build passed. Browser jobs: Chromium 49 passed, Firefox 45 passed, WebKit 45 passed.
+
+- Gate 1: actual SVG bounds and internal keyed-label geometry passed in both locales and the two representative light desktop / dark mobile viewports in all three engines. The four Chromium visual baselines passed. No blocking visual defect is known in the agreed corpus; intentionally overlapping canvas compositions and arbitrary author layouts are not automatically proven readable.
+- Gate 2: existing intermediate-frame motion, interruption, semantic effects, reduced motion, curved connection and vector motion tests passed in all three engines. Path and pixel morphing remain outside the contract.
+- Gate 3: gallery state transitions, synchronized charts, native controls, actions, selection, keyboard, playback, viewport, current-state SVG, offline HTML with embedded raster decoding, and detached/remounted runtime cleanup passed. This verifies the supported interactions, not arbitrary host frameworks.
+- Gate 4: reproducible Node rendering benchmark added, using common pre-extension sources and the new gallery corpus. Collect and review its comparative report before acceptance. Browser lifecycle tests above are evidence of cancellation and teardown, not a heap-retention measurement.
+- Gate 5: the same audit reports two high findings (SvelteKit and Vite), one moderate (adapter-static) and one low (cookie), zero critical. The package has no runtime npm dependencies; the Book host still needs its own affected-path review. Security is not accepted yet.
 
 ### Acceptance policy
 
