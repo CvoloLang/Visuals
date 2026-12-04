@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EmptyFileSystem, inject, URI } from 'langium';
+import { createDefaultCoreModule, createDefaultSharedCoreModule } from 'langium';
+import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from '../generated/module.ts';
+import { resolveSymbol, VisualsDefinitionProvider, VisualsHoverProvider } from '../navigation.ts';
+
+const shared = inject(createDefaultSharedCoreModule(EmptyFileSystem),VisualsGeneratedSharedModule);
+const services = inject(createDefaultCoreModule({shared}),VisualsGeneratedModule);
+shared.ServiceRegistry.register(services);
+
+function document(source: string) {
+    const doc = shared.workspace.LangiumDocumentFactory.fromString(source,URI.parse('file:///test.cvis'));
+    assert.equal(doc.parseResult.parserErrors.length,0);
+    return doc;
+}
+
+test('navigation resolves a computed value to its declaration', () => {
+    const source = 'diagram "Test" { val amount = 10; metric { code = formatNumber(amount); } }';
+    const doc = document(source);
+    const offset = source.lastIndexOf('amount') + 2;
+    const symbol = resolveSymbol(doc,offset);
+    assert.equal(symbol?.target.$type,'Constant');
+    assert.equal(symbol?.selection.offset,source.indexOf('amount'));
+    const params = {textDocument:{uri:doc.textDocument.uri},position:doc.textDocument.positionAt(offset)};
+    assert.equal(new VisualsDefinitionProvider().getDefinition(doc,params)?.[0].targetSelectionRange.start.character,source.indexOf('amount'));
+    assert.match(JSON.stringify(new VisualsHoverProvider().getHoverContent(doc,params)),/Computed diagram value/);
+});
+
+test('lambda parameter shadows a global value only in its body', () => {
+    const source = 'diagram "Test" { val x = 2; val samples = [1,2].map(x => x * 2); metric { code = formatNumber(x); } }';
+    const doc = document(source);
+    const local = resolveSymbol(doc,source.indexOf('x * 2'));
+    assert.equal(local?.target.$type,'MapExpression');
+    assert.equal(local?.selection.offset,source.indexOf('x =>'));
+    assert.equal(resolveSymbol(doc,source.lastIndexOf('x)'))?.target.$type,'Constant');
+});
+
+test('strings are not references', () => {
+    const source = 'diagram "Test" { val name = 2; node { title = "name"; } }';
+    assert.equal(resolveSymbol(document(source),source.lastIndexOf('name')+1),undefined);
+});
