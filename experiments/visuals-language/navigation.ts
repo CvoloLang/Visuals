@@ -1,5 +1,7 @@
 import { AstUtils, CstUtils, GrammarUtils, type AstNode, type LangiumDocument } from 'langium';
-import type { DefinitionParams, HoverParams, LocationLink, Hover } from 'vscode-languageserver';
+import type { DefinitionParams, HoverParams, LocationLink, Hover, ReferenceParams, RenameParams, Location, WorkspaceEdit } from 'vscode-languageserver';
+
+import { compileVisuals } from './compiler.ts';
 
 type SymbolNode = AstNode & { name?: string; called?: boolean; parameter?: string; style?: string; target?: string; body?: AstNode };
 
@@ -62,5 +64,69 @@ export class VisualsHoverProvider {
             Style:'Named visual style', Element:'Diagram element', MapExpression:'Local map parameter'
         };
         return {contents:{kind:'markdown',value:'**'+symbol.name+'** — '+(description[symbol.target.$type] ?? symbol.target.$type)+'\n\n`'+symbol.selection.text+'`'},range:symbol.origin};
+    }
+}
+
+
+function occurrences(document: LangiumDocument) {
+    const root = document.parseResult.value;
+    const nodes = [root,...AstUtils.streamAllContents(root).toArray()];
+    const result: NonNullable<ReturnType<typeof resolveSymbol>>[] = [];
+    const seen = new Set<number>();
+    for (const node of nodes) {
+        for (const key of ['name','parameter','style','target']) {
+            const location = field(node,key);
+            if (!location || seen.has(location.offset)) continue;
+            const symbol = resolveSymbol(document,location.offset);
+            if (!symbol) continue;
+            seen.add(location.offset);
+            result.push(symbol);
+        }
+    }
+    return result;
+}
+
+export class VisualsReferencesProvider {
+    findReferences(document: LangiumDocument, params: ReferenceParams): Location[] {
+        const symbol = resolveSymbol(document,document.textDocument.offsetAt(params.position));
+        if (!symbol) return [];
+        return occurrences(document).filter(item => item.target === symbol.target &&
+            (params.context.includeDeclaration || item.origin.start.line !== symbol.selection.range.start.line ||
+             item.origin.start.character !== symbol.selection.range.start.character))
+            .map(item => ({uri:document.textDocument.uri,range:item.origin}));
+    }
+}
+
+export class VisualsRenameProvider {
+    prepareRename(document: LangiumDocument, params: HoverParams) {
+        const symbol = resolveSymbol(document,document.textDocument.offsetAt(params.position));
+        // Restrict rename to values and map parameters until string-valued
+        // action and element references have a complete semantic model.
+        if (!symbol || !['Slider','Toggle','Constant','MapExpression'].includes(symbol.target.$type)) return undefined;
+        return symbol.origin;
+    }
+
+    rename(document: LangiumDocument, params: RenameParams): WorkspaceEdit | undefined {
+        if (!this.prepareRename(document,params)) return undefined;
+        const symbol = resolveSymbol(document,document.textDocument.offsetAt(params.position))!;
+        const root = document.parseResult.value;
+        const nodes = [root,...AstUtils.streamAllContents(root).toArray()] as SymbolNode[];
+        const name = params.newName;
+        if (!/^[A-Za-z_][A-Za-z_0-9]*$/.test(name)) throw new Error('Expected a valid identifier');
+        // Conservatively reject names used by other value declarations or
+        // lambda parameters. This prevents capture in either direction.
+        if (nodes.some(node => node !== symbol.target &&
+            ((['Slider','Toggle','Constant'].includes(node.$type) && node.name === name) ||
+             (node.$type === 'MapExpression' && node.parameter === name)))) throw new Error('Name would conflict with another value or parameter');
+        const edits = occurrences(document).filter(item => item.target === symbol.target).map(item => ({range:item.origin,newText:name}));
+        const text = document.textDocument;
+        let updated = text.getText();
+        for (const edit of [...edits].sort((a,b) => text.offsetAt(b.range.start)-text.offsetAt(a.range.start))) {
+            updated = updated.slice(0,text.offsetAt(edit.range.start))+name+updated.slice(text.offsetAt(edit.range.end));
+        }
+        // Validate the resulting document using the same compiler as preview.
+        // Reject keywords, reserved names and invalid references before editing.
+        compileVisuals(updated);
+        return {changes:{[text.uri]:edits}};
     }
 }
