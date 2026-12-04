@@ -6413,6 +6413,2433 @@ The built-in `timeline` renders intervals on a common numeric axis. Years are il
 }
 ```
 
+## Rivals exchange roles
+
+`interpolation: "smooth"` builds a smoothed curve through original samples without exceeding local endpoint bounds. Markers remain at the original values.
+
+```diagram
+{
+  "title": "Rivals exchange roles",
+  "caption": "Conceptual model, not a numerical psychological assessment.",
+  "body": {
+    "kind": "chart",
+    "id": "rivals",
+    "chartType": "line",
+    "width": 600,
+    "height": 300,
+    "xValues": [
+      "Book I",
+      "Book II",
+      "Book III"
+    ],
+    "yDomain": [
+      0,
+      10
+    ],
+    "interpolation": "smooth",
+    "series": [
+      {
+        "id": "victor",
+        "label": "Victor",
+        "values": [
+          1,
+          5,
+          9
+        ],
+        "style": {
+          "stroke": "#5893B0",
+          "strokeWidth": 3
+        }
+      },
+      {
+        "id": "dorian",
+        "label": "Dorian",
+        "values": [
+          9,
+          5,
+          1
+        ],
+        "style": {
+          "stroke": "#B2945E",
+          "strokeWidth": 3
+        }
+      }
+    ]
+  }
+}
+```
+
+## Arc of perceived control
+
+The same mode supports `area`. Change the last sample to update the filled contour with existing vertex animation.
+
+```diagram
+{
+  "title": "Arc of perceived control",
+  "caption": "Illustrative literary model, not a psychological measurement.",
+  "controls": [
+    {
+      "kind": "slider",
+      "id": "recovery",
+      "label": "New goal",
+      "min": 3,
+      "max": 9,
+      "default": 6
+    }
+  ],
+  "body": {
+    "kind": "chart",
+    "id": "control-arc",
+    "chartType": "area",
+    "width": 600,
+    "height": 300,
+    "xValues": [
+      "Preparation",
+      "Control",
+      "Loss",
+      "New goal"
+    ],
+    "yDomain": [
+      0,
+      10
+    ],
+    "interpolation": "smooth",
+    "series": [
+      {
+        "id": "arc",
+        "label": "Perceived control",
+        "values": [
+          4,
+          9,
+          1,
+          {
+            "$var": "recovery"
+          }
+        ],
+        "style": {
+          "stroke": "#5893B0",
+          "fill": "#5893B0",
+          "fillOpacity": 0.14,
+          "strokeWidth": 3
+        }
+      }
+    ]
+  }
+}
+```
+
+## Simple pendulum physics
+
+Bob coordinates use `sin` and `cos` with length, time and period. Use the slider, steps or playback; the period formula updates with the model.
+
+```diagram
+{
+  "title": "Simple pendulum physics",
+  "caption": "Small-angle model, g = 9.81 m/s². Twelve discrete frames at 0.1 s; playback is slowed down. Between frames ordinary geometric interpolation is used, not an exact real-time solution.",
+  "controls": [
+    {
+      "kind": "slider",
+      "id": "length",
+      "label": "Length of pendulum B, m",
+      "min": 0.25,
+      "max": 1.5,
+      "step": 0.05,
+      "default": 1
+    },
+    {
+      "kind": "steps",
+      "id": "frame",
+      "label": "Model time",
+      "default": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "0.0 s"
+        },
+        {
+          "value": 1,
+          "label": "0.1 s"
+        },
+        {
+          "value": 2,
+          "label": "0.2 s"
+        },
+        {
+          "value": 3,
+          "label": "0.3 s"
+        },
+        {
+          "value": 4,
+          "label": "0.4 s"
+        },
+        {
+          "value": 5,
+          "label": "0.5 s"
+        },
+        {
+          "value": 6,
+          "label": "0.6 s"
+        },
+        {
+          "value": 7,
+          "label": "0.7 s"
+        },
+        {
+          "value": 8,
+          "label": "0.8 s"
+        },
+        {
+          "value": 9,
+          "label": "0.9 s"
+        },
+        {
+          "value": 10,
+          "label": "1.0 s"
+        },
+        {
+          "value": 11,
+          "label": "1.1 s"
+        }
+      ],
+      "playback": {
+        "interval": 500
+      }
+    }
+  ],
+  "data": {
+    "periodA": {
+      "$op": "mul",
+      "args": [
+        6.283185307179586,
+        {
+          "$op": "sqrt",
+          "args": [
+            0.0254841997961264
+          ]
+        }
+      ]
+    },
+    "periodB": {
+      "$op": "mul",
+      "args": [
+        6.283185307179586,
+        {
+          "$op": "sqrt",
+          "args": [
+            {
+              "$op": "div",
+              "args": [
+                {
+                  "$var": "length"
+                },
+                9.81
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "time": {
+      "$op": "mul",
+      "args": [
+        {
+          "$var": "frame"
+        },
+        0.1
+      ]
+    }
+  },
+  "actions": [
+    {
+      "id": "reset",
+      "label": "Reset",
+      "updates": [
+        {
+          "target": "length",
+          "op": "reset"
+        },
+        {
+          "target": "frame",
+          "op": "reset"
+        }
+      ]
+    }
+  ],
+  "body": {
+    "kind": "canvas",
+    "width": 575,
+    "height": 445,
+    "children": [
+      {
+        "kind": "line",
+        "x": 85,
+        "y": 22,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 120,
+            "y": 0
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 5
+        }
+      },
+      {
+        "kind": "line",
+        "x": 145,
+        "y": 26,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": {
+              "$op": "mul",
+              "args": [
+                145,
+                0.25
+              ]
+            }
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeOpacity": 0.55,
+          "dashed": true,
+          "strokeWidth": 1.2
+        }
+      },
+      {
+        "kind": "polyline",
+        "id": "rod-a",
+        "x": 80,
+        "y": 26,
+        "points": [
+          {
+            "x": 65,
+            "y": 0
+          },
+          {
+            "x": {
+              "$op": "div",
+              "args": [
+                {
+                  "$op": "add",
+                  "args": [
+                    65,
+                    {
+                      "$op": "sub",
+                      "args": [
+                        {
+                          "$op": "add",
+                          "args": [
+                            145,
+                            {
+                              "$op": "mul",
+                              "args": [
+                                {
+                                  "$op": "mul",
+                                  "args": [
+                                    145,
+                                    0.25
+                                  ]
+                                },
+                                {
+                                  "$op": "sin",
+                                  "args": [
+                                    {
+                                      "$op": "mul",
+                                      "args": [
+                                        0.22,
+                                        {
+                                          "$op": "cos",
+                                          "args": [
+                                            {
+                                              "$op": "div",
+                                              "args": [
+                                                {
+                                                  "$op": "mul",
+                                                  "args": [
+                                                    6.283185307179586,
+                                                    {
+                                                      "$ref": "time"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "$ref": "periodA"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        80
+                      ]
+                    }
+                  ]
+                },
+                2
+              ]
+            },
+            "y": {
+              "$op": "div",
+              "args": [
+                {
+                  "$op": "sub",
+                  "args": [
+                    {
+                      "$op": "add",
+                      "args": [
+                        26,
+                        {
+                          "$op": "mul",
+                          "args": [
+                            {
+                              "$op": "mul",
+                              "args": [
+                                145,
+                                0.25
+                              ]
+                            },
+                            {
+                              "$op": "cos",
+                              "args": [
+                                {
+                                  "$op": "mul",
+                                  "args": [
+                                    0.22,
+                                    {
+                                      "$op": "cos",
+                                      "args": [
+                                        {
+                                          "$op": "div",
+                                          "args": [
+                                            {
+                                              "$op": "mul",
+                                              "args": [
+                                                6.283185307179586,
+                                                {
+                                                  "$ref": "time"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "$ref": "periodA"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    26
+                  ]
+                },
+                2
+              ]
+            }
+          },
+          {
+            "x": {
+              "$op": "sub",
+              "args": [
+                {
+                  "$op": "add",
+                  "args": [
+                    145,
+                    {
+                      "$op": "mul",
+                      "args": [
+                        {
+                          "$op": "mul",
+                          "args": [
+                            145,
+                            0.25
+                          ]
+                        },
+                        {
+                          "$op": "sin",
+                          "args": [
+                            {
+                              "$op": "mul",
+                              "args": [
+                                0.22,
+                                {
+                                  "$op": "cos",
+                                  "args": [
+                                    {
+                                      "$op": "div",
+                                      "args": [
+                                        {
+                                          "$op": "mul",
+                                          "args": [
+                                            6.283185307179586,
+                                            {
+                                              "$ref": "time"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "$ref": "periodA"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                80
+              ]
+            },
+            "y": {
+              "$op": "sub",
+              "args": [
+                {
+                  "$op": "add",
+                  "args": [
+                    26,
+                    {
+                      "$op": "mul",
+                      "args": [
+                        {
+                          "$op": "mul",
+                          "args": [
+                            145,
+                            0.25
+                          ]
+                        },
+                        {
+                          "$op": "cos",
+                          "args": [
+                            {
+                              "$op": "mul",
+                              "args": [
+                                0.22,
+                                {
+                                  "$op": "cos",
+                                  "args": [
+                                    {
+                                      "$op": "div",
+                                      "args": [
+                                        {
+                                          "$op": "mul",
+                                          "args": [
+                                            6.283185307179586,
+                                            {
+                                              "$ref": "time"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "$ref": "periodA"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                26
+              ]
+            }
+          }
+        ],
+        "style": {
+          "stroke": "#5893B0",
+          "strokeWidth": 3
+        }
+      },
+      {
+        "kind": "circle",
+        "id": "bob-a",
+        "x": {
+          "$op": "sub",
+          "args": [
+            {
+              "$op": "add",
+              "args": [
+                145,
+                {
+                  "$op": "mul",
+                  "args": [
+                    {
+                      "$op": "mul",
+                      "args": [
+                        145,
+                        0.25
+                      ]
+                    },
+                    {
+                      "$op": "sin",
+                      "args": [
+                        {
+                          "$op": "mul",
+                          "args": [
+                            0.22,
+                            {
+                              "$op": "cos",
+                              "args": [
+                                {
+                                  "$op": "div",
+                                  "args": [
+                                    {
+                                      "$op": "mul",
+                                      "args": [
+                                        6.283185307179586,
+                                        {
+                                          "$ref": "time"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "$ref": "periodA"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            12
+          ]
+        },
+        "y": {
+          "$op": "sub",
+          "args": [
+            {
+              "$op": "add",
+              "args": [
+                26,
+                {
+                  "$op": "mul",
+                  "args": [
+                    {
+                      "$op": "mul",
+                      "args": [
+                        145,
+                        0.25
+                      ]
+                    },
+                    {
+                      "$op": "cos",
+                      "args": [
+                        {
+                          "$op": "mul",
+                          "args": [
+                            0.22,
+                            {
+                              "$op": "cos",
+                              "args": [
+                                {
+                                  "$op": "div",
+                                  "args": [
+                                    {
+                                      "$op": "mul",
+                                      "args": [
+                                        6.283185307179586,
+                                        {
+                                          "$ref": "time"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "$ref": "periodA"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            12
+          ]
+        },
+        "width": 24,
+        "style": {
+          "fill": "#5893B0",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Pendulum A",
+        "x": 25,
+        "y": 260,
+        "width": 240,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "id": "length-a",
+        "text": {
+          "$concat": [
+            {
+              "$format": "number",
+              "value": 0.25,
+              "digits": 2
+            },
+            " m"
+          ]
+        },
+        "x": 25,
+        "y": 286,
+        "width": 240,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "id": "period-a",
+        "text": {
+          "$concat": [
+            "T = ",
+            {
+              "$format": "number",
+              "value": {
+                "$ref": "periodA"
+              },
+              "digits": 2
+            },
+            " s"
+          ]
+        },
+        "x": 25,
+        "y": 310,
+        "width": 240,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "line",
+        "x": 370,
+        "y": 22,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 120,
+            "y": 0
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 5
+        }
+      },
+      {
+        "kind": "line",
+        "x": 430,
+        "y": 26,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": {
+              "$op": "mul",
+              "args": [
+                145,
+                {
+                  "$var": "length"
+                }
+              ]
+            }
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeOpacity": 0.55,
+          "dashed": true,
+          "strokeWidth": 1.2
+        }
+      },
+      {
+        "kind": "polyline",
+        "id": "rod-b",
+        "x": 365,
+        "y": 26,
+        "points": [
+          {
+            "x": 65,
+            "y": 0
+          },
+          {
+            "x": {
+              "$op": "div",
+              "args": [
+                {
+                  "$op": "add",
+                  "args": [
+                    65,
+                    {
+                      "$op": "sub",
+                      "args": [
+                        {
+                          "$op": "add",
+                          "args": [
+                            430,
+                            {
+                              "$op": "mul",
+                              "args": [
+                                {
+                                  "$op": "mul",
+                                  "args": [
+                                    145,
+                                    {
+                                      "$var": "length"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "$op": "sin",
+                                  "args": [
+                                    {
+                                      "$op": "mul",
+                                      "args": [
+                                        0.22,
+                                        {
+                                          "$op": "cos",
+                                          "args": [
+                                            {
+                                              "$op": "div",
+                                              "args": [
+                                                {
+                                                  "$op": "mul",
+                                                  "args": [
+                                                    6.283185307179586,
+                                                    {
+                                                      "$ref": "time"
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "$ref": "periodB"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        365
+                      ]
+                    }
+                  ]
+                },
+                2
+              ]
+            },
+            "y": {
+              "$op": "div",
+              "args": [
+                {
+                  "$op": "sub",
+                  "args": [
+                    {
+                      "$op": "add",
+                      "args": [
+                        26,
+                        {
+                          "$op": "mul",
+                          "args": [
+                            {
+                              "$op": "mul",
+                              "args": [
+                                145,
+                                {
+                                  "$var": "length"
+                                }
+                              ]
+                            },
+                            {
+                              "$op": "cos",
+                              "args": [
+                                {
+                                  "$op": "mul",
+                                  "args": [
+                                    0.22,
+                                    {
+                                      "$op": "cos",
+                                      "args": [
+                                        {
+                                          "$op": "div",
+                                          "args": [
+                                            {
+                                              "$op": "mul",
+                                              "args": [
+                                                6.283185307179586,
+                                                {
+                                                  "$ref": "time"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "$ref": "periodB"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    26
+                  ]
+                },
+                2
+              ]
+            }
+          },
+          {
+            "x": {
+              "$op": "sub",
+              "args": [
+                {
+                  "$op": "add",
+                  "args": [
+                    430,
+                    {
+                      "$op": "mul",
+                      "args": [
+                        {
+                          "$op": "mul",
+                          "args": [
+                            145,
+                            {
+                              "$var": "length"
+                            }
+                          ]
+                        },
+                        {
+                          "$op": "sin",
+                          "args": [
+                            {
+                              "$op": "mul",
+                              "args": [
+                                0.22,
+                                {
+                                  "$op": "cos",
+                                  "args": [
+                                    {
+                                      "$op": "div",
+                                      "args": [
+                                        {
+                                          "$op": "mul",
+                                          "args": [
+                                            6.283185307179586,
+                                            {
+                                              "$ref": "time"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "$ref": "periodB"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                365
+              ]
+            },
+            "y": {
+              "$op": "sub",
+              "args": [
+                {
+                  "$op": "add",
+                  "args": [
+                    26,
+                    {
+                      "$op": "mul",
+                      "args": [
+                        {
+                          "$op": "mul",
+                          "args": [
+                            145,
+                            {
+                              "$var": "length"
+                            }
+                          ]
+                        },
+                        {
+                          "$op": "cos",
+                          "args": [
+                            {
+                              "$op": "mul",
+                              "args": [
+                                0.22,
+                                {
+                                  "$op": "cos",
+                                  "args": [
+                                    {
+                                      "$op": "div",
+                                      "args": [
+                                        {
+                                          "$op": "mul",
+                                          "args": [
+                                            6.283185307179586,
+                                            {
+                                              "$ref": "time"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "$ref": "periodB"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                26
+              ]
+            }
+          }
+        ],
+        "style": {
+          "stroke": "#5893B0",
+          "strokeWidth": 3
+        }
+      },
+      {
+        "kind": "circle",
+        "id": "bob-b",
+        "x": {
+          "$op": "sub",
+          "args": [
+            {
+              "$op": "add",
+              "args": [
+                430,
+                {
+                  "$op": "mul",
+                  "args": [
+                    {
+                      "$op": "mul",
+                      "args": [
+                        145,
+                        {
+                          "$var": "length"
+                        }
+                      ]
+                    },
+                    {
+                      "$op": "sin",
+                      "args": [
+                        {
+                          "$op": "mul",
+                          "args": [
+                            0.22,
+                            {
+                              "$op": "cos",
+                              "args": [
+                                {
+                                  "$op": "div",
+                                  "args": [
+                                    {
+                                      "$op": "mul",
+                                      "args": [
+                                        6.283185307179586,
+                                        {
+                                          "$ref": "time"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "$ref": "periodB"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            12
+          ]
+        },
+        "y": {
+          "$op": "sub",
+          "args": [
+            {
+              "$op": "add",
+              "args": [
+                26,
+                {
+                  "$op": "mul",
+                  "args": [
+                    {
+                      "$op": "mul",
+                      "args": [
+                        145,
+                        {
+                          "$var": "length"
+                        }
+                      ]
+                    },
+                    {
+                      "$op": "cos",
+                      "args": [
+                        {
+                          "$op": "mul",
+                          "args": [
+                            0.22,
+                            {
+                              "$op": "cos",
+                              "args": [
+                                {
+                                  "$op": "div",
+                                  "args": [
+                                    {
+                                      "$op": "mul",
+                                      "args": [
+                                        6.283185307179586,
+                                        {
+                                          "$ref": "time"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "$ref": "periodB"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            12
+          ]
+        },
+        "width": 24,
+        "style": {
+          "fill": "#5893B0",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Pendulum B",
+        "x": 310,
+        "y": 260,
+        "width": 240,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "id": "length-b",
+        "text": {
+          "$concat": [
+            {
+              "$format": "number",
+              "value": {
+                "$var": "length"
+              },
+              "digits": 2
+            },
+            " m"
+          ]
+        },
+        "x": 310,
+        "y": 286,
+        "width": 240,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "id": "period-b",
+        "text": {
+          "$concat": [
+            "T = ",
+            {
+              "$format": "number",
+              "value": {
+                "$ref": "periodB"
+              },
+              "digits": 2
+            },
+            " s"
+          ]
+        },
+        "x": 310,
+        "y": 310,
+        "width": 240,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "T ≈ 2π √(L/g)",
+        "x": 0,
+        "y": 350,
+        "width": 575,
+        "style": {
+          "fontSize": 18,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "metric",
+        "id": "ratio",
+        "title": "Period ratio B/A",
+        "code": {
+          "$format": "number",
+          "value": {
+            "$op": "div",
+            "args": [
+              {
+                "$ref": "periodB"
+              },
+              {
+                "$ref": "periodA"
+              }
+            ]
+          },
+          "digits": 2
+        },
+        "x": 125,
+        "y": 389,
+        "width": 325,
+        "style": {
+          "fontSize": 14,
+          "valueSize": 22,
+          "padding": 0
+        }
+      }
+    ]
+  }
+}
+```
+
+## Mirroring a plan
+
+Cards and grids use rectangles, lines and text. A toggle changes selection coordinates and labels.
+
+```diagram
+{
+  "title": "Mirroring a plan",
+  "caption": "A horizontal reflection exchanges left and right columns while preserving the north direction.",
+  "controls": [
+    {
+      "kind": "toggle",
+      "id": "mirrored",
+      "label": "Mirror the right plan",
+      "default": true
+    }
+  ],
+  "body": {
+    "kind": "canvas",
+    "width": 540,
+    "height": 215,
+    "children": [
+      {
+        "kind": "text",
+        "text": "N",
+        "x": 22,
+        "y": 5,
+        "width": 144,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "N",
+        "x": 374,
+        "y": 5,
+        "width": 144,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "x": 22,
+        "y": 32,
+        "width": 144,
+        "height": 144,
+        "style": {
+          "fillOpacity": 0,
+          "stroke": "#8191A3",
+          "strokeWidth": 1.4
+        }
+      },
+      {
+        "kind": "line",
+        "x": 94,
+        "y": 32,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 144
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "line",
+        "x": 22,
+        "y": 104,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 144,
+            "y": 0
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "text",
+        "text": "R",
+        "x": 22,
+        "y": 52,
+        "width": 72,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "S",
+        "x": 94,
+        "y": 52,
+        "width": 72,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Q",
+        "x": 22,
+        "y": 124,
+        "width": 72,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "P",
+        "x": 94,
+        "y": 124,
+        "width": 72,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "circle",
+        "id": "left-mark",
+        "x": 38,
+        "y": 48,
+        "width": 40,
+        "style": {
+          "fillOpacity": 0,
+          "stroke": "#B2945E",
+          "strokeWidth": 3
+        }
+      },
+      {
+        "kind": "rect",
+        "x": 374,
+        "y": 32,
+        "width": 144,
+        "height": 144,
+        "style": {
+          "fillOpacity": 0,
+          "stroke": "#8191A3",
+          "strokeWidth": 1.4
+        }
+      },
+      {
+        "kind": "line",
+        "x": 446,
+        "y": 32,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 144
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "line",
+        "x": 374,
+        "y": 104,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 144,
+            "y": 0
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "text",
+        "text": {
+          "$if": {
+            "$var": "mirrored"
+          },
+          "then": "S",
+          "else": "R"
+        },
+        "x": 374,
+        "y": 52,
+        "width": 72,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": {
+          "$if": {
+            "$var": "mirrored"
+          },
+          "then": "R",
+          "else": "S"
+        },
+        "x": 446,
+        "y": 52,
+        "width": 72,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": {
+          "$if": {
+            "$var": "mirrored"
+          },
+          "then": "P",
+          "else": "Q"
+        },
+        "x": 374,
+        "y": 124,
+        "width": 72,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": {
+          "$if": {
+            "$var": "mirrored"
+          },
+          "then": "Q",
+          "else": "P"
+        },
+        "x": 446,
+        "y": 124,
+        "width": 72,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "circle",
+        "id": "right-mark",
+        "x": {
+          "$op": "add",
+          "args": [
+            390,
+            {
+              "$if": {
+                "$var": "mirrored"
+              },
+              "then": 72,
+              "else": 0
+            }
+          ]
+        },
+        "y": 48,
+        "width": 40,
+        "style": {
+          "fillOpacity": 0,
+          "stroke": "#B2945E",
+          "strokeWidth": 3
+        }
+      },
+      {
+        "kind": "line",
+        "x": 218,
+        "y": 104,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 104,
+            "y": 0
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "polyline",
+        "x": 306,
+        "y": 94,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 16,
+            "y": 10
+          },
+          {
+            "x": 0,
+            "y": 20
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Source plan",
+        "x": 0,
+        "y": 188,
+        "width": 188,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Transformed plan",
+        "x": 350,
+        "y": 188,
+        "width": 188,
+        "style": {
+          "fontSize": 14,
+          "padding": 0
+        }
+      }
+    ]
+  }
+}
+```
+
+## Musical intervals
+
+Staff lines, notes and labels share one canvas using ordinary vector primitives. This is not a general-purpose music notation engine.
+
+```diagram
+{
+  "title": "Musical intervals",
+  "caption": "Illustrative interval cards C–D, C–E, C–F and C–G. Note height is geometric; there is no audio playback.",
+  "body": {
+    "kind": "canvas",
+    "width": 560,
+    "height": 220,
+    "children": [
+      {
+        "kind": "rect",
+        "x": 4,
+        "y": 2,
+        "width": 132,
+        "height": 208,
+        "style": {
+          "radius": 12,
+          "fill": "#8191A3",
+          "fillOpacity": 0.08,
+          "stroke": "#8191A3",
+          "strokeWidth": 1.2
+        }
+      },
+      {
+        "kind": "text",
+        "text": "A",
+        "x": 4,
+        "y": 12,
+        "width": 132,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "path",
+        "x": 19,
+        "y": 61,
+        "commands": [
+          {
+            "op": "M",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 0
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 12
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 12
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 24
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 24
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 36
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 36
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 48
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 48
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "line",
+        "x": 29,
+        "y": 121,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 29,
+            "y": 0
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "circle",
+        "x": 35,
+        "y": 116,
+        "width": 10,
+        "style": {
+          "fill": "#8191A3",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "line",
+        "x": 43,
+        "y": 82,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 39
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "circle",
+        "x": 82,
+        "y": 92,
+        "width": 10,
+        "style": {
+          "fill": "#8191A3",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "line",
+        "x": 90,
+        "y": 58,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 39
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "text",
+        "text": "C–G",
+        "x": 4,
+        "y": 145,
+        "width": 132,
+        "style": {
+          "fontSize": 19,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "N",
+        "x": 4,
+        "y": 177,
+        "width": 132,
+        "style": {
+          "fontSize": 18,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "x": 143,
+        "y": 2,
+        "width": 132,
+        "height": 208,
+        "style": {
+          "radius": 12,
+          "fill": "#8191A3",
+          "fillOpacity": 0.08,
+          "stroke": "#8191A3",
+          "strokeWidth": 1.2
+        }
+      },
+      {
+        "kind": "text",
+        "text": "B",
+        "x": 143,
+        "y": 12,
+        "width": 132,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "path",
+        "x": 158,
+        "y": 61,
+        "commands": [
+          {
+            "op": "M",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 0
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 12
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 12
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 24
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 24
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 36
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 36
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 48
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 48
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "line",
+        "x": 168,
+        "y": 121,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 29,
+            "y": 0
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "circle",
+        "x": 174,
+        "y": 116,
+        "width": 10,
+        "style": {
+          "fill": "#8191A3",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "line",
+        "x": 182,
+        "y": 82,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 39
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "circle",
+        "x": 221,
+        "y": 110,
+        "width": 10,
+        "style": {
+          "fill": "#8191A3",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "line",
+        "x": 229,
+        "y": 76,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 39
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "text",
+        "text": "C–D",
+        "x": 143,
+        "y": 145,
+        "width": 132,
+        "style": {
+          "fontSize": 19,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "E",
+        "x": 143,
+        "y": 177,
+        "width": 132,
+        "style": {
+          "fontSize": 18,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "x": 282,
+        "y": 2,
+        "width": 132,
+        "height": 208,
+        "style": {
+          "radius": 12,
+          "fill": "#8191A3",
+          "fillOpacity": 0.08,
+          "stroke": "#8191A3",
+          "strokeWidth": 1.2
+        }
+      },
+      {
+        "kind": "text",
+        "text": "C",
+        "x": 282,
+        "y": 12,
+        "width": 132,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "path",
+        "x": 297,
+        "y": 61,
+        "commands": [
+          {
+            "op": "M",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 0
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 12
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 12
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 24
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 24
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 36
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 36
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 48
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 48
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "line",
+        "x": 307,
+        "y": 121,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 29,
+            "y": 0
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "circle",
+        "x": 313,
+        "y": 116,
+        "width": 10,
+        "style": {
+          "fill": "#8191A3",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "line",
+        "x": 321,
+        "y": 82,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 39
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "circle",
+        "x": 360,
+        "y": 98,
+        "width": 10,
+        "style": {
+          "fill": "#8191A3",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "line",
+        "x": 368,
+        "y": 64,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 39
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "text",
+        "text": "C–F",
+        "x": 282,
+        "y": 145,
+        "width": 132,
+        "style": {
+          "fontSize": 19,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "S",
+        "x": 282,
+        "y": 177,
+        "width": 132,
+        "style": {
+          "fontSize": 18,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "x": 421,
+        "y": 2,
+        "width": 132,
+        "height": 208,
+        "style": {
+          "radius": 12,
+          "fill": "#8191A3",
+          "fillOpacity": 0.08,
+          "stroke": "#8191A3",
+          "strokeWidth": 1.2
+        }
+      },
+      {
+        "kind": "text",
+        "text": "D",
+        "x": 421,
+        "y": 12,
+        "width": 132,
+        "style": {
+          "fontSize": 20,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "path",
+        "x": 436,
+        "y": 61,
+        "commands": [
+          {
+            "op": "M",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 0
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 12
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 12
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 24
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 24
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 36
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 36
+          },
+          {
+            "op": "M",
+            "x": 0,
+            "y": 48
+          },
+          {
+            "op": "L",
+            "x": 102,
+            "y": 48
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "line",
+        "x": 446,
+        "y": 121,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 29,
+            "y": 0
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "circle",
+        "x": 452,
+        "y": 116,
+        "width": 10,
+        "style": {
+          "fill": "#8191A3",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "line",
+        "x": 460,
+        "y": 82,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 39
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "circle",
+        "x": 499,
+        "y": 104,
+        "width": 10,
+        "style": {
+          "fill": "#8191A3",
+          "fillOpacity": 1,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "line",
+        "x": 507,
+        "y": 70,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 39
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 2
+        }
+      },
+      {
+        "kind": "text",
+        "text": "C–E",
+        "x": 421,
+        "y": 145,
+        "width": 132,
+        "style": {
+          "fontSize": 19,
+          "padding": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "W",
+        "x": 421,
+        "y": 177,
+        "width": 132,
+        "style": {
+          "fontSize": 18,
+          "padding": 0
+        }
+      }
+    ]
+  }
+}
+```
+
 ## More examples
 
 Sections 3.4–3.6 cover editors, memory and motion. 3.7–3.9 cover state, components and inspection. 3.12–3.14 cover collections, architecture, algorithms and trees. 3.15–3.16 cover free placement, Git-like history and connections. 3.17–3.19 cover eight chart types and embedded images. For integration outside Book, use the `@cvolo/visuals` package README and JSON Schema.
