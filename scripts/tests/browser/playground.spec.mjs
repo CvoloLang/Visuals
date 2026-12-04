@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test';
+
+test('playground renders both formats, keeps interactive controls and reports invalid source', async ({ page }) => {
+  await page.goto('/visuals/');
+  const source = page.locator('#visual-source');
+  const format = page.locator('#visual-format');
+  const status = page.locator('[data-playground-status]');
+  const preview = page.locator('[data-playground-preview]');
+  await expect(status).toContainText('Valid diagram', { timeout: 15000 });
+  const wave = preview.locator('[data-visual-key="element:wave-value"] path');
+  const initial = await wave.getAttribute('d');
+  await preview.locator('input[data-diagram-control="a"]').fill('2');
+  await expect(wave).not.toHaveAttribute('d', initial);
+  const original = await source.inputValue();
+  await source.fill('[body]\nkind = "math"\nlatex = "');
+  await expect(status).toContainText('Error');
+  await expect(status).toContainText('Showing the last valid version');
+  await expect(wave).toHaveCount(1);
+  await source.fill("[body]\nkind = 'math'\nlatex = '\\unsupported{x}'");
+  await expect(status).toContainText('unsupported command');
+  await source.fill("[body]\nkind = 'math'\nlatex = '\\frac{1}{2}'");
+  await expect(status).toContainText('Valid diagram');
+  await expect(preview.locator('.book-diagram-scroll svg line')).toHaveCount(1);
+  await format.selectOption('json');
+  await expect(status).toContainText('Valid diagram');
+  await expect(wave).toHaveCount(1);
+  await source.fill('{"body":{"kind":"unknown"}}');
+  await expect(status).toContainText('body');
+  await format.selectOption('toml');
+  await expect(source).toHaveValue("[body]\nkind = 'math'\nlatex = '\\frac{1}{2}'");
+  await expect(status).toContainText('Valid diagram');
+  await source.fill(original);
+  await expect(wave).toHaveCount(1);
+});
