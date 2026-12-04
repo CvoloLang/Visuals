@@ -520,3 +520,40 @@ test('embedded images fit, inspect and decode in both portable formats offline',
     await rm(temp,{recursive:true,force:true});
   }
 });
+
+test('gallery combines actions, sequences, shared chart state and portable images', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-20-visual-gallery');
+  await expect(page.locator('.book-diagram')).toHaveCount(6);
+  const machine = figure(page,0);
+  const state = id => machine.locator('[data-visual-key="element:' + id + '"]');
+  await expect(state('idle')).toHaveAttribute('aria-pressed','true');
+  await expect(state('done')).toHaveAttribute('aria-disabled','true');
+  await state('running').focus();
+  await state('running').press('Enter');
+  await expect(state('running')).toHaveAttribute('aria-pressed','true');
+  await expect(state('done')).toHaveAttribute('aria-disabled','false');
+  await state('done').click();
+  await expect(state('done')).toHaveAttribute('aria-pressed','true');
+  await state('idle').click();
+  await expect(state('idle')).toHaveAttribute('aria-pressed','true');
+
+  const sequence = figure(page,1);
+  const first = sequence.locator('[data-visual-edge="msg-0-a:msg-0-b:0"] path');
+  const second = sequence.locator('[data-visual-edge="msg-1-a:msg-1-b:0"] path');
+  await expect(first).toHaveAttribute('stroke-opacity','1');
+  await sequence.locator('[data-diagram-step="1"]').click();
+  await expect(first).toHaveAttribute('stroke-opacity','0.32');
+  await expect(second).toHaveAttribute('stroke-opacity','1');
+
+  const donut = figure(page,2), bars = figure(page,3);
+  await donut.locator('input[data-diagram-control="used"]').fill('75');
+  await expect(donut.locator('[data-visual-key="element:gallery-buffer-used"]')).toHaveAttribute('data-visual-description','Used · 75 (75%)');
+  await expect(bars.locator('[data-visual-key="element:gallery-capacity-capacity-0"]')).toHaveAttribute('data-visual-description','Used: 75');
+  const exported = decodeURIComponent((await bars.locator('[data-diagram-export="light"]').getAttribute('href')).split(',')[1]);
+  expect(exported).toContain('Used: 75');
+  expect(exported).not.toContain('data-visual-key');
+  await expect(figure(page,4).locator('svg image')).toHaveCount(1);
+  await expect(figure(page,5).locator('[data-visual-edge]')).toHaveCount(2);
+  await expect(page.locator('.book-diagram [data-diagram-error]:not([hidden])')).toHaveCount(0);
+});

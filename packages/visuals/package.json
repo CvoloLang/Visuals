@@ -23,7 +23,8 @@
     "dist",
     "diagram.schema.json",
     "README.md",
-    "ARCHITECTURE.md"
+    "ARCHITECTURE.md",
+    "API.md"
   ],
   "types": "./dist/index.d.ts",
   "scripts": {

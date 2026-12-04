@@ -16,8 +16,8 @@ Complete these milestones before final release acceptance. Each uses the existin
 | B. Geometry | Coordinate canvas, overlapping placement, rect/circle, line/polyline/polygon, bounded structured paths and arcs | Accepted: CI 47344762991 passed; bilingual coordinate examples, exports and vector motion |
 | C. Connections | Straight, rounded orthogonal and cubic links; retain automatic orthogonal defaults | Accepted: CI 47347159078 passed; connection examples and curved motion |
 | D. Data | Shared numeric/category scales; line, area, bar, scatter, pie/donut and interval timelines | Accepted: CI 47348754294 passed; eight chart types, bilingual examples and browser interactions |
-| E. Images | Bounded embedded raster resources, aspect fitting and portable exports | No remote requests or executable SVG injection; image cards work offline |
-| F. Integration | Bilingual gallery, schema and API docs, state/actions and animation acceptance | Demonstrate supported categories without custom scripts or specialized engines |
+| E. Images | Bounded embedded raster resources, aspect fitting and portable exports | Accepted: CI 47350453786 passed; validated PNG/JPEG and offline HTML/SVG |
+| F. Integration | Bilingual gallery, schema and API docs, state/actions and animation acceptance | Implemented: bilingual gallery 3.20, combined interaction tests and API reference; awaiting CI |
 
 After F, finish the seven release gates once. Specialized instruments (including gnomons), physics, 3D, arbitrary scripts, a visual editor and a new language remain excluded. No separate future release is assumed.
 

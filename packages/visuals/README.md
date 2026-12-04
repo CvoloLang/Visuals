@@ -1,6 +1,6 @@
 # Cvolo Visuals
 
-Framework-independent TypeScript engine for declarative technical diagrams.
+Framework-independent TypeScript engine for declarative, interactive 2D diagrams and data visualization.
 
 - `src/index.ts`: server-safe public API.
 - `src/model/`: authored controls, state validation, template expansion and memory layout.
@@ -9,7 +9,7 @@ Framework-independent TypeScript engine for declarative technical diagrams.
 - `src/diagram.css`: responsive styles and theme tokens.
 - `src/standalone.ts`: entry for the portable HTML bundle.
 
-The original `model.ts` and `render.ts` entry points re-export the existing APIs. Start with [ARCHITECTURE.md](ARCHITECTURE.md) when changing the engine; it describes the render pipeline, dependencies, invariants and test suites.
+The original `model.ts` and `render.ts` entry points re-export the existing APIs. See [API.md](API.md) for the supported package surface. Start with [ARCHITECTURE.md](ARCHITECTURE.md) when changing the engine; it describes the render pipeline, dependencies, invariants and test suites.
 
 The package does not depend on Svelte, Book or a Markdown parser. Book owns Markdown extraction and the CLI integration.
 
@@ -173,3 +173,7 @@ For an existing thumbnail, generate its source string locally with Node:
 ```sh
 node -e "console.log('data:image/png;base64,' + require('node:fs').readFileSync('thumbnail.png').toString('base64'))"
 ```
+
+## Examples and integration
+
+The bilingual Book authoring chapter includes a combined gallery in section 3.20: a finite state machine, sequence diagram, synchronized chart dashboard, illustrated palette and UML-like relationships. The earlier sections cover collection simulations, architecture, coordinate geometry, connection modes, all eight chart types and embedded images. These use the same JSON schema and renderer as an installed package; Book-specific source linking is optional.

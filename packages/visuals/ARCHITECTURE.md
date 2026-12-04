@@ -1,6 +1,6 @@
 # Visuals architecture
 
-Visuals is a declarative rendering engine for technical documentation, not a compiler or a general-purpose graphics editor. Book and the standalone exporters are hosts of the same engine. The source package is private; keep its existing entry points compatible until the API is deliberately revised.
+Visuals is a declarative interactive 2D rendering engine, not a compiler or a general-purpose graphics editor. Book and the standalone exporters are hosts of the same engine. The source package is private; keep its existing entry points compatible until the API is deliberately revised.
 
 ## Processing a diagram
 
@@ -54,8 +54,12 @@ The SVG path has no DOM dependency at execution time. Host preparation performs 
 | `state-actions.ts`, `shared-state.ts` | Transactional updates and compatible article-local shared state. |
 | `styles.ts`, `components.ts` | Resolve style references and lower composite recipes into ordinary elements. |
 | `render/types.ts`, `render/parse.ts` | Types and validation for the materialized render tree. |
-| `render/layout.ts` | Deterministic text measurement and element geometry. |
-| `render/edges.ts` | Orthogonal routing candidates, endpoint gaps and edge painting. |
+| `render/layout.ts` | Deterministic text measurement, automatic layouts and local canvas coordinates. |
+| `charts.ts` | Lower Cartesian, radial and interval charts to shared vector primitives and bounded scales. |
+| `render/vectors.ts` | Validate structured points, paths and arcs; measure control hulls and paint numeric SVG paths. |
+| `render/raster.ts` | Validate bounded embedded static PNG/JPEG containers and fitting modes; no I/O. |
+| `render/edge-curves.ts` | Straight/cubic routes, rounded corners, arrow tangents and bounded flow sampling. |
+| `render/edges.ts` | Route selection, orthogonal routing candidates, endpoint gaps and edge painting. |
 | `render/routing.ts` | Bounded A* detours and connection conflict scoring. |
 | `render/svg.ts`, `render/document.ts` | Node and plot painting, palettes, complete SVG composition. |
 | `render/controls.ts`, `render/figure.ts` | Server-rendered controls and figure shell. |
@@ -123,7 +127,7 @@ npm run diagrams:browser
 
 On Linux CI, Playwright installs browser dependencies with `--with-deps` on Ubuntu 24.04. The browser suite in `scripts/tests/browser/` starts Book with its ordinary development command and also tests HTML exported by the real CLI. Tests cover shared actions, mobile navigation, input availability and focus, export, playback, source inspection, editor paging and reordering, bit controls and reduced motion. The viewport suite covers zoom bounds, drag/keyboard panning, responsive containment, fullscreen and interactive redraw/export isolation. The viewport uses CSS SVG width and native scroll coordinates rather than transforming the entire figure. Static SVG remains readable without JavaScript. Playwright captures a trace and screenshot on failure.
 
-The separate `motion.spec.mjs` suite pauses real Web Animations at deterministic times and checks intermediate geometry, opacity, interruption and cleanup, as well as semantic moves, copies, exchanges, tree reveals and routed flow, in addition to the reduced-motion functional test. Screenshots of representative intermediate frames are saved with the test results. This is Chromium verification, not a claim about all browsers or frame-rate performance.
+The separate `motion.spec.mjs` suite pauses real Web Animations at deterministic times and checks intermediate geometry, opacity, interruption and cleanup, as well as semantic moves, copies, exchanges, tree reveals and routed flow, in addition to the reduced-motion functional test. Screenshots of representative intermediate frames are saved with the test results. These checks run on Chromium, Firefox and WebKit in CI; screenshots do not imply a frame-rate performance guarantee.
 
 Visual regression fixtures live in `scripts/tests/browser/snapshots/`. The four committed PNGs cover an architecture diagram and a stack after Push, across light/dark themes and desktop/mobile widths. Mobile screenshots intentionally preserve the default horizontal scroll viewport. The reference environment is Ubuntu 24.04 and the locked Playwright Chromium version; font rasterization may differ on other systems. Normal tests never update snapshots. After reviewing an intentional visual change, regenerate on the reference environment with:
 
@@ -133,13 +137,13 @@ npm run diagrams:browser -- visual-regression.spec.mjs --update-snapshots=all
 
 Review and commit only the intended PNG changes. The screenshot tolerance is at most 0.1% differing pixels; failure artifacts include expected, actual and diff images where applicable.
 
-The non-deploying Check documentation workflow runs Node tests, Svelte and TypeScript checks, and Chromium tests in separate jobs. The Pages deployment remains separate.
+The non-deploying Check documentation workflow runs Node tests, Svelte and TypeScript checks, standalone tarball installation, production build and all three browser projects. It records an npm audit artifact; only Chromium compares committed screenshot baselines. The Pages deployment remains separate.
 
 ### Schema contract
 
 `diagram.schema.json` describes authored JSON, including JSON normalized from TOML, rather than the lowered render tree. Ajv validates the schema itself and every actual Markdown diagram fence across both locales; then the prepared document is checked by the engine. Positive and negative fixtures compare literal constraints with runtime validation. References, expression result types, cross-control relationships, dynamic ranges, aggregate complexity and geometry remain runtime checks; a schema-valid document is not a guarantee of renderability in every possible state. Keep examples and parity tests in sync with validator changes.
 
-Cross-browser testing, broader visual coverage and more exhaustive state-space exploration remain additional stabilization work.
+The geometry suite checks the actual SVG bounds of the bilingual authoring corpus in light desktop and dark mobile layouts. State-dependent constraints and arbitrary author-created compositions still require author validation.
 
 ### Rendering performance
 
