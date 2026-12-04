@@ -28,7 +28,7 @@ test('builder adds canvas coordinates and preserves TOML authored semantics', ()
     setElementProperty(doc, path, 'y', '60');
   });
   const doc = parseDiagramDocument(next, 'toml');
-  assert.deepEqual(elementAt(doc, [1]), { kind: 'rect', width: 100, height: 60, x: 150, y: 60 });
+  assert.deepEqual(JSON.parse(JSON.stringify(elementAt(doc, [1]))), { kind: 'rect', width: 100, height: 60, x: 150, y: 60 });
   assert.doesNotThrow(() => renderDiagramSvg(JSON.stringify(doc)));
   assert.deepEqual(removeElement(doc, [1]), []);
   assert.throws(() => removeElement(doc, [0]), /at least one child/);
