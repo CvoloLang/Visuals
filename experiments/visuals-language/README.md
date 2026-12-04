@@ -4,6 +4,8 @@ This isolated Langium experiment compiles C-style .cvis files into the existing 
 
 ## Usage
 
+Run the commands below from `experiments/visuals-language`. To start the Book Playground from this directory, use `cd ../..` followed by `npm run dev -- --force` (after installing Book dependencies in the root). The experiment itself has no dev server. If migrating from the old TextMate output location, delete only `generated/visuals.tmLanguage.json` once; subsequent generation writes the grammar under `syntaxes/`.
+
 ```sh
 npm install
 npm test
