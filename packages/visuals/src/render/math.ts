@@ -22,8 +22,11 @@ function shifted(box: MathBox, x: number, y: number): Glyph[] {
 }
 
 function textBox(value: string, size: number): MathBox {
-  const width = [...value].reduce((total, char) => total + size * (/[il.,:;|]/.test(char) ? .32 : /[MW∑∏]/.test(char) ? .95 : .65), 0);
-  return { width, ascent: size * .85, descent: size * .25, glyphs: [{ kind: 'text', value, x: 0, y: 0, size }] };
+  const width = [...value].reduce((total, char) => total + size * (/[il.,:;|]/.test(char) ? .32 : /[MW∑∏]/.test(char) ? .95 : /[()\[\]]/.test(char) ? .42 : .65), 0);
+  const operatorSpace = /^[=+−×÷·±∓≈≤≥≠→←]$/.test(value) ? size * .16 : 0;
+  const functionSpace = /^(sin|cos|tan|log|ln|exp)$/.test(value) ? size * .08 : 0;
+  const left = operatorSpace + functionSpace;
+  return { width:width + 2*left, ascent:size*.85, descent:size*.25, glyphs:[{ kind:'text', value, x:left, y:0, size }] };
 }
 
 function sequence(boxes: MathBox[]): MathBox {
@@ -72,10 +75,27 @@ export function layoutMath(source: string, size: number): MathBox {
           { kind: 'line', x: font*.05, y: bar, x2: width-font*.05, y2: bar, weight: Math.max(.6,font*.045) }] };
     }
     if (command === 'sqrt') {
-      const a = group(font, depth), radical = textBox('√', Math.max(font, (a.ascent+a.descent)*.93));
-      const x = radical.width, top = -a.ascent-font*.12;
-      return { width: x+a.width+font*.08, ascent: Math.max(radical.ascent,-top), descent: Math.max(radical.descent,a.descent),
-        glyphs: [...radical.glyphs, ...shifted(a,x,0), { kind:'line',x:x-font*.05,y:top,x2:x+a.width+font*.05,y2:top,weight:Math.max(.6,font*.045) }] };
+      const a = group(font, depth);
+      // Draw one connected radical rather than scaling a font glyph:
+      // the overbar must meet the hook even for nested fractions.
+      const weight = Math.max(.7, font * .055);
+      const top = -a.ascent - font * .13;
+      const bottom = Math.max(font * .14, a.descent + font * .05);
+      const x = font * .8;
+      const end = x + a.width + font * .12;
+      const points = [
+        [font * .06, bottom - font * .35],
+        [font * .20, bottom - font * .45],
+        [font * .39, bottom],
+        [font * .68, top],
+        [end, top]
+      ];
+      const rules: Glyph[] = points.slice(1).map(([x2,y2],i) => ({
+        kind:'line', x:points[i][0], y:points[i][1], x2, y2, weight
+      }));
+      return { width:end + weight, ascent:-top + weight, descent:bottom + weight,
+        glyphs:[...rules,...shifted(a,x,0)] };
+
     }
     if (command === 'left' || command === 'right') {
       skip();
@@ -102,7 +122,7 @@ export function layoutMath(source: string, size: number): MathBox {
       }
       if (!upper && !lower) boxes.push(base);
       else {
-        const x=base.width+font*.06, up=-Math.max(font*.55,base.ascent*.7), down=Math.max(font*.3,base.descent);
+        const x=base.width+font*.04, up=-Math.max(font*.55,base.ascent*.7), down=Math.max(font*.24,base.descent*.8);
         boxes.push({ width:x+Math.max(upper?.width??0,lower?.width??0), ascent:Math.max(base.ascent,upper?upper.ascent-up:0),
           descent:Math.max(base.descent,lower?lower.descent+down:0),glyphs:[...base.glyphs,...(upper?shifted(upper,x,up):[]),...(lower?shifted(lower,x,down):[])] });
       }
@@ -117,5 +137,5 @@ export function layoutMath(source: string, size: number): MathBox {
 export function paintMath(box: MathBox, x: number, baseline: number, fill: string): string {
   return shifted(box,x,baseline).map(glyph => glyph.kind==='text'
     ? '<text x="'+glyph.x+'" y="'+glyph.y+'" font-size="'+glyph.size+'" font-family="STIX Two Math, Cambria Math, serif" fill="'+fill+'">'+escapeXml(glyph.value)+'</text>'
-    : '<line x1="'+glyph.x+'" y1="'+glyph.y+'" x2="'+glyph.x2+'" y2="'+glyph.y2+'" stroke="'+fill+'" stroke-width="'+glyph.weight+'"/>').join('');
+    : '<line x1="'+glyph.x+'" y1="'+glyph.y+'" x2="'+glyph.x2+'" y2="'+glyph.y2+'" stroke="'+fill+'" stroke-width="'+glyph.weight+'" stroke-linecap="round"/>').join('');
 }
