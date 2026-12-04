@@ -1,3 +1,4 @@
 node_modules/
 generated/
 syntaxes/visuals.tmLanguage.json
+browser/
