@@ -613,3 +613,35 @@ test('call stack: internal group grows and shrinks with its frames', async ({ pa
   expect(await numericStyle(frame, 'height')).toBeCloseTo(start, 0);
   expect(await frame.evaluate(node => node.getAnimations().length)).toBe(0);
 });
+
+test('horizontal vector paths retain identity and move through intermediate frames', async ({ page }) => {
+  await open(page, '3-15-coordinate-geometry');
+  const figure = diagram(page, 1);
+  const marker = key(figure, 'element:moving-line');
+  const path = marker.locator('path[data-vector-shape]');
+  const position = () => path.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const svg = node.ownerSVGElement;
+    const matrix = svg.getScreenCTM();
+    return new DOMPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      .matrixTransform(matrix.inverse()).y;
+  });
+  const before = await position();
+  const original = await path.getAttribute('d');
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect(path).not.toHaveAttribute('d', original);
+  expect(await position()).toBeCloseTo(before, 0);
+  await seek(figure, 200);
+  const middle = await position();
+  expect(middle).toBeGreaterThan(before + 10);
+  expect(middle).toBeLessThan(before + 90);
+  await finish(figure);
+  expect(await position()).toBeCloseTo(before + 100, 0);
+  await marker.focus();
+  await marker.press('Enter');
+  await expect(marker).toHaveAttribute('aria-pressed', 'true');
+  const exported = await figure.locator('[data-diagram-export="light"]').getAttribute('href');
+  const svg = decodeURIComponent(exported.split(',')[1]);
+  expect(svg).not.toContain('data-visual-inspect');
+  expect(svg).toContain(await path.getAttribute('d'));
+});
