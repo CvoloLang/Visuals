@@ -9,8 +9,14 @@ import { readControlDefinitions, getState, type State, type Control, type Number
 import { computeMemoryLayout, type Field } from './memory-layout.ts';
 import { lowerPrimitiveLayout } from './primitive-layouts.ts';
 
-function formatted(value: unknown, format: unknown): string {
+function formatted(value: unknown, format: unknown, digits?: unknown): string {
   const n = finite(value,'formatted value');
+  if (digits !== undefined) {
+    if (format !== 'number' || typeof digits !== 'number' || !Number.isInteger(digits) || digits < 0 || digits > 6) {
+      fail('digits requires number format and an integer between 0 and 6');
+    }
+    return n.toFixed(digits);
+  }
   const rounded = (number: number) => String(Math.round(number * 100) / 100);
   switch (format) {
     case 'bytes': return rounded(n) + ' B';
@@ -98,8 +104,8 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
         if (!Array.isArray(item.args)) fail('operation requires args');
         return resolveOperation(item.$op,item.args.map(next));
       case '$format':
-        allowed(item,['$format','value'],'format');
-        return formatted(next(item.value),item.$format);
+        allowed(item,['$format','value','digits'],'format');
+        return formatted(next(item.value),item.$format,item.digits);
       case '$concat': {
         allowed(item,['$concat'],'concat');
         if (!Array.isArray(item.$concat)) fail('concat requires an array');
