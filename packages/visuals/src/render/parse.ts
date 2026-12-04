@@ -172,13 +172,13 @@ export function parse(source: string): Diagram {
   if (rawEdges.length > 40) fail('maximum 40 edges');
   const edges = rawEdges.map((value): Edge => {
     const edge = record(value, 'edge');
-    keys(edge, ['from', 'to', 'tone', 'fromSide', 'toSide', 'style', 'label', 'arrow', 'gap'], 'edge');
+    keys(edge, ['from', 'to', 'tone', 'fromSide', 'toSide', 'style', 'label', 'arrow', 'gap', 'mode'], 'edge');
     if (edge.arrow !== undefined && typeof edge.arrow !== 'boolean') fail('edge.arrow must be boolean');
     const from = identifier(edge.from, 'from');
     const to = identifier(edge.to, 'to');
     if (!from || !to || !ids.has(from) || !ids.has(to)) fail('edge references an unknown id');
     if (from === to) fail('self-edges are not supported');
-    return { from, to, tone: choice(edge.tone, tones, 'edge tone') ?? 'owner', style: parseStyle(edge.style), label: string(edge.label, 'edge.label', 80), arrow: edge.arrow !== false, gap: number(edge.gap, 'edge.gap', 0, 24) ?? (edge.arrow === false ? 0 : 5),
+    return { from, to, mode: choice(edge.mode, ['orthogonal', 'straight', 'rounded', 'bezier'], 'edge.mode'), tone: choice(edge.tone, tones, 'edge tone') ?? 'owner', style: parseStyle(edge.style), label: string(edge.label, 'edge.label', 80), arrow: edge.arrow !== false, gap: number(edge.gap, 'edge.gap', 0, 24) ?? (edge.arrow === false ? 0 : 5),
       fromSide: choice(edge.fromSide, sides, 'fromSide'), toSide: choice(edge.toSide, sides, 'toSide') };
   });
   return { title: string(root.title, 'title') ?? '', caption: string(root.caption, 'caption', 400) ?? '', align: choice(root.align, ['left', 'center', 'right'], 'root.align'), width: number(root.width, 'width', 320, 1600), style: parseStyle(root.style), body, edges, motion: parseMotion(root.motion, body, edges) };

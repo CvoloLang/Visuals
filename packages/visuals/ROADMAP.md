@@ -13,7 +13,7 @@ Complete these milestones before final release acceptance. Each uses the existin
 | Milestone | Scope | Completion |
 | --- | --- | --- |
 | A. Distribution | Native ESM, declarations, CSS and schema exports, independent installation test | Accepted: CI 47342943171 passed, including tarball smoke test; no Book runtime dependency |
-| B. Geometry | Coordinate canvas, overlapping placement, rect/circle, line/polyline/polygon, bounded structured paths and arcs | Nested layouts and a branching trajectory example render in both themes and export without scripts |
+| B. Geometry | Coordinate canvas, overlapping placement, rect/circle, line/polyline/polygon, bounded structured paths and arcs | Accepted: CI 47344762991 passed; bilingual coordinate examples, exports and vector motion |
 | C. Connections | Straight, rounded orthogonal and cubic links; retain automatic orthogonal defaults | Routing, arrow geometry, labels and interrupted transitions verified |
 | D. Data | Shared numeric/category scales; line, area, bar, scatter, pie/donut and interval timelines | Representative charts and chronological examples, validated domains and finite geometry |
 | E. Images | Bounded embedded raster resources, aspect fitting and portable exports | No remote requests or executable SVG injection; image cards work offline |

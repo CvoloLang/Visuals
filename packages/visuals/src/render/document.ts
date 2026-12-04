@@ -4,7 +4,7 @@ import type { Diagram, Edge, Layout, Point, Rect, Theme } from './types.ts';
 import { parse } from './parse.ts';
 import { collect, measure, shift, textWidth, wrap } from './layout.ts';
 import { color, paint, paintText } from './svg.ts';
-import { edgeAnnotations, paintEdge, route } from './edges.ts';
+import { edgeAnnotations, paintEdge, route, edgeFlowPoints } from './edges.ts';
 import { fail } from './validation.ts';
 import { getActions, isActionEnabled } from '../state-actions.ts';
 
@@ -76,7 +76,7 @@ function compose(diagram: Diagram, layout: Layout, embedded: boolean) {
         const markup = paintEdge(points, edge, theme, annotations);
         const flow = theme === 'book' && embedded && diagram.motion.some(effect =>
           effect.kind === 'flow' && effect.from === edge.from && effect.to === edge.to);
-        const path = flow ? ' data-visual-flow-path="' + points.map(p => p.x + ',' + p.y).join(' ') + '"' : '';
+        const path = flow ? ' data-visual-flow-path="' + edgeFlowPoints(points, edge, annotations).map(p => p.x + ',' + p.y).join(' ') + '"' : '';
         return theme === 'book' ? '<g data-visual-edge="' + escapeXml(key) + '"' + path + '>' + markup + '</g>' : markup;
       }).join('') +
       footer + '</svg>';

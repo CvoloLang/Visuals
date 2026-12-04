@@ -50,7 +50,8 @@ export type Element = {
   vector?: VectorGeometry;
   children: Element[];
 };
-export type Edge = { from: string; to: string; tone: Tone; style: Style; label?: string; arrow: boolean; gap: number; fromSide?: Side; toSide?: Side };
+export type EdgeMode = 'orthogonal' | 'straight' | 'rounded' | 'bezier';
+export type Edge = { mode?: EdgeMode; from: string; to: string; tone: Tone; style: Style; label?: string; arrow: boolean; gap: number; fromSide?: Side; toSide?: Side };
 export type MotionEffect = { kind: 'move' | 'copy' | 'swap' | 'reveal' | 'flow'; from: string; to: string };
 export type Diagram = { title: string; caption: string; align?: 'left' | 'center' | 'right'; width?: number; style: Style; body: Element; edges: Edge[]; motion: MotionEffect[] };
 export type Point = { x: number; y: number };

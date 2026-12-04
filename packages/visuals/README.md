@@ -115,3 +115,9 @@ Positions, dimensions and styles can use existing expressions. Stable IDs retain
 `arc` takes `width` (diameter), `startAngle` (0–360 degrees) and nonzero `sweepAngle` (−360 to 360). Zero degrees is rightward; positive sweeps run clockwise. A full sweep is rendered as two arcs. Arcs reserve their full diameter square and are unfilled.
 
 All use the existing style and expression system and can be inspected or invoke declared actions when keyed. Stable-key position/size and color transitions use the existing motion engine; arbitrary path morphing is not supported. The SVG path is generated exclusively from validated numeric values and fixed commands.
+
+## Connection geometry
+
+Edges accept optional `mode`: `orthogonal` (default), `rounded`, `straight`, or `bezier`. Orthogonal routing remains unchanged. Rounded edges follow the same obstacle-aware route, with bounded quadratic corners; they retain the original clipped shaft if a text annotation intersects the route. Straight and cubic edges connect the selected ports directly, without obstacle avoidance or annotation clipping. Set `fromSide` and `toSide` when exact attachment is required. These modes can intentionally cross other content; use orthogonal routing when clearance matters.
+
+All modes support existing arrow, gap, color, stroke, dashed and label options. Compatible unlabelled routes interpolate their geometry; changes of command topology or labelled routes use the existing cross-fade. Flow effects sample the curve rather than following its control polygon. Exports remain static.

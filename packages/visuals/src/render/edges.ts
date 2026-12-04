@@ -4,6 +4,8 @@ import { linesHeight, textWidth } from './layout.ts';
 import { color } from './svg.ts';
 import { fail } from './validation.ts';
 import { crosses, direction, findDetour, routeConflicts } from './routing.ts';
+import { directRoute, roundedPath, curvedPath, flowPoints } from './edge-curves.ts';
+export { flowPoints as edgeFlowPoints };
 
 function contains(outer: Rect, inner: Rect) {
   return outer.x <= inner.x && outer.y <= inner.y && outer.x + outer.w >= inner.x + inner.w && outer.y + outer.h >= inner.y + inner.h;
@@ -77,7 +79,12 @@ export function route(edge: Edge, items: Layout[], canvas: Rect, previous: { edg
   const from = source.bounds;
   const to = target.bounds;
   const automatic = automaticSides(from, to);
-  const unrelated = previous.filter(item => ![item.edge.from, item.edge.to].some(id => id === edge.from || id === edge.to)).map(item => item.points);
+  if (edge.mode === 'straight' || edge.mode === 'bezier') {
+    const fromSide = edge.fromSide ?? automatic[0], toSide = edge.toSide ?? automatic[1];
+    return directRoute(edge, anchor(from, fromSide), anchor(to, toSide), fromSide, toSide, canvas);
+  }
+  const unrelated = previous.filter(item => item.edge.mode !== 'straight' && item.edge.mode !== 'bezier' &&
+    ![item.edge.from, item.edge.to].some(id => id === edge.from || id === edge.to)).map(item => item.points);
   const conflict = (a: Point, b: Point) => routeConflicts(a, b, unrelated);
   function attempt(fromSide: Side, toSide: Side): Point[] | undefined {
     const start = anchor(from, fromSide);
@@ -243,6 +250,19 @@ function visibleShaft(points: Point[], annotations: Rect[]): Point[][] {
 }
 
 export function paintEdge(points: Point[], edge: Edge, theme: Theme, annotations: Rect[]) {
+  if (edge.mode === 'straight' || edge.mode === 'bezier') {
+    const path = curvedPath(points, edge);
+    const stroke = edge.style.stroke ?? edge.style.color ?? color(theme, edge.tone);
+    const opacity = edge.style.strokeOpacity ?? 1;
+    const width = edge.style.strokeWidth ?? 1.8;
+    const label = edge.label ? '<text x="' + path.label.x + '" y="' + (path.label.y - 7) +
+      '" font-size="13" text-anchor="middle" fill="' + (edge.style.textColor ?? color(theme, 'foreground')) +
+      '">' + escapeXml(edge.label) + '</text>' : '';
+    return '<path d="' + path.d + '" fill="none" stroke="' + stroke + '" stroke-opacity="' + opacity +
+      '" stroke-width="' + width + '" stroke-linecap="butt"' + (edge.style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>' +
+      (path.head ? '<polygon points="' + path.head.map(p => p.x + ',' + p.y).join(' ') +
+        '" fill="' + stroke + '" fill-opacity="' + opacity + '"/>' : '') + label;
+  }
   const end = points[points.length - 1], prev = points[points.length - 2];
   const dx = Math.sign(end.x - prev.x), dy = Math.sign(end.y - prev.y);
   const tipLength = edge.arrow ? Math.min(9, Math.abs(end.x - prev.x) + Math.abs(end.y - prev.y)) : 0;
@@ -254,8 +274,10 @@ export function paintEdge(points: Point[], edge: Edge, theme: Theme, annotations
   const longest = points.slice(1).map((p, i) => ({a: points[i], b: p, length: Math.abs(p.x - points[i].x) + Math.abs(p.y - points[i].y)})).sort((a,b) => b.length - a.length)[0];
   const label = edge.label ? '<text x="' + ((longest.a.x + longest.b.x)/2 + (longest.a.x === longest.b.x ? 8 : 0)) + '" y="' + ((longest.a.y + longest.b.y)/2 - 7) + '" font-size="13" text-anchor="' + (longest.a.x === longest.b.x ? 'start' : 'middle') + '" fill="' + (edge.style.textColor ?? color(theme, 'foreground')) + '">' + escapeXml(edge.label) + '</text>' : '';
   const shaft = visibleShaft([...points.slice(0, -1), base], annotations);
-  return shaft.map((part) => '<polyline points="' + part.map((p) => p.x + ',' + p.y).join(' ') +
-    '" fill="none" stroke="' + stroke + '" stroke-opacity="' + opacity + '" stroke-width="' + width + '" stroke-linejoin="round" stroke-linecap="round"' + (edge.style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>').join('') +
+  return shaft.map((part) => (edge.mode === 'rounded' && shaft.length === 1 && !annotations.some(rect => points.slice(1).some((point, i) => crosses(points[i], point, rect)))
+    ? '<path d="' + roundedPath(part).d + '"'
+    : '<polyline points="' + part.map((p) => p.x + ',' + p.y).join(' ') + '"') +
+    ' fill="none" stroke="' + stroke + '" stroke-opacity="' + opacity + '" stroke-width="' + width + '" stroke-linejoin="round" stroke-linecap="round"' + (edge.style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>').join('') +
     (edge.arrow ? '<polygon points="' + end.x + ',' + end.y + ' ' + (base.x - halfHead * dy) + ',' + (base.y + halfHead * dx) +
     ' ' + (base.x + halfHead * dy) + ',' + (base.y - halfHead * dx) + '" fill="' + stroke + '" fill-opacity="' + opacity + '"/>' : '') + label;
 }

@@ -175,19 +175,27 @@ function points(value: string | null): number[] {
  * segments, no labels or clipping changes). Otherwise cross-fade. */
 function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGElement, conversion: DOMMatrix): boolean {
   if (previous.querySelector('text') || current.querySelector('text')) return false;
-  if (previous.querySelectorAll('polyline').length !== 1 || current.querySelectorAll('polyline').length !== 1) return false;
+  if (previous.querySelectorAll('polyline,path').length !== 1 || current.querySelectorAll('polyline,path').length !== 1) return false;
   const oldShapes = Array.from(previous.children);
   const newShapes = Array.from(current.children);
   if (oldShapes.length !== newShapes.length) return false;
-  const transitions: { shape: Element; from: number[]; to: number[]; final: string }[] = [];
+  const transitions: { shape: Element; from: number[]; to: number[]; final: string; attribute: 'points' | 'd'; commands?: string[] }[] = [];
   for (const [index, shape] of newShapes.entries()) {
     const oldShape = oldShapes[index];
-    if (shape.tagName !== oldShape.tagName || !['polyline', 'polygon'].includes(shape.tagName)) return false;
+    if (shape.tagName !== oldShape.tagName || !['polyline', 'polygon', 'path'].includes(shape.tagName)) return false;
     if (['fill', 'stroke', 'stroke-width', 'stroke-opacity', 'fill-opacity', 'stroke-dasharray'].some(attribute =>
       shape.getAttribute(attribute) !== oldShape.getAttribute(attribute))) return false;
-    const raw = points(oldShape.getAttribute('points'));
-    const final = shape.getAttribute('points') ?? '';
-    const to = points(final);
+    const attribute = shape.tagName === 'path' ? 'd' : 'points';
+    const final = shape.getAttribute(attribute) ?? '';
+    const oldValue = oldShape.getAttribute(attribute) ?? '';
+    // Renderer paths consist of absolute M/L/Q/C commands with paired
+    // coordinates. Only identical command sequences can be interpolated.
+    const commands = attribute === 'd' ? final.match(/[MLQC]/g) ?? [] : undefined;
+    if (commands && commands.join('') !== (oldValue.match(/[MLQC]/g) ?? []).join('')) return false;
+    const coordinates = (value: string) => points(commands ? value.replace(/[MLQC]/g, ' ') : value);
+    const raw = coordinates(oldValue);
+    const to = coordinates(final);
+    if (commands && commands.reduce((sum, command) => sum + (command === 'C' ? 6 : command === 'Q' ? 4 : 2), 0) !== to.length) return false;
     if (raw.length !== to.length || raw.length < 4 || raw.length % 2 || [...raw, ...to].some(value => !Number.isFinite(value))) return false;
     const from: number[] = [];
     for (let position = 0; position < raw.length; position += 2) {
@@ -201,22 +209,32 @@ function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGEle
         if (oldVertical !== newVertical) return false;
       }
     }
-    transitions.push({ shape, from, to, final });
+    transitions.push({ shape, from, to, final, attribute, commands });
   }
   let frame = 0;
   const start = performance.now();
   function restore() {
     cancelAnimationFrame(frame);
-    for (const transition of transitions) transition.shape.setAttribute('points', transition.final);
+    for (const transition of transitions) transition.shape.setAttribute(transition.attribute, transition.final);
     motion.cancelFrames.delete(restore);
   }
   function draw(progress: number) {
     const eased = progress * progress * (3 - 2 * progress);
-    for (const { shape, from, to } of transitions) {
+    for (const { shape, from, to, attribute, commands } of transitions) {
       const coordinates = from.map((value, index) => value + (to[index] - value) * eased);
-      const pairs: string[] = [];
-      for (let index = 0; index < coordinates.length; index += 2) pairs.push(coordinates[index] + ',' + coordinates[index + 1]);
-      shape.setAttribute('points', pairs.join(' '));
+      if (commands) {
+        let index = 0;
+        shape.setAttribute(attribute, commands.map(command => {
+          const count = command === 'C' ? 6 : command === 'Q' ? 4 : 2;
+          const values = coordinates.slice(index, index + count);
+          index += count;
+          return command + ' ' + values.join(' ');
+        }).join(' '));
+      } else {
+        const pairs: string[] = [];
+        for (let index = 0; index < coordinates.length; index += 2) pairs.push(coordinates[index] + ',' + coordinates[index + 1]);
+        shape.setAttribute(attribute, pairs.join(' '));
+      }
     }
   }
   function tick(now: number) {
@@ -381,7 +399,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     prepareGhost(marker);
     marker.setAttribute('data-motion-flow', '');
     dot.setAttribute('r', '4');
-    const shaft = edge.querySelector('polyline');
+    const shaft = edge.querySelector('polyline,path');
     const head = edge.querySelector('polygon');
     dot.setAttribute('fill', shaft ? getComputedStyle(shaft).stroke : head ? getComputedStyle(head).fill : 'var(--book-diagram-owner)');
     marker.append(dot);
