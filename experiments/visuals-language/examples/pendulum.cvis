@@ -14,10 +14,10 @@ diagram "Pendulum"
     {
         canvas(400, 280)
         {
-            rect support(140, 16)
+            rect support(140, 14)
             {
                 width = 120;
-                height = 6;
+                height = 8;
             }
 
             line rod(140, 22)
