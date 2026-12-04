@@ -54,3 +54,16 @@ test('rename updates only the selected value and its uses', () => {
     assert.throws(() => provider.rename(doc,{...params,newName:'samples'}),/conflict/);
     assert.throws(() => provider.rename(doc,{...params,newName:'node'}));
 });
+
+test('hover documents built-in functions, properties and keywords without matching strings', () => {
+    const source = 'diagram "formatNumber" { slider count = 1 in 0..10; metric { width = 160; code = formatNumber(count, 2); } }';
+    const doc = document(source);
+    const provider = new VisualsHoverProvider();
+    function hover(offset: number) {
+        return provider.getHoverContent(doc,{textDocument:{uri:doc.textDocument.uri},position:doc.textDocument.positionAt(offset)});
+    }
+    assert.match(JSON.stringify(hover(source.lastIndexOf('formatNumber')+2)),/literal integer from 0 to 6/);
+    assert.match(JSON.stringify(hover(source.indexOf('width')+1)),/Width in diagram units/);
+    assert.match(JSON.stringify(hover(source.indexOf('slider')+1)),/interactive numeric control/);
+    assert.equal(hover(source.indexOf('formatNumber')+2),undefined);
+});
