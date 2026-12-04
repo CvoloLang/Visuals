@@ -1,23 +1,25 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { editor } from 'monaco-editor';
-  import type { DiagramFormat } from '../../../scripts/lib/diagram-formats.ts';
+  import type { PlaygroundFormat } from './playground-language';
 
-  let { drafts, format, locale, onChange }: {
-    drafts: Record<DiagramFormat, string>;
-    format: DiagramFormat;
+  let { drafts, format, locale, diagnostic, onChange }: {
+    drafts: Record<PlaygroundFormat, string>;
+    format: PlaygroundFormat;
     locale: 'ru' | 'en';
-    onChange: (format: DiagramFormat, value: string) => void;
+    diagnostic: string;
+    onChange: (format: PlaygroundFormat, value: string) => void;
   } = $props();
 
   let host: HTMLDivElement;
+  let markerApi: typeof import('monaco-editor') | undefined;
   let instance: editor.IStandaloneCodeEditor | undefined;
-  let models: Record<DiagramFormat, editor.ITextModel> | undefined;
+  let models: Record<PlaygroundFormat, editor.ITextModel> | undefined;
   let loaded = $state(false);
   let loadError = $state('');
   let position = $state({ line: 1, column: 1 });
-  let viewStates: Partial<Record<DiagramFormat, editor.ICodeEditorViewState | null>> = {};
-  let activeFormat = $state<DiagramFormat>();
+  let viewStates: Partial<Record<PlaygroundFormat, editor.ICodeEditorViewState | null>> = {};
+  let activeFormat = $state<PlaygroundFormat>();
   let syncing = false;
 
   onMount(() => {
@@ -30,9 +32,11 @@
         await initializeEditor();
         if (disposed) return;
         const theme = () => document.documentElement.classList.contains('dark') ? 'github-dark' : 'github-light';
+        markerApi = monaco;
         models = {
           json: monaco.editor.createModel(drafts.json, 'json', monaco.Uri.parse('cvolo://playground/diagram.json')),
-          toml: monaco.editor.createModel(drafts.toml, 'toml', monaco.Uri.parse('cvolo://playground/diagram.toml'))
+          toml: monaco.editor.createModel(drafts.toml, 'toml', monaco.Uri.parse('cvolo://playground/diagram.toml')),
+          cvis: monaco.editor.createModel(drafts.cvis, 'cvis', monaco.Uri.parse('cvolo://playground/diagram.cvis'))
         };
         activeFormat = format;
         instance = monaco.editor.create(host, {
@@ -45,7 +49,7 @@
           suggest: { showWords: false }, quickSuggestions: { other: true, comments: false, strings: true },
           scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 }
         });
-        for (const syntax of ['json', 'toml'] as const) {
+        for (const syntax of ['json', 'toml', 'cvis'] as const) {
           const model = models[syntax];
           subscriptions.push(model.onDidChangeContent(() => {
             if (!syncing) onChange(syntax, model.getValue());
@@ -72,11 +76,11 @@
   });
 
   $effect(() => {
-    const values = { json: drafts.json, toml: drafts.toml }, syntax = format, language = locale;
+    const values = { json: drafts.json, toml: drafts.toml, cvis: drafts.cvis }, syntax = format, language = locale;
     if (!loaded || !instance || !models) return;
     syncing = true;
     try {
-      for (const key of ['json', 'toml'] as const) {
+      for (const key of ['json', 'toml', 'cvis'] as const) {
         const model = models[key];
         if (model.getValue() === values[key]) continue;
         // Builder, conversion and example loading are real undoable edits.
@@ -94,6 +98,21 @@
       }
       instance.updateOptions({ ariaLabel: language === 'ru' ? 'Исходник схемы' : 'Diagram source' });
     } finally { syncing = false; }
+  });
+
+  $effect(() => {
+    const message = diagnostic;
+    // Track the draft to clear markers immediately when typing.
+    const source = drafts.cvis;
+    if (!loaded || !models || !markerApi || models.cvis.getValue() !== source) return;
+    const match = /^(\d+):(\d+):\s*(.*)/s.exec(message);
+    const line = Math.max(1, Math.min(models.cvis.getLineCount(), Number(match?.[1] ?? 1)));
+    const column = Math.max(1, Math.min(models.cvis.getLineMaxColumn(line), Number(match?.[2] ?? 1)));
+    markerApi.editor.setModelMarkers(models.cvis, 'visuals-compiler', message ? [{
+      severity: markerApi.MarkerSeverity.Error, message,
+      startLineNumber: line, endLineNumber: line, startColumn: column,
+      endColumn: Math.min(column + 1, models.cvis.getLineMaxColumn(line))
+    }] : []);
   });
 
   export function undo() { instance?.trigger('toolbar', 'undo', null); }
