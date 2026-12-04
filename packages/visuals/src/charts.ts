@@ -110,7 +110,13 @@ function lowerCartesianChart(item: ObjectValue): ObjectValue {
   const yLabels = tickValues.map(format);
   const xLabels = values.map(value => typeof value === 'number' ? format(value) : value);
   const yLabelWidth = Math.ceil(Math.max(24, ...yLabels.map(value => textWidth(value, 12, false) + 4)));
-  const maxXLabel = Math.ceil(Math.max(12, ...xLabels.map(value => textWidth(value, 12, false) + 4)));
+  // Dense numerical plots use regular axis ticks, not one long decimal
+  // label for each sample. Inspection still reports the actual sample.
+  const numericTicks = xr && values.length > 24
+    ? Array.from({ length: 5 }, (_, i) => i === 4 ? xr[1] : xr[0] + (xr[1] - xr[0]) * i / 4)
+    : undefined;
+  const axisLabels = numericTicks ? numericTicks.map(format) : xLabels;
+  const maxXLabel = Math.ceil(Math.max(12, ...axisLabels.map(value => textWidth(value, 12, false) + 4)));
   const left = Math.max(yLabelWidth + 12, Math.ceil(maxXLabel / 2) + 4);
   const right = Math.ceil(maxXLabel / 2) + 4;
   const top = series.length * 24 + 12;
@@ -137,7 +143,7 @@ function lowerCartesianChart(item: ObjectValue): ObjectValue {
   }
   children.push(line(left, top, 0, plotHeight, { strokeWidth: 1 }));
   if (yr[0] < 0 && yr[1] > 0) children.push(line(left, top + y(0), plotWidth, 0, { strokeWidth: 1 }));
-  const ticks = xLabels.map((value, index) => ({ value, x: x(index) })).sort((a,b) => a.x - b.x);
+  const ticks = axisLabels.map((value, index) => ({ value, x: numericTicks ? scale(numericTicks[index], xr!, plotWidth) : x(index) })).sort((a,b) => a.x - b.x);
   let previousEnd = -Infinity;
   for (const tick of ticks) {
     const size = Math.ceil(textWidth(tick.value, 12, false) + 4);
