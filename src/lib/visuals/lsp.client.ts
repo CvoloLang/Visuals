@@ -1,6 +1,6 @@
 import type * as Monaco from 'monaco-editor';
 
-type Completion = { label: string; detail?: string; kind?: number; sortText?: string; insertText?: string; textEdit?: { newText: string; range: { start: { line: number; character: number }; end: { line: number; character: number } } } };
+type Completion = { label: string; detail?: string; documentation?: string | {kind:string;value:string}; kind?: number; sortText?: string; insertText?: string; textEdit?: { newText: string; range: { start: { line: number; character: number }; end: { line: number; character: number } } } };
 
 export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.editor.ITextModel, onStatus: (status: 'connecting' | 'ready' | 'error', detail?: string) => void) {
   const worker = new Worker(new URL('../../../experiments/visuals-language/browser/language.js', import.meta.url), { type: 'module' });
@@ -72,7 +72,9 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
         const word = model.getWordUntilPosition(position);
         const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
         return { suggestions: (Array.isArray(result) ? result : result?.items ?? []).map(item => ({
-          label: item.label, detail: item.detail, kind: item.kind === 10 ? monaco.languages.CompletionItemKind.Property : monaco.languages.CompletionItemKind.Keyword,
+          label: item.label, detail: item.detail,
+          documentation: typeof item.documentation === 'string' ? item.documentation : item.documentation ? {value:item.documentation.value} : undefined,
+          kind: item.kind === 10 ? monaco.languages.CompletionItemKind.Property : item.kind === 3 ? monaco.languages.CompletionItemKind.Function : item.kind === 6 ? monaco.languages.CompletionItemKind.Variable : monaco.languages.CompletionItemKind.Keyword,
           sortText: item.sortText,
           insertText: item.textEdit?.newText ?? item.insertText ?? item.label,
           range: item.textEdit ? new monaco.Range(item.textEdit.range.start.line + 1, item.textEdit.range.start.character + 1, item.textEdit.range.end.line + 1, item.textEdit.range.end.character + 1) : range
