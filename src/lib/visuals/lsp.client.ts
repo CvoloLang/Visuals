@@ -74,5 +74,29 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
       } catch (cause) { console.error('CVIS completion failed', cause); return { suggestions: [] }; }
     }
   });
-  return { dispose() { changes.dispose(); completion.dispose(); stop(); } };
+  type LspRange = { start: { line:number; character:number }; end: { line:number; character:number } };
+  const asRange = (range: LspRange) => new monaco.Range(range.start.line+1,range.start.character+1,range.end.line+1,range.end.character+1);
+  async function at(method: string, position: Monaco.Position) {
+    await ready;
+    return request(method,{textDocument:{uri},position:{line:position.lineNumber-1,character:position.column-1}});
+  }
+  const definition = monaco.languages.registerDefinitionProvider('cvis', {
+    async provideDefinition(current,position,token) {
+      if (current !== model) return;
+      const version = model.getVersionId();
+      const result = await at('textDocument/definition',position) as {targetUri:string;targetRange:LspRange;targetSelectionRange:LspRange;originSelectionRange?:LspRange}[] | null;
+      if (disposed || token.isCancellationRequested || version !== model.getVersionId()) return;
+      return result?.map(link => ({uri:monaco.Uri.parse(link.targetUri),range:asRange(link.targetRange),targetSelectionRange:asRange(link.targetSelectionRange),originSelectionRange:link.originSelectionRange ? asRange(link.originSelectionRange) : undefined}));
+    }
+  });
+  const hover = monaco.languages.registerHoverProvider('cvis', {
+    async provideHover(current,position,token) {
+      if (current !== model) return;
+      const version = model.getVersionId();
+      const result = await at('textDocument/hover',position) as {contents:{kind:string;value:string};range?:LspRange} | null;
+      if (!result || disposed || token.isCancellationRequested || version !== model.getVersionId()) return;
+      return {contents:[{value:result.contents.value}],range:result.range ? asRange(result.range) : undefined};
+    }
+  });
+  return { dispose() { changes.dispose(); completion.dispose(); definition.dispose(); hover.dispose(); stop(); } };
 }
