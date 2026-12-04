@@ -64,3 +64,7 @@ Stable element IDs represent logical identity; they must not depend on screen co
 ## Build and verify
 
 From the repository root: `npm ci`, `npm run visuals:build`, `npm run visuals:package:test`. See ARCHITECTURE.md for unit, schema, browser and export tests and ROADMAP.md for acceptance evidence. The package is private until explicit maintainer approval.
+
+## Formula rendering
+
+The ordinary renderer accepts a `math` element with `latex`, e.g. `{ "kind": "math", "latex": "\\sqrt{a^2+b^2}" }`. Formulas use the bounded TeX subset in the syntax reference; malformed or unsupported input throws the same location-aware diagram error as other elements. The renderer does not execute TeX macros or evaluate mathematical expressions inside the string. Use the existing state expression API for numerical evaluation. Both embedded and portable SVG use generated text and line geometry. The Book browser playground is a host integration, not an additional package API.
