@@ -4,11 +4,16 @@ import type { Connection } from 'vscode-languageserver';
 import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.ts';
 import { compileVisuals } from './compiler.ts';
 import { VisualsCompletionProvider } from './completion.ts';
+import { VisualsDefinitionProvider, VisualsHoverProvider } from './navigation.ts';
 
 export function startVisualsServer(connection: Connection) {
     const shared = inject(createDefaultSharedModule({ connection, ...EmptyFileSystem }), VisualsGeneratedSharedModule);
     const services = inject(createDefaultModule({ shared }), VisualsGeneratedModule, {
-        lsp: { CompletionProvider: services => new VisualsCompletionProvider(services) }
+        lsp: {
+            CompletionProvider: services => new VisualsCompletionProvider(services),
+            DefinitionProvider: () => new VisualsDefinitionProvider(),
+            HoverProvider: () => new VisualsHoverProvider()
+        }
     });
     shared.ServiceRegistry.register(services);
     services.validation.ValidationRegistry.register({
