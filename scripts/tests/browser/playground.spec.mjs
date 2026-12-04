@@ -1,8 +1,35 @@
 import { test, expect } from '@playwright/test';
 
+// Exercise the actual Monaco editor through its keyboard and the public
+// Markdown copy action. Capture clipboard writes without browser permissions.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async text => { window.__copiedDiagram = text; } }
+    });
+  });
+});
+
+function sourceEditor(page) {
+  return {
+    async fill(value) {
+      await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 20000 });
+      await page.locator('#visual-source .monaco-editor .view-lines').click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.insertText(value);
+    },
+    async inputValue() {
+      await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 20000 });
+      await page.locator('[data-playground-copy]').click();
+      return page.evaluate(() => window.__copiedDiagram.split('\n').slice(1, -1).join('\n'));
+    }
+  };
+}
+
 test('playground renders both formats, keeps interactive controls and reports invalid source', async ({ page }) => {
   await page.goto('/visuals/');
-  const source = page.locator('#visual-source');
+  const source = sourceEditor(page);
   const format = page.locator('#visual-format');
   const status = page.locator('[data-playground-status]');
   const preview = page.locator('[data-playground-preview]');
@@ -27,7 +54,7 @@ test('playground renders both formats, keeps interactive controls and reports in
   await source.fill('{"body":{"kind":"unknown"}}');
   await expect(status).toContainText('body');
   await format.selectOption('toml');
-  await expect(source).toHaveValue("[body]\nkind = 'math'\nlatex = '\\frac{1}{2}'");
+  await expect.poll(() => source.inputValue()).toEqual("[body]\nkind = 'math'\nlatex = '\\frac{1}{2}'");
   await expect(status).toContainText('Valid diagram');
   await source.fill(original);
   await expect(wave).toHaveCount(1);
@@ -35,7 +62,7 @@ test('playground renders both formats, keeps interactive controls and reports in
 
 test('playground converts formats explicitly and rejects lossy conversions', async ({ page }) => {
   await page.goto('/visuals/');
-  const source = page.locator('#visual-source');
+  const source = sourceEditor(page);
   const format = page.locator('#visual-format');
   const status = page.locator('[data-playground-status]');
   const convert = page.locator('[data-playground-convert]');
@@ -65,14 +92,14 @@ test('documentation source viewer opens the original TOML in playground', async 
   await page.getByRole('button', { name: 'Open in playground' }).click();
   await expect(page).toHaveURL(/\/visuals\/\?lang=en/);
   await expect(page.locator('#visual-format')).toHaveValue('toml');
-  await expect(page.locator('#visual-source')).toHaveValue(/playbackRate = 1/);
+  await expect.poll(() => sourceEditor(page).inputValue()).toMatch(/playbackRate = 1/);
   await expect(page.locator('[data-playground-status]')).toContainText('Valid diagram');
   await expect(page.locator('[data-playground-preview] [data-range-playback="time"]')).toBeVisible();
 });
 
 test('builder synchronizes source, inspector and preview with reversible edits', async ({ page }) => {
   await page.goto('/visuals/');
-  const source = page.locator('#visual-source');
+  const source = sourceEditor(page);
   const status = page.locator('[data-playground-status]');
   await expect(status).toContainText('Valid diagram');
   await page.locator('#visual-format').selectOption('json');
@@ -85,12 +112,12 @@ test('builder synchronizes source, inspector and preview with reversible edits',
   await expect(title).toHaveValue('Node');
   await title.fill('New card');
   await title.blur();
-  expect(JSON.parse(await source.inputValue()).body.children[2].title).toBe('New card');
+  await expect.poll(async () => JSON.parse(await source.inputValue()).body.children[2].title).toBe('New card');
   await expect(page.locator('[data-playground-preview]')).toContainText('New card');
   await page.locator('[data-playground-undo]').click();
-  expect(JSON.parse(await source.inputValue()).body.children[2].title).toBe('Node');
+  await expect.poll(async () => JSON.parse(await source.inputValue()).body.children[2].title).toBe('Node');
   await page.locator('[data-playground-undo]').click();
-  await expect(source).toHaveValue(before);
+  await expect.poll(() => source.inputValue()).toEqual(before);
   await page.locator('[data-playground-redo]').click();
   await page.locator('[data-playground-redo]').click();
   await expect(page.locator('[data-playground-preview]')).toContainText('New card');
@@ -102,7 +129,7 @@ test('builder synchronizes source, inspector and preview with reversible edits',
 test('builder rejects edits that invalidate geometry and keeps the original draft', async ({ page }) => {
   await page.goto('/visuals/');
   await page.locator('#visual-format').selectOption('json');
-  const source = page.locator('#visual-source');
+  const source = sourceEditor(page);
   const draft = JSON.stringify({body:{kind:'canvas',width:300,height:200,children:[{kind:'rect',x:20,y:20,width:80,height:40}]}});
   await source.fill(draft);
   await expect(page.locator('[data-playground-status]')).toContainText('Valid diagram');
@@ -112,11 +139,37 @@ test('builder rejects edits that invalidate geometry and keeps the original draf
   await width.fill('0');
   await width.blur();
   await expect(page.locator('[data-builder-error]')).toBeVisible();
-  await expect(source).toHaveValue(draft);
+  await expect.poll(() => source.inputValue()).toEqual(draft);
   await expect(width).toHaveValue('80');
   const x = page.locator('[data-builder-property="x"]');
   await x.fill('110');
   await x.blur();
-  expect(JSON.parse(await source.inputValue()).body.children[0].x).toBe(110);
+  await expect.poll(async () => JSON.parse(await source.inputValue()).body.children[0].x).toBe(110);
   await expect(page.locator('[data-builder-error]')).toHaveCount(0);
+});
+
+test('desktop workspace fills the viewport and resizes independent panes', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await page.goto('/visuals/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#visual-source .monaco-editor')).toBeVisible();
+  await expect(page.locator('#visual-source .line-numbers').first()).toBeVisible();
+  await expect(page.locator('#visual-source .view-line span[class*="mtk"]').first()).toBeVisible();
+  await expect(page.locator('[data-playground-highlight]')).toHaveCount(0);
+  const workspace = page.locator('main.workspace');
+  const before = await workspace.boundingBox();
+  expect(before.width).toBeGreaterThan(1900);
+  expect(before.y + before.height).toBeCloseTo(1000, 0);
+  await page.locator('[data-playground-builder]').click();
+  await expect(page.locator('.builder-pane [data-visual-builder]')).toBeVisible();
+  const editor = page.locator('.editor-pane');
+  const width = (await editor.boundingBox()).width;
+  await page.getByRole('separator', { name: 'Resize editor and preview' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await editor.boundingBox()).width).toBeGreaterThan(width + 20);
+  const source = sourceEditor(page);
+  await source.fill('title = "Keyboard edit"\n[body]\nkind = "node"\ntitle = "Hello"');
+  await expect(page.locator('[data-playground-preview]')).toContainText('Hello');
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(height).toBeLessThanOrEqual(1001);
 });
