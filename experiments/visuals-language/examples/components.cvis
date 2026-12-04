@@ -1,0 +1,27 @@
+diagram "Reusable metrics"
+{
+    slider count = 4 in 0..10;
+
+    component MetricCard(label, value, color)
+    {
+        metric
+        {
+            title = label;
+            code = formatNumber(value, 2);
+            width = 160;
+
+            style =
+            {
+                stroke = color;
+                radius = 8;
+            };
+        }
+    }
+
+    row
+    {
+        use MetricCard original("Original", count, "#5893B0");
+        use MetricCard doubled("Double", count * 2, "#B07958");
+        use MetricCard squared("Square", count * count, "#77966B");
+    }
+}
