@@ -4,7 +4,7 @@ entry Diagram:
     'diagram' title=STRING '{' members+=Member* '}';
 
 Member:
-    Slider | Toggle | Action | Constant | Style | Element | Connection;
+    Slider | Toggle | Action | Constant | Style | Component | Instance | Element | Connection;
 
 Slider:
     'slider' name=ID '=' initial=Expression 'in' minimum=Expression '..' maximum=Expression
@@ -28,6 +28,13 @@ Constant:
 Style:
     'style' name=ID '{' properties+=Property* '}';
 
+Component:
+    'component' name=ID '(' (parameters+=ID (',' parameters+=ID)*)? ')'
+    '{' body=Element '}';
+
+Instance:
+    'use' component=ID name=ID '(' (arguments+=Expression (',' arguments+=Expression)*)? ')' ';';
+
 Element:
     (kind='chart' variant=ChartKind | kind=ElementKind) (name=ID)? (label=STRING)?
     ('(' arguments+=Expression (',' arguments+=Expression)* ')')?
@@ -35,7 +42,7 @@ Element:
     ('{' members+=ElementMember* '}' | ';');
 
 ElementMember:
-    Property | Element | Connection | Series;
+    Property | Element | Instance | Connection | Series;
 
 Series:
     'series' label=STRING '{' properties+=Property* '}';
