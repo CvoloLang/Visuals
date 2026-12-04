@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -472,4 +472,51 @@ test('radial and interval charts update data, preserve identities and export the
   await expect(testing).toHaveAttribute('data-visual-description','11 – 14');
   await expect(testing.locator('path')).not.toHaveAttribute('d',original);
   await expect(gantt.locator('[data-diagram-error]')).toBeHidden();
+});
+
+test('embedded images fit, inspect and decode in both portable formats offline', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-19-embedded-images');
+  const cards = figure(page,0);
+  const preview = figure(page,1);
+  await expect(svg(cards).locator('image')).toHaveCount(2);
+  await expect(svg(preview).locator('image')).toHaveAttribute('preserveAspectRatio','xMidYMid meet');
+  await preview.locator('[data-diagram-step="1"]').click();
+  await expect(svg(preview).locator('image')).toHaveAttribute('preserveAspectRatio','xMidYMid slice');
+  await preview.locator('[data-diagram-step="1"]').click();
+  await expect(svg(preview).locator('image')).toHaveAttribute('preserveAspectRatio','none');
+  const forest = cards.locator('[data-visual-key="element:forest"]');
+  await forest.focus();
+  await forest.press('Enter');
+  await expect(forest).toHaveAttribute('aria-pressed','true');
+
+  const markdown = await readFile(join(root,'src/content/main/en/authoring/03-visuals/3-19-embedded-images.md'),'utf8');
+  const authored = markdown.match(/\x60\x60\x60diagram\n([\s\S]*?)\n\x60\x60\x60/)[1];
+  const temp = await mkdtemp(join(tmpdir(),'visuals-images-'));
+  try {
+    const input = join(temp,'images.json'), output = join(temp,'images.html');
+    await writeFile(input,authored);
+    execFileSync(process.execPath,['--experimental-strip-types','scripts/export-diagram-html.mjs',input,output,'en'],{cwd:root,stdio:'pipe'});
+    await context.setOffline(true);
+    await page.goto(pathToFileURL(output).href);
+    const result = await page.evaluate(async () => {
+      const embedded = [...document.querySelectorAll('.book-diagram-scroll > svg image')];
+      const decode = async src => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        return [image.naturalWidth,image.naturalHeight];
+      };
+      const dimensions = await Promise.all(embedded.map(image => decode(image.getAttribute('href'))));
+      const portable = await decode(document.querySelector('[data-diagram-export="light"]').href);
+      return {dimensions,portable,external:embedded.some(image => !image.getAttribute('href').startsWith('data:image/'))};
+    });
+    expect(result.dimensions).toEqual([[48,32],[48,32]]);
+    expect(result.portable[0]).toBeGreaterThan(320);
+    expect(result.portable[1]).toBeGreaterThan(100);
+    expect(result.external).toBe(false);
+  } finally {
+    await context.setOffline(false);
+    await rm(temp,{recursive:true,force:true});
+  }
 });
