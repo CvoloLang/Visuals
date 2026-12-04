@@ -5,11 +5,12 @@ import { iconNames } from '../icons.ts';
 import type { Diagram, Element, Edge, Kind, Segment, Style } from './types.ts';
 import { fail } from './validation.ts';
 import { parseMotion } from './motion.ts';
+import { parseVector, vectorKinds } from './vectors.ts';
 
 /** Validate the materialized document before any geometry is calculated. */
 const tones = ['neutral', 'owner', 'read', 'write', 'success', 'error'] as const;
 const sides = ['top', 'right', 'bottom', 'left'] as const;
-const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code', 'grid', 'canvas', 'rect', 'circle'] as const;
+const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code', 'grid', 'canvas', 'rect', 'circle', ...vectorKinds] as const;
 const aligns = ['start', 'center', 'end'] as const;
 
 function record(value: unknown, name: string): Record<string, unknown> {
@@ -102,10 +103,11 @@ export function parse(source: string): Diagram {
   function parseElement(value: unknown, depth: number, location: string, parent?: Kind): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation', 'action', 'pressed', 'x', 'y'], 'element');
+    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation', 'action', 'pressed', 'x', 'y', 'points', 'commands', 'startAngle', 'sweepAngle'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
+    const vector = parseVector(kind, item);
     const shape = kind === 'rect' || kind === 'circle';
     const x = number(item.x, 'x', 0, 1200);
     const y = number(item.y, 'y', 0, 800);
@@ -117,13 +119,13 @@ export function parse(source: string): Diagram {
     if (shape && (width === undefined || (kind === 'rect' ? height === undefined || height < 8 : height !== undefined || width > 800))) {
       fail('rect requires width and positive height; circle requires width (diameter) only');
     }
-    if (shape && (item.code !== undefined || item.text !== undefined)) fail('geometric shapes accept title as an accessible label, not text or code');
+    if ((shape || vector) && (item.code !== undefined || item.text !== undefined)) fail('geometric shapes accept title as an accessible label, not text or code');
     if (kind === 'canvas' && ['id', 'title', 'text', 'code', 'style', 'link', 'description', 'inspector', 'action', 'pressed', 'gap', 'align', 'tone', 'moved'].some(key => item[key] !== undefined)) {
       fail('canvas is an unframed coordinate container; add a child for visible content');
     }
     const action = string(item.action, 'action', 120);
     if (action !== undefined && (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(action) ||
-      (kind !== 'node' && !shape) || !id || item.inspector !== undefined || item.link !== undefined ||
+      (kind !== 'node' && !shape && !vector) || !id || item.inspector !== undefined || item.link !== undefined ||
       item.description !== undefined)) fail('action requires a keyed node or shape without inspection');
     if (item.pressed !== undefined && (!action || typeof item.pressed !== 'boolean')) {
       fail('pressed requires an action and a boolean');
@@ -158,7 +160,7 @@ export function parse(source: string): Diagram {
       title: string(item.title, 'title'), code: string(item.code, 'code', 2048), text: string(item.text, 'text'),
       tone: choice(item.tone, tones, 'tone') ?? 'neutral', style: parseStyle(item.style),
       moved: item.moved === true,
-      width, height, position: x === undefined ? undefined : { x, y: y! },
+      width, height, vector, position: x === undefined ? undefined : { x, y: y! },
       gap: number(item.gap, 'gap', 0, 160) ?? (kind === 'cells' ? 0 : 18),
       align: choice(item.align, aligns, 'align') ?? 'center', stretch: item.stretch === true, columns
     };

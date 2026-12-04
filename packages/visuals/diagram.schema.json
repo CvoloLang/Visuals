@@ -1580,7 +1580,12 @@
                     "tree",
                     "canvas",
                     "rect",
-                    "circle"
+                    "circle",
+                    "line",
+                    "polyline",
+                    "polygon",
+                    "path",
+                    "arc"
                   ]
                 },
                 {
@@ -1986,6 +1991,347 @@
                   "$ref": "#/$defs/expression"
                 }
               ]
+            },
+            "points": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 128,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1200
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "y": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 800
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "commands": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 128,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/expression"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "const": "M"
+                          },
+                          "x": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1200
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "y": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 800
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "x",
+                          "y"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "const": "L"
+                          },
+                          "x": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1200
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "y": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 800
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "x",
+                          "y"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "const": "Q"
+                          },
+                          "x": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1200
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "y": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 800
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "x1": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1200
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "y1": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 800
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "x",
+                          "y",
+                          "x1",
+                          "y1"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "const": "C"
+                          },
+                          "x": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1200
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "y": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 800
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "x1": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1200
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "y1": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 800
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "x2": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1200
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "y2": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 800
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "x",
+                          "y",
+                          "x1",
+                          "y1",
+                          "x2",
+                          "y2"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "const": "Z"
+                          }
+                        },
+                        "required": [
+                          "op"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "startAngle": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 360
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "sweepAngle": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -360,
+                  "maximum": 360,
+                  "not": {
+                    "const": 0
+                  }
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
             }
           },
           "required": [
@@ -2050,7 +2396,12 @@
                       "icon",
                       "code",
                       "rect",
-                      "circle"
+                      "circle",
+                      "line",
+                      "polyline",
+                      "polygon",
+                      "path",
+                      "arc"
                     ]
                   }
                 },
@@ -2270,7 +2621,12 @@
                       "code",
                       "rect",
                       "circle",
-                      "canvas"
+                      "canvas",
+                      "line",
+                      "polyline",
+                      "polygon",
+                      "path",
+                      "arc"
                     ]
                   }
                 },
@@ -2339,7 +2695,12 @@
                       "code",
                       "rect",
                       "circle",
-                      "canvas"
+                      "canvas",
+                      "line",
+                      "polyline",
+                      "polygon",
+                      "path",
+                      "arc"
                     ]
                   }
                 },
@@ -2379,7 +2740,12 @@
                       "code",
                       "rect",
                       "circle",
-                      "canvas"
+                      "canvas",
+                      "line",
+                      "polyline",
+                      "polygon",
+                      "path",
+                      "arc"
                     ]
                   }
                 },
@@ -2419,7 +2785,12 @@
                       "code",
                       "rect",
                       "circle",
-                      "canvas"
+                      "canvas",
+                      "line",
+                      "polyline",
+                      "polygon",
+                      "path",
+                      "arc"
                     ]
                   }
                 },
@@ -2459,7 +2830,12 @@
                       "icon",
                       "rect",
                       "circle",
-                      "canvas"
+                      "canvas",
+                      "line",
+                      "polyline",
+                      "polygon",
+                      "path",
+                      "arc"
                     ]
                   }
                 },
@@ -2665,7 +3041,12 @@
                       "tree",
                       "rect",
                       "circle",
-                      "canvas"
+                      "canvas",
+                      "line",
+                      "polyline",
+                      "polygon",
+                      "path",
+                      "arc"
                     ]
                   }
                 },
@@ -2698,7 +3079,12 @@
                         "enum": [
                           "node",
                           "rect",
-                          "circle"
+                          "circle",
+                          "line",
+                          "polyline",
+                          "polygon",
+                          "path",
+                          "arc"
                         ]
                       },
                       {
@@ -2959,6 +3345,414 @@
                             }
                           ]
                         }
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "line",
+                      "polyline",
+                      "polygon",
+                      "path",
+                      "arc"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "height"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "gap"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "align"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "moved"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "scale"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "value"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "max"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "line",
+                      "polyline",
+                      "polygon",
+                      "path"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "width"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "line",
+                      "polyline",
+                      "polygon"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "points"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "line"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "points": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1200
+                                    },
+                                    {
+                                      "$ref": "#/$defs/expression"
+                                    }
+                                  ]
+                                },
+                                "y": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 800
+                                    },
+                                    {
+                                      "$ref": "#/$defs/expression"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "x",
+                                "y"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "$ref": "#/$defs/expression"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "polygon"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "points": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "minItems": 3,
+                        "maxItems": 128,
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1200
+                                    },
+                                    {
+                                      "$ref": "#/$defs/expression"
+                                    }
+                                  ]
+                                },
+                                "y": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 800
+                                    },
+                                    {
+                                      "$ref": "#/$defs/expression"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "x",
+                                "y"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "$ref": "#/$defs/expression"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "path"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "commands"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "arc"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "width",
+                  "startAngle",
+                  "sweepAngle"
+                ],
+                "properties": {
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 800
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "points"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "line",
+                          "polyline",
+                          "polygon"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "commands"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "path"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "startAngle"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "arc"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "sweepAngle"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "arc"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
                       }
                     ]
                   }

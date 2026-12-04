@@ -26,8 +26,20 @@ function shapes(node: SVGGElement) {
   return Array.from(node.querySelectorAll<SVGElement>('rect,ellipse,path,polygon,polyline,text,tspan'));
 }
 
-function snapshot(node: SVGGElement): Snapshot | undefined {
+/** Stroke-only paths can have a zero-width or zero-height geometric box.
+ * Keep them in the stable-key transition without dividing by zero. */
+function motionBox(node: SVGGElement): DOMRect {
   const box = node.getBoundingClientRect();
+  if ((box.width > 0 || box.height > 0) && node.querySelector(':scope > path') &&
+    (!box.width || !box.height)) {
+    return new DOMRect(box.x - (box.width ? 0 : .5), box.y - (box.height ? 0 : .5),
+      box.width || 1, box.height || 1);
+  }
+  return box;
+}
+
+function snapshot(node: SVGGElement): Snapshot | undefined {
+  const box = motionBox(node);
   if (box.width <= 0 || box.height <= 0) return undefined;
   const colors = shapes(node).map(shape => {
     const style = getComputedStyle(shape);
@@ -305,7 +317,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     const ghost = freezeGhost(previous);
     prepareGhost(ghost);
     svg.append(ghost);
-    const box = ghost.getBoundingClientRect();
+    const box = motionBox(ghost);
     if (!box.width || !box.height) { ghost.remove(); continue; }
     ghost.style.transform = transform(previous.box, box, screen);
     motion.ghosts.add(ghost);

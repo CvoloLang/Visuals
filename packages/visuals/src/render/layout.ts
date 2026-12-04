@@ -1,4 +1,5 @@
 import { codeBlockSize } from '../code-block.ts';
+import { vectorSize } from './vectors.ts';
 import type { Element, Layout, TextLine } from './types.ts';
 
 // Deterministic text metrics with deliberately generous glyph widths. This
@@ -141,6 +142,7 @@ function measureCanvas(element: Element, minimumWidth: number): Layout {
 
 export function measure(element: Element, minimumWidth = 0): Layout {
   if (element.kind === 'canvas') return measureCanvas(element, minimumWidth);
+  if (element.vector) return { element, bounds: { x: 0, y: 0, ...vectorSize(element.vector) }, children: [], lines: [] };
   if (element.kind === 'rect' || element.kind === 'circle') {
     const w = element.width!;
     const h = element.kind === 'circle' ? w : element.height!;

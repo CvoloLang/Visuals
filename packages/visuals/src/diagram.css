@@ -337,11 +337,11 @@
 .book-field-code textarea[aria-invalid=true] { border-color: #ef4444; }
 
 .book-diagram [data-visual-inspect] { cursor: pointer; outline: none; }
-.book-diagram [data-visual-inspect][aria-pressed=true] > :is(rect,ellipse) {
+.book-diagram [data-visual-inspect][aria-pressed=true] > :is(rect,ellipse,path[data-vector-shape]) {
   stroke: var(--book-diagram-owner);
   stroke-width: 2.5;
 }
-.book-diagram [data-visual-inspect]:focus-visible:not([aria-pressed=true]) > :is(rect,ellipse) {
+.book-diagram [data-visual-inspect]:focus-visible:not([aria-pressed=true]) > :is(rect,ellipse,path[data-vector-shape]) {
   stroke-width: 2.5;
   stroke-dasharray: 5 3;
 }
@@ -416,7 +416,7 @@
 .book-step-playback input[type=range] { flex: 1; min-width: 4rem; }
 .book-step-playback select { width: auto; }
 
-.book-diagram [data-visual-hover]:not([aria-pressed=true]) > :is(rect,ellipse) {
+.book-diagram [data-visual-hover]:not([aria-pressed=true]) > :is(rect,ellipse,path[data-vector-shape]) {
   stroke-width: 2.5;
   stroke-dasharray: 5 3;
 }
@@ -479,4 +479,4 @@
 /* Action nodes use the authored tone for selection; keyboard focus is distinct. */
 .book-diagram [data-visual-action] { cursor: pointer; outline: none; }
 .book-diagram [data-visual-action][aria-disabled=true] { cursor: default; }
-.book-diagram [data-visual-action]:not([aria-disabled=true]):is(:hover,:focus-visible) > rect { stroke-width: 2.5; }
+.book-diagram [data-visual-action]:not([aria-disabled=true]):is(:hover,:focus-visible) > :is(rect,ellipse,path[data-vector-shape]) { stroke-width: 2.5; }

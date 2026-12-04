@@ -1,6 +1,7 @@
 import { escapeXml } from '../markup.ts';
 import { paintCodeBlock } from '../code-block.ts';
 import { paintIcon } from '../icons.ts';
+import { vectorPath } from './vectors.ts';
 import type { InspectorDetails } from '../inspector-model.ts';
 import type { Align, Layout, Palette, TextLine, Theme, Tone } from './types.ts';
 import { elementPadding, linesHeight, textWidth, verticalMemoryGeometry } from './layout.ts';
@@ -65,6 +66,14 @@ export function paint(layout: Layout, theme: Theme, cell = false): string {
   const accent = style.color ?? color(theme, tone);
   const stroke = style.stroke ?? accent;
   const parts: string[] = [];
+  if (element.vector) {
+    const fill = kind === 'polygon' ? style.fill ?? accent : kind === 'path' ? style.fill ?? 'none' : 'none';
+    const markup = '<path data-vector-shape="" d="' + vectorPath(element.vector, r) + '" fill="' + fill + '" fill-opacity="' +
+      (style.fillOpacity ?? (kind === 'polygon' ? .12 : 1)) + '" stroke="' + stroke + '" stroke-width="' +
+      (style.strokeWidth ?? 1.5) + '" stroke-opacity="' + (style.strokeOpacity ?? 1) +
+      '" stroke-linecap="round" stroke-linejoin="round"' + (style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>';
+    return visualGroup(markup, theme, element.id ? 'element:' + element.id : undefined, element, element.title ?? element.id ?? kind);
+  }
   if (kind === 'rect' || kind === 'circle') {
     const geometry = kind === 'rect'
       ? '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="' + (style.radius ?? 0) + '"'

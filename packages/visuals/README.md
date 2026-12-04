@@ -105,3 +105,13 @@ A keyed `node` may reference a declared state action through `action`. Optional 
 ```
 
 Positions, dimensions and styles can use existing expressions. Stable IDs retain the existing move/resize and color transition behavior. Circle size changes use the existing ellipse geometry transition. No arbitrary markup or new execution engine is introduced.
+
+## Vector primitives
+
+`line` takes exactly two `points`, `polyline` takes 2–128, and `polygon` takes 3–128. Points are objects `{ "x": 0, "y": 0 }`, in local units, within 0–1200 horizontally and 0–800 vertically. Lines and polylines are open; polygons close automatically. Their layout reserves the point extent, including leading space.
+
+`path` takes 2–128 structured `commands`. Each subpath begins with `M`, then uses `L`, quadratic `Q`, or cubic `C` and optionally `Z` to close. Endpoints use x/y, Q and C use x1/y1, C also uses x2/y2. All coordinates obey the same bounds. The layout reserves the control-point hull. Raw SVG strings are not accepted. Paths are unfilled by default; specify `style.fill` when a filled contour is needed.
+
+`arc` takes `width` (diameter), `startAngle` (0–360 degrees) and nonzero `sweepAngle` (−360 to 360). Zero degrees is rightward; positive sweeps run clockwise. A full sweep is rendered as two arcs. Arcs reserve their full diameter square and are unfilled.
+
+All use the existing style and expression system and can be inspected or invoke declared actions when keyed. Stable-key position/size and color transitions use the existing motion engine; arbitrary path morphing is not supported. The SVG path is generated exclusively from validated numeric values and fixed commands.
