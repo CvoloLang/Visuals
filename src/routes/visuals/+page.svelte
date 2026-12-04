@@ -215,7 +215,7 @@
           {:else}
           <button type="button" class="tool icon-tool" data-playground-convert onclick={() => convert()} title={ru ? 'Преобразовать в ' + (format === 'json' ? 'TOML' : 'JSON') : 'Convert to ' + (format === 'json' ? 'TOML' : 'JSON')} aria-label={ru ? 'Преобразовать формат' : 'Convert format'}><ArrowLeftRight class="size-4" /></button>
           {/if}
-          {#if format === 'json'}<button type="button" class="tool icon-tool" onclick={() => sourceEditor?.formatSource()} title={ru ? 'Форматировать JSON' : 'Format JSON'} aria-label="Format JSON"><Braces class="size-4" /></button>{/if}
+          {#if format === 'json' || format === 'cvis'}<button type="button" class="tool icon-tool" onclick={() => sourceEditor?.formatSource()} title={ru ? 'Форматировать исходник' : 'Format source'} aria-label="Format source"><Braces class="size-4" /></button>{/if}
           <button type="button" class="tool icon-tool" data-playground-copy onclick={copyMarkdown} title={ru ? 'Копировать Markdown' : 'Copy Markdown'} aria-label={ru ? 'Копировать Markdown' : 'Copy Markdown'}><Copy class="size-4" /></button>
         </div>
       </div>
