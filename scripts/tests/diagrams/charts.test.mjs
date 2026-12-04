@@ -122,3 +122,50 @@ test('radial and interval marks use expression values and named styles', () => {
   assert.notDeepEqual(mark(5).commands,mark(10).commands);
   assert.equal(mark(0),undefined);
 });
+
+test('line and area markers are independently inspectable and optional', () => {
+  for (const type of ['line', 'area']) {
+    const doc = chart(type, [0, 1, 2], [0, 1, 4]);
+    const marks = materialize(doc).children.filter(child => child.kind === 'circle');
+    assert.deepEqual(marks.map(mark => mark.id), ['sample-first-0', 'sample-first-1', 'sample-first-2']);
+    assert.equal(marks[2].description, '2: 4');
+    assert.match(renderDiagramView(JSON.stringify(doc)).svg, /data-visual-key="element:sample-first-2"/);
+    doc.body.showPoints = false;
+    assert.equal(validate(doc), true, JSON.stringify(validate.errors));
+    assert.equal(materialize(doc).children.filter(child => child.kind === 'circle').length, 0);
+  }
+  const dense = chart('line', Array.from({ length: 25 }, (_, i) => i), Array(25).fill(1), { showPoints: true });
+  assert.throws(() => renderDiagramSvg(JSON.stringify(dense)), /24 visible point markers/);
+});
+
+test('sampled functions react to scalar state and actions, with bounded finite results', async () => {
+  const { evaluateExpression, applyAction, getControls, getState } = await import('../../../packages/visuals/src/index.ts');
+  const op = (operator, ...args) => ({ $op: operator, args });
+  const variable = id => ({ $var: id });
+  const doc = chart('line', { $ref: 'samples' }, { $map: { $ref: 'samples' }, as: 'x',
+    template: op('mul', variable('a'), op('pow', variable('x'), 2)) }, { yDomain: [0, 8] });
+  doc.data = { samples: op('linspace', -2, 2, 61) };
+  doc.controls = [{ kind: 'slider', id: 'a', label: 'a', min: 1, max: 2, step: 1, default: 1 }];
+  doc.actions = [{ id: 'double', label: 'Double', updates: [{ target: 'a', op: 'set', value: 2 }] }];
+  assert.equal(validate(doc), true, JSON.stringify(validate.errors));
+  const source = JSON.stringify(doc);
+  const state = getState(getControls(source));
+  const first = JSON.parse(materializeDiagram(source, state)).body;
+  const next = applyAction(source, state, 'double');
+  const second = JSON.parse(materializeDiagram(source, next)).body;
+  const path = body => body.children.find(child => child.id === 'sample-first');
+  assert.equal(path(first).points.length, 61);
+  assert.equal(path(second).points.length, 61);
+  assert.ok(path(second).points[0].y < path(first).points[0].y);
+  assert.equal(path(second).points[30].y, path(first).points[30].y);
+  assert.equal(second.children.filter(child => child.kind === 'circle').length, 0);
+  assert.deepEqual(evaluateExpression(source, state, op('linspace', -2, 2, 5)), [-2, -1, 0, 1, 2]);
+  assert.equal(evaluateExpression(source, state, op('cos', 0)), 1);
+  assert.equal(evaluateExpression(source, state, op('sin', 0)), 0);
+  assert.equal(evaluateExpression(source, state, op('sqrt', 9)), 3);
+  assert.equal(evaluateExpression(source, state, op('abs', -3)), 3);
+  for (const invalid of [op('linspace', 0, 1, 65), op('linspace', 2, 1, 5), op('sqrt', -1), op('pow', 0, -1)]) {
+    assert.throws(() => evaluateExpression(source, state, invalid), /Diagram/);
+  }
+  assert.doesNotMatch(renderDiagramSvg(source, 'light', next), /NaN|Infinity/);
+});
