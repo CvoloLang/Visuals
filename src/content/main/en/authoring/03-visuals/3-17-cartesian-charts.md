@@ -201,10 +201,115 @@ The `chart` component uses a shared coordinate system. It lowers to ordinary vec
 }
 ```
 
+## Function plot
+
+`linspace` produces 61 equally spaced samples from −6 to 6. `$map` evaluates the function at each X. Change amplitude and frequency with sliders or reset both with the button; the plot is recomputed from the same state. `sin` and `cos` take radians. This is a sampled polyline approximation, not symbolic equation solving. `pow`, `sqrt` and `abs` are also available; results must be finite.
+
+```diagram
+{
+  "title": "Interactive function y = a sin(bx)",
+  "controls": [
+    {
+      "kind": "slider",
+      "id": "amplitude",
+      "label": "Amplitude a",
+      "min": 0,
+      "max": 3,
+      "step": 0.5,
+      "default": 1
+    },
+    {
+      "kind": "slider",
+      "id": "frequency",
+      "label": "Frequency b",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "default": 1
+    }
+  ],
+  "data": {
+    "samples": {
+      "$op": "linspace",
+      "args": [
+        -6,
+        6,
+        61
+      ]
+    }
+  },
+  "actions": [
+    {
+      "id": "reset",
+      "label": "Reset",
+      "updates": [
+        {
+          "target": "amplitude",
+          "op": "reset"
+        },
+        {
+          "target": "frequency",
+          "op": "reset"
+        }
+      ]
+    }
+  ],
+  "body": {
+    "kind": "chart",
+    "id": "function-plot",
+    "chartType": "line",
+    "xValues": {
+      "$ref": "samples"
+    },
+    "yDomain": [
+      -3,
+      3
+    ],
+    "series": [
+      {
+        "id": "wave",
+        "label": "y = a sin(bx)",
+        "values": {
+          "$map": {
+            "$ref": "samples"
+          },
+          "as": "x",
+          "template": {
+            "$op": "mul",
+            "args": [
+              {
+                "$var": "amplitude"
+              },
+              {
+                "$op": "sin",
+                "args": [
+                  {
+                    "$op": "mul",
+                    "args": [
+                      {
+                        "$var": "frequency"
+                      },
+                      {
+                        "$var": "x"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
 ## Contract and limits
 
 - Chart `id` (up to 32 characters) and each series `id` (up to 16) are required; they form stable mark identifiers.
-- 1–4 series, up to 24 X values; bar and scatter charts have at most 24 marks total. Global document limits apply after lowering.
+- 1–4 series; up to 64 numeric samples for line/area, up to 24 X values for categories, bar and scatter. Bar/scatter have at most 24 marks total. Global document limits apply after lowering.
+- `showPoints` enables independent inspectable samples for line/area. They are visible by default when there are at most 24 points in total; `false` hides them. Dense plots use a polyline without markers.
 - Line and area require at least two points and strictly increasing numeric X values; bar requires categories, scatter requires numbers.
 - Values must be finite numbers between −10⁹ and 10⁹. An explicit `yDomain` contains all values and, for bar and area, zero.
 - Width 360–1000, height 260–600; X-axis labels are thinned to avoid overlap. Use fewer categories or a larger chart for long labels.
