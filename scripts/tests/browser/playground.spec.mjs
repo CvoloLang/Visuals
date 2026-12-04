@@ -15,12 +15,16 @@ function sourceEditor(page) {
   return {
     async fill(value) {
       await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 20000 });
+      const format = await page.locator('#visual-format').inputValue();
+      await expect(page.locator('[data-editor-ready="true"]')).toHaveAttribute('data-editor-format', format);
       await page.locator('#visual-source .monaco-editor .view-lines').click();
       await page.keyboard.press('ControlOrMeta+a');
       await page.keyboard.insertText(value);
     },
     async inputValue() {
       await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 20000 });
+      const format = await page.locator('#visual-format').inputValue();
+      await expect(page.locator('[data-editor-ready="true"]')).toHaveAttribute('data-editor-format', format);
       await page.locator('[data-playground-copy]').click();
       return page.evaluate(() => window.__copiedDiagram.split('\n').slice(1, -1).join('\n'));
     }
@@ -152,6 +156,8 @@ test('desktop workspace fills the viewport and resizes independent panes', async
   await page.setViewportSize({ width: 1920, height: 1000 });
   await page.goto('/visuals/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 20000 });
+      const format = await page.locator('#visual-format').inputValue();
+      await expect(page.locator('[data-editor-ready="true"]')).toHaveAttribute('data-editor-format', format);
   await expect(page.locator('#visual-source .monaco-editor')).toBeVisible();
   await expect(page.locator('#visual-source .line-numbers').first()).toBeVisible();
   await expect(page.locator('#visual-source .view-line span[class*="mtk"]').first()).toBeVisible();
