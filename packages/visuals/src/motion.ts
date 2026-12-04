@@ -28,6 +28,11 @@ function shapes(node: SVGGElement) {
 
 /** Stroke-only paths can have a zero-width or zero-height geometric box.
  * Keep them in the stable-key transition without dividing by zero. */
+function curvedVector(node: SVGGElement): SVGPathElement | null {
+  const path = node.querySelector<SVGPathElement>(':scope > path[data-vector-shape]');
+  return path && /[CQA]/.test(path.getAttribute('d') ?? '') ? path : null;
+}
+
 function motionBox(node: SVGGElement): DOMRect {
   const box = node.getBoundingClientRect();
   if ((box.width > 0 || box.height > 0) && node.querySelector(':scope > path') &&
@@ -300,6 +305,8 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     current.node.style.transformOrigin = '0 0';
     current.node.style.transformBox = 'view-box';
     if (!previous) {
+      // A newly visible filled sector must not briefly leave an empty wedge.
+      if (curvedVector(current.node) && current.node.querySelector('path')?.getAttribute('fill') !== 'none') continue;
       const parent = semantic.reveals.get(key);
       animate(motion, current.node, parent ? revealFrames(parent.box, current.box, screen) : [{ opacity: 0 }, { opacity: 1 }]);
       continue;
@@ -312,10 +319,17 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     if (swap) animate(motion, current.node, swap);
     const primitives = swap || animatePrimitives(previous.primitives, current.primitives, screen,
       (node, frames, duration) => animate(motion, node, frames, undefined, duration));
-    if ((!primitives && displaced) || Number(previous.opacity) < .99) {
+    // A changed curved contour is not an affine resize of its previous
+    // bounding box. In particular, pie sectors must keep their true radii
+    // and shared center. Use the final contour rather than stretching it.
+    const oldCurve = curvedVector(previous.clone);
+    const newCurve = curvedVector(current.node);
+    const changedCurve = (oldCurve || newCurve) && oldCurve?.getAttribute('d') !== newCurve?.getAttribute('d');
+    const resize = !primitives && displaced && !changedCurve;
+    if (resize || Number(previous.opacity) < .99) {
       const from: Keyframe = { opacity: Number(previous.opacity) };
       const to: Keyframe = { opacity: 1 };
-      if (!primitives && displaced) {
+      if (resize) {
         // Complex code/icon groups retain the existing whole-group fallback.
         from.transform = transform(a, b, screen);
         to.transform = 'none';
@@ -332,6 +346,10 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
   }
   for (const [key, previous] of before) {
     if (after.has(key) || semantic.consumed.has(key)) continue;
+    // A vanished filled curve (such as a zero-share sector) must not cover
+    // a surviving sector with a stale ghost during the transition.
+    const curve = curvedVector(previous.clone);
+    if (curve && curve.getAttribute('fill') !== 'none') continue;
     const ghost = freezeGhost(previous);
     prepareGhost(ghost);
     svg.append(ghost);
