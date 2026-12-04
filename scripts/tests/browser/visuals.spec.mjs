@@ -436,3 +436,40 @@ test('Cartesian charts render all four types and retain signed interactive value
   expect(exported).not.toMatch(/NaN|Infinity/);
   await expect(bars.locator('[data-diagram-error]')).toBeHidden();
 });
+
+test('radial and interval charts update data, preserve identities and export the current state', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-18-radial-interval-charts');
+  await expect(page.locator('.book-diagram')).toHaveCount(4);
+  await expect(svg(figure(page,0)).locator('[data-visual-key^="element:memory-share-"] path')).toHaveCount(4);
+  const donut = figure(page,1);
+  const used = donut.locator('[data-visual-key="element:buffer-used"]');
+  const free = donut.locator('[data-visual-key="element:buffer-free"]');
+  const control = donut.locator('input[data-diagram-control="used"]');
+  await control.fill('100');
+  await expect(used).toHaveAttribute('data-visual-description', 'Used · 100 (100%)');
+  await expect(free).toHaveCount(0);
+  await expect(svg(donut)).toContainText('Free · 0 (0%)');
+  await control.fill('25');
+  await expect(free).toHaveAttribute('data-visual-description', 'Free · 75 (75%)');
+  await free.focus();
+  await free.press('Enter');
+  await expect(free).toHaveAttribute('aria-pressed','true');
+  const exported = decodeURIComponent((await donut.locator('[data-diagram-export="light"]').getAttribute('href')).split(',')[1]);
+  expect(exported).toContain('Free · 75 (75%)');
+  expect(exported).not.toContain('data-visual-key');
+
+  const milestone = figure(page,2).locator('[data-visual-key="element:lifetime-release"]');
+  await expect(milestone).toHaveAttribute('data-visual-description','68');
+  const gantt = figure(page,3);
+  const build = gantt.locator('[data-visual-key="element:plan-build"]');
+  const testing = gantt.locator('[data-visual-key="element:plan-tests"]');
+  const duration = gantt.locator('input[data-diagram-control="duration"]');
+  const original = await testing.locator('path').getAttribute('d');
+  await duration.fill('8');
+  await duration.blur();
+  await expect(build).toHaveAttribute('data-visual-description','3 – 11');
+  await expect(testing).toHaveAttribute('data-visual-description','11 – 14');
+  await expect(testing.locator('path')).not.toHaveAttribute('d',original);
+  await expect(gantt.locator('[data-diagram-error]')).toBeHidden();
+});
