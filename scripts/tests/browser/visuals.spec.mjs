@@ -782,7 +782,7 @@ test('pendulum periods and sampled positions match the model; reflection preserv
   const selected = value(reflection,'right-mark').locator('ellipse');
   const reflected = Number(await selected.getAttribute('cx'));
   await reflection.locator('input[data-diagram-control="mirrored"]').uncheck();
-  expect(Number(await selected.getAttribute('cx'))).toBeCloseTo(reflected-72,5);
+  await expect.poll(async () => Number(await selected.getAttribute('cx'))).toBeCloseTo(reflected-72,5);
   const music = figure(page,21);
   await expect(music.locator('svg ellipse')).toHaveCount(8);
   await expect(svg(music)).toContainText('C–G');
