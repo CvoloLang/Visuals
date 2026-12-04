@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Builder from '$lib/visuals/Builder.svelte';
+  import SourceEditor from '$lib/visuals/SourceEditor.svelte';
+  import { Braces, Copy, FileCode, PanelLeft, Redo2, Undo2, ArrowLeftRight, BookOpen, RotateCcw } from '@lucide/svelte';
   import { base } from '$app/paths';
   import { convertDiagramDocument, readDiagramFence, normalizeDiagramDocument, type DiagramFormat } from '../../../scripts/lib/diagram-formats.ts';
   import { renderDiagramFigure } from '../../../packages/visuals/src/index.ts';
@@ -31,8 +33,11 @@
   ].join('\n');
   let format = $state<DiagramFormat>('toml');
   let drafts = $state<Record<DiagramFormat, string>>({ toml, json: JSON.stringify(example, null, 2) });
-  type History = { past: string[]; future: string[] };
-  let histories = $state<Record<DiagramFormat, History>>({ toml: { past: [], future: [] }, json: { past: [], future: [] } });
+  let sourceEditor: SourceEditor | undefined = $state();
+  let split = $state(50);
+  let editorPane: HTMLElement;
+  let previewPane: HTMLElement;
+  let dragging = $state(false);
   let showBuilder = $state(false);
   let locale = $state<'ru' | 'en'>('en');
   let preview = $state<HTMLDivElement>();
@@ -42,8 +47,6 @@
   let copyStatus = $state('');
   let ready = $state(false);
   let conversionError = $state('');
-  let highlighted = $state('');
-  let showHighlight = $state(false);
   let ru = $derived(locale === 'ru');
 
   onMount(() => {
@@ -88,45 +91,28 @@
     return () => window.clearTimeout(timer);
   });
 
-  $effect(() => {
-    const source = drafts[format], syntax = format;
-    if (!ready || !showHighlight) return;
-    let active = true;
-    highlighted = '';
-    const timer = window.setTimeout(async () => {
-      try {
-        const { highlightSource } = await import('$lib/docs/highlighter.client');
-        const markup = await highlightSource(source, 'diagram.' + syntax);
-        if (active) highlighted = markup;
-      } catch {
-        // The editable source remains available when highlighting fails.
-      }
-    }, 200);
-    return () => { active = false; window.clearTimeout(timer); };
-  });
-
   function replaceDraft(syntax: DiagramFormat, source: string) {
-    if (source === drafts[syntax]) return;
-    const history = histories[syntax];
-    history.past = [...history.past.slice(-29), drafts[syntax]];
-    history.future = [];
     drafts[syntax] = source;
   }
 
-  function undo() {
-    const history = histories[format];
-    const previous = history.past.pop();
-    if (previous === undefined) return;
-    history.future.push(drafts[format]);
-    drafts[format] = previous;
+  function startResize(event: PointerEvent) {
+    if (event.button !== 0) return;
+    dragging = true;
+    event.currentTarget instanceof HTMLElement && event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
   }
 
-  function redo() {
-    const history = histories[format];
-    const next = history.future.pop();
-    if (next === undefined) return;
-    history.past.push(drafts[format]);
-    drafts[format] = next;
+  function resize(event: PointerEvent) {
+    if (!dragging) return;
+    const left = editorPane.getBoundingClientRect().left;
+    const right = previewPane.getBoundingClientRect().right;
+    split = Math.max(25, Math.min(75, (event.clientX - left) / (right - left) * 100));
+  }
+
+  function resizeKey(event: KeyboardEvent) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    split = event.key === 'Home' ? 25 : event.key === 'End' ? 75 : Math.max(25, Math.min(75, split + (event.key === 'ArrowLeft' ? -5 : 5)));
   }
 
   function convert() {
@@ -160,63 +146,104 @@
   <title>{ru ? 'Редактор схем' : 'Visuals playground'} - Cvolo</title>
 </svelte:head>
 
-<main class="mx-auto max-w-[1600px] px-4 py-6 text-zinc-900 sm:px-6 dark:text-zinc-100">
-  <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-semibold">{ru ? 'Редактор схем' : 'Visuals playground'}</h1>
-      <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{ru ? 'JSON и TOML · интерактивный предпросмотр · проверка синтаксиса' : 'JSON and TOML · interactive preview · validation'}</p>
+<main class="workspace" class:dragging>
+  <div class="workspace-toolbar">
+    <div class="flex min-w-0 items-center gap-2">
+      <FileCode class="size-5 shrink-0 text-violet-500" />
+      <h1 class="whitespace-nowrap font-semibold">{ru ? 'Редактор схем' : 'Visuals Playground'}</h1>
     </div>
-    <div class="flex items-center gap-3 text-sm">
-      <a class="underline underline-offset-4" href={base + '/' + locale + '/main/docs/authoring/03-visuals/3-21-syntax-reference/'}>{ru ? 'Справочник' : 'Syntax reference'}</a>
-      <label><span class="sr-only">Language</span><select bind:value={locale} class="rounded border border-zinc-300 p-2 dark:border-zinc-700"><option value="en">EN</option><option value="ru">RU</option></select></label>
+    <div class="toolbar-group">
+      <button type="button" class="tool" data-playground-builder aria-pressed={showBuilder} onclick={() => showBuilder = !showBuilder} title={ru ? 'Конструктор' : 'Builder'}><PanelLeft class="size-4" /><span>{ru ? 'Конструктор' : 'Builder'}</span></button>
+      <span class="toolbar-divider"></span>
+      <button type="button" class="tool icon-tool" data-playground-undo onclick={() => sourceEditor?.undo()} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 class="size-4" /></button>
+      <button type="button" class="tool icon-tool" data-playground-redo onclick={() => sourceEditor?.redo()} aria-label="Redo" title="Redo"><Redo2 class="size-4" /></button>
+      <button type="button" class="tool" onclick={resetExample}><RotateCcw class="size-4" /><span>{ru ? 'Пример' : 'Example'}</span></button>
+    </div>
+    <div class="toolbar-group ml-auto">
+      <a class="tool" href={base + '/' + locale + '/main/docs/authoring/03-visuals/3-21-syntax-reference/'}><BookOpen class="size-4" /><span>{ru ? 'Справочник' : 'Reference'}</span></a>
+      <select aria-label="Language" bind:value={locale} class="workspace-select"><option value="en">EN</option><option value="ru">RU</option></select>
     </div>
   </div>
-  <div class="grid min-w-0 gap-4 xl:grid-cols-2">
-    <section class="min-w-0 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-      <div class="mb-3 flex flex-wrap items-center gap-2">
-        <label class="text-sm font-medium" for="visual-format">{ru ? 'Формат' : 'Format'}</label>
-        <select id="visual-format" bind:value={format} class="rounded border border-zinc-300 p-2 text-sm dark:border-zinc-700">
-          <option value="toml">TOML</option><option value="json">JSON</option>
-        </select>
-        <button type="button" data-playground-convert onclick={convert} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Преобразовать в' : 'Convert to'} {format === 'json' ? 'TOML' : 'JSON'}</button>
-        <button type="button" data-playground-builder aria-pressed={showBuilder} onclick={() => showBuilder = !showBuilder} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Конструктор' : 'Builder'}</button>
-        <button type="button" data-playground-undo disabled={!histories[format].past.length} onclick={undo} class="rounded border border-zinc-300 px-3 py-2 text-sm disabled:opacity-40 dark:border-zinc-700">Undo</button>
-        <button type="button" data-playground-redo disabled={!histories[format].future.length} onclick={redo} class="rounded border border-zinc-300 px-3 py-2 text-sm disabled:opacity-40 dark:border-zinc-700">Redo</button>
-        <button type="button" aria-pressed={showHighlight} onclick={() => showHighlight = !showHighlight} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Подсветка' : 'Highlight'}</button>
-        <button type="button" onclick={resetExample} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Загрузить пример' : 'Load example'}</button>
-        <button type="button" onclick={copyMarkdown} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Копировать Markdown' : 'Copy Markdown'}</button>
-      </div>
-      {#if showBuilder}
-        {#key format}
-          <Builder source={drafts[format]} {format} {locale} onChange={value => replaceDraft(format, value)} />
-        {/key}
-      {/if}
-      <label for="visual-source" class="sr-only">{ru ? 'Исходник схемы' : 'Diagram source'}</label>
-      <textarea id="visual-source" value={drafts[format]} oninput={event => replaceDraft(format, event.currentTarget.value)} maxlength={64000} spellcheck={false}
-        class="min-h-[500px] w-full resize-y rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-sm leading-relaxed dark:border-zinc-800 dark:bg-zinc-950"></textarea>
-      <p class="mt-2 text-xs text-zinc-500">{ru ? 'У каждого формата свой черновик. Преобразование заменяет черновик целевого формата; внешние библиотеки стилей не загружаются.' : 'Each format has its own draft. Conversion replaces the target draft; external style libraries are not loaded.'}</p>
-      {#if conversionError}<p data-playground-conversion-error role="alert" class="mt-2 break-words text-sm text-red-600 dark:text-red-400">{conversionError}</p>{/if}
-      {#if showHighlight}
-        <div class="doc-prose mt-3 max-h-80 overflow-auto rounded border border-zinc-200 p-2 dark:border-zinc-800" data-playground-highlight>
-          {#if highlighted}{@html highlighted}{:else}<pre><code>{drafts[format]}</code></pre>{/if}
+  <div class="workspace-panes" class:with-builder={showBuilder} style:--editor-split={split + 'fr'} style:--preview-split={(100 - split) + 'fr'}>
+    {#if showBuilder}
+      <aside class="builder-pane">
+        <div class="pane-heading"><PanelLeft class="size-4 text-zinc-500" />{ru ? 'Конструктор' : 'Builder'}</div>
+        <div class="builder-scroll">
+          {#key format}
+            <Builder source={drafts[format]} {format} {locale} onChange={value => replaceDraft(format, value)} />
+          {/key}
         </div>
-      {/if}
-      <p class="text-xs text-zinc-500" role="status">{copyStatus}</p>
-    </section>
-    <section class="min-w-0 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-      <h2 class="mb-3 font-semibold">{ru ? 'Предпросмотр' : 'Preview'}</h2>
-      <div data-playground-status role="status" aria-live="polite" class="mb-3 text-sm">
-        {#if checking}
-          <span class="text-zinc-500">{ru ? 'Проверка…' : 'Checking…'}</span>
-        {:else if error}
-          <span class="font-medium text-red-600 dark:text-red-400">{ru ? 'Ошибка' : 'Error'}</span>
-          <pre data-playground-error class="mt-1 whitespace-pre-wrap break-words text-red-600 dark:text-red-400">{error}</pre>
-          {#if valid}<p class="mt-1 text-zinc-500">{ru ? 'Показана предыдущая корректная версия.' : 'Showing the last valid version.'}</p>{/if}
-        {:else if valid}
-          <span class="text-green-700 dark:text-green-400">{ru ? 'Корректная схема' : 'Valid diagram'}</span>
-        {/if}
+      </aside>
+    {/if}
+    <section class="editor-pane" bind:this={editorPane}>
+      <div class="pane-heading editor-toolbar">
+        <div class="flex items-center gap-2">
+          <FileCode class="size-4 text-violet-500" />
+          <span class="font-mono text-xs">diagram.{format}</span>
+        </div>
+        <div class="toolbar-group ml-auto">
+          <select id="visual-format" aria-label={ru ? 'Формат' : 'Format'} bind:value={format} class="workspace-select"><option value="toml">TOML</option><option value="json">JSON</option></select>
+          <button type="button" class="tool icon-tool" data-playground-convert onclick={convert} title={ru ? 'Преобразовать в ' + (format === 'json' ? 'TOML' : 'JSON') : 'Convert to ' + (format === 'json' ? 'TOML' : 'JSON')} aria-label={ru ? 'Преобразовать формат' : 'Convert format'}><ArrowLeftRight class="size-4" /></button>
+          {#if format === 'json'}<button type="button" class="tool icon-tool" onclick={() => sourceEditor?.formatSource()} title={ru ? 'Форматировать JSON' : 'Format JSON'} aria-label="Format JSON"><Braces class="size-4" /></button>{/if}
+          <button type="button" class="tool icon-tool" data-playground-copy onclick={copyMarkdown} title={ru ? 'Копировать Markdown' : 'Copy Markdown'} aria-label={ru ? 'Копировать Markdown' : 'Copy Markdown'}><Copy class="size-4" /></button>
+        </div>
       </div>
-      <div bind:this={preview} data-playground-preview></div>
+      <SourceEditor bind:this={sourceEditor} {drafts} {format} {locale} onChange={replaceDraft} />
+      {#if conversionError}<div class="pane-message text-red-600 dark:text-red-400" data-playground-conversion-error role="alert">{conversionError}</div>{/if}
+      {#if copyStatus}<div class="pane-message" role="status">{copyStatus}</div>{/if}
+    </section>
+    <div class="splitter" role="separator" tabindex="0" aria-label={ru ? 'Размер панелей' : 'Resize editor and preview'} aria-orientation="vertical" aria-valuemin={25} aria-valuemax={75} aria-valuenow={Math.round(split)}
+      onpointerdown={startResize} onpointermove={resize} onpointerup={() => dragging = false} onpointercancel={() => dragging = false} onlostpointercapture={() => dragging = false} onkeydown={resizeKey}></div>
+    <section class="preview-pane" bind:this={previewPane}>
+      <div class="pane-heading">
+        <span>{ru ? 'Предпросмотр' : 'Preview'}</span>
+        <span data-playground-status role="status" aria-live="polite" class="ml-auto text-xs">
+          {#if checking}<span class="text-zinc-500">{ru ? 'Проверка…' : 'Checking…'}</span>
+          {:else if error}<span class="text-red-600 dark:text-red-400">{ru ? 'Ошибка' : 'Error'}</span>{#if valid}<span class="ml-2 text-zinc-500">{ru ? 'Показана предыдущая корректная версия.' : 'Showing the last valid version.'}</span>{/if}
+          {:else if valid}<span class="text-green-700 dark:text-green-400">{ru ? 'Корректная схема' : 'Valid diagram'}</span>{/if}
+          {#if error}<span class="sr-only">{error}</span>{/if}
+        </span>
+      </div>
+      {#if error}<pre data-playground-error class="pane-message max-h-40 overflow-auto whitespace-pre-wrap break-words text-red-600 dark:text-red-400">{error}</pre>{/if}
+      <div class="preview-scroll">
+        <div bind:this={preview} data-playground-preview></div>
+      </div>
     </section>
   </div>
 </main>
+
+<style>
+  .workspace { display: flex; flex-direction: column; height: calc(100dvh - var(--header-h)); min-height: 0; width: 100%; color: var(--work-fg); background: var(--work-bg); --work-bg: #f4f4f5; --work-panel: #fff; --work-fg: #27272a; --work-border: #e4e4e7; --work-hover: #e4e4e7; --work-active: #ede9fe; }
+  :global(.dark) .workspace { --work-bg: #09090b; --work-panel: #101014; --work-fg: #e4e4e7; --work-border: #27272a; --work-hover: #27272a; --work-active: #2e1065; }
+  .workspace-toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--work-border); background: var(--work-panel); flex-shrink: 0; }
+  .toolbar-group { display: flex; align-items: center; gap: 4px; }
+  .toolbar-divider { width: 1px; height: 20px; background: var(--work-border); margin: 0 4px; }
+  .tool { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 5px; font-size: 12px; white-space: nowrap; color: inherit; cursor: pointer; }
+  .tool:hover, .workspace-select:hover { background: var(--work-hover); }
+  .tool[aria-pressed="true"] { background: var(--work-active); color: inherit; }
+  .icon-tool { padding: 7px; }
+  .workspace-select { color: inherit; background: var(--work-panel); border: 1px solid var(--work-border); border-radius: 5px; padding: 4px 6px; font-size: 12px; }
+  .workspace-panes { display: grid; grid-template-columns: minmax(0, var(--editor-split)) 6px minmax(0, var(--preview-split)); flex: 1; min-height: 0; min-width: 0; }
+  .workspace-panes.with-builder { grid-template-columns: 278px minmax(0, var(--editor-split)) 6px minmax(0, var(--preview-split)); }
+  .editor-pane, .preview-pane, .builder-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--work-panel); overflow: hidden; }
+  .builder-pane { border-right: 1px solid var(--work-border); }
+  .pane-heading { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 5px 12px; border-bottom: 1px solid var(--work-border); font-size: 13px; font-weight: 500; flex-shrink: 0; }
+  .editor-toolbar { justify-content: space-between; flex-wrap: wrap; }
+  .builder-scroll, .preview-scroll { flex: 1; min-height: 0; overflow: auto; }
+  .builder-scroll { padding: 10px; }
+  .preview-scroll { padding: 16px; background: var(--work-bg); }
+  .preview-scroll :global(.book-diagram) { max-width: 100%; }
+  .pane-message { margin: 0; padding: 8px 12px; border-top: 1px solid var(--work-border); font-size: 12px; }
+  .splitter { background: var(--work-border); cursor: col-resize; touch-action: none; position: relative; }
+  .splitter:hover, .splitter:focus-visible, .dragging .splitter { background: #8b5cf6; }
+  .dragging { user-select: none; cursor: col-resize; }
+  @media (max-width: 900px) {
+    .workspace { height: auto; min-height: calc(100dvh - var(--header-h)); }
+    .workspace-panes, .workspace-panes.with-builder { display: flex; flex-direction: column; }
+    .editor-pane { height: 65dvh; min-height: 320px; }
+    .preview-pane { min-height: 360px; }
+    .builder-pane { max-height: 50dvh; border-bottom: 1px solid var(--work-border); }
+    .splitter { display: none; }
+    .workspace-toolbar { gap: 6px; }
+  }
+</style>
