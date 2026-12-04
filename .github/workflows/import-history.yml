@@ -1,0 +1,121 @@
+name: Import Visuals history
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-history.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: visuals-history-import
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: 98b2bde4e510286f52aad689590158e052133e4d
+  SOURCE_BRANCH: feature/markdown-diagrams
+  IMPORT_BRANCH: migration/history
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Clone complete Book history
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --single-branch --no-tags --branch "$SOURCE_BRANCH" https://github.com/CvoloLang/book.git "$RUNNER_TEMP/book"
+          git -C "$RUNNER_TEMP/book" reset --hard "$SOURCE_SHA"
+          mkdir "$RUNNER_TEMP/book-config"
+          cp "$RUNNER_TEMP/book/"package{,-lock}.json "$RUNNER_TEMP/book-config/"
+          git -C "$RUNNER_TEMP/book" ls-tree -r HEAD -- packages/visuals experiments/visuals-language > "$RUNNER_TEMP/expected-tree.txt"
+          git -C "$RUNNER_TEMP/book" log --format='%H %aI %s' -- packages/visuals src/lib/docs/diagrams experiments/visuals-language > "$RUNNER_TEMP/source-history.txt"
+      - name: Extract original Visuals and CVIS commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install git-filter-repo==2.47.0
+          cd "$RUNNER_TEMP/book"
+          git filter-repo --force \
+            --path packages/visuals/ \
+            --path experiments/visuals-language/ \
+            --path src/lib/docs/diagrams/ \
+            --path src/lib/visuals/ \
+            --path src/routes/visuals/ \
+            --path src/lib/components/DiagramStepSelect.svelte \
+            --path scripts/tests/diagrams.test.mjs \
+            --path scripts/tests/diagrams/ \
+            --path scripts/tests/package/ \
+            --path scripts/tests/browser/ \
+            --path scripts/export-diagrams.mjs \
+            --path scripts/export-diagram-html.mjs \
+            --path scripts/benchmark-visuals.mjs \
+            --path scripts/lib/diagram-formats.ts \
+            --path scripts/lib/prepare-diagram.ts \
+            --path scripts/lib/linked-code.ts \
+            --path scripts/lib/visual-fences.ts \
+            --path scripts/lib/visual-styles.mjs \
+            --path src/lib/docs/highlighter.server.ts \
+            --path src/lib/grammars/ \
+            --path examples/diagrams/ \
+            --path config/visuals/ \
+            --path-regex '^src/content/[^/]+/[^/]+/authoring/03-visuals/'
+          git ls-tree -r HEAD -- packages/visuals experiments/visuals-language > "$RUNNER_TEMP/imported-tree.txt"
+          diff -u "$RUNNER_TEMP/expected-tree.txt" "$RUNNER_TEMP/imported-tree.txt"
+          test "$(git rev-list --count HEAD)" -ge 100
+          test -n "$(git log -1 --format=%H -- src/lib/docs/diagrams)"
+          git fsck --full
+          git log --format='%H %aI %an %s' > "$RUNNER_TEMP/imported-history.txt"
+          cp .git/filter-repo/commit-map "$RUNNER_TEMP/commit-map.txt"
+          echo "Imported $(git rev-list --count HEAD) commits."
+          git log -1 --format='Imported head: %H %s'
+      - name: Publish history without rewriting main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags "$RUNNER_TEMP/book" "refs/heads/$SOURCE_BRANCH"
+          git push origin "FETCH_HEAD:refs/heads/$IMPORT_BRANCH"
+      - name: Preserve migration verification records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visuals-history
+          path: |
+            ${{ runner.temp }}/source-history.txt
+            ${{ runner.temp }}/imported-history.txt
+            ${{ runner.temp }}/commit-map.txt
+            ${{ runner.temp }}/expected-tree.txt
+            ${{ runner.temp }}/imported-tree.txt
+          if-no-files-found: warn
+      - name: Install original test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/book
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/book-config/"package{,-lock}.json .
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm --prefix experiments/visuals-language install --ignore-scripts --no-audit --no-fund
+      - name: Verify renderer and package
+        working-directory: ${{ runner.temp }}/book
+        run: |
+          npm run diagrams:test
+          npx --no-install tsc -p packages/visuals/tsconfig.json
+          npm run visuals:package:test
+      - name: Verify CVIS compiler, LSP and worker bundles
+        if: success() || failure()
+        working-directory: ${{ runner.temp }}/book
+        run: |
+          npm --prefix experiments/visuals-language test
+          npm --prefix experiments/visuals-language run bundle:browser
