@@ -95,6 +95,16 @@ function quantile(values, fraction) {
   const sorted = [...values].sort((a,b) => a-b);
   return sorted[Math.ceil(sorted.length * fraction) - 1];
 }
+// Durations are recorded in corpus order on every pass. Attribute slow
+// redraws to individual cases without adding work to the timed render.
+function summarizeCases(runs, cases) {
+  return cases.map((item, index) => {
+    const durations = runs.flatMap(run => run.durations.filter((_, position) => position % cases.length === index));
+    return { name: item.name, redraws: durations.length, medianMs: quantile(durations, .5),
+      p95Ms: quantile(durations, .95), maxMs: Math.max(...durations) };
+  });
+}
+
 function summarize(runs) {
   const means = runs.map(run => run.durations.reduce((sum, value) => sum + value, 0) / run.durations.length);
   const durations = runs.flatMap(run => run.durations);
@@ -116,6 +126,13 @@ for (let i = 0; i < samples; i++) {
 }
 const current = summarize(currentRuns);
 const comparison = baseline ? summarize(baselineRuns) : undefined;
+const baselineCases = baseline ? summarizeCases(baselineRuns, common) : undefined;
+const commonCases = summarizeCases(currentRuns, common).map((item, index) => {
+  const previous = baselineCases?.[index];
+  return { name: item.name, current: item, baseline: previous ?? null,
+    medianRatio: previous && previous.medianMs > 0 ? item.medianMs / previous.medianMs : null,
+    p95DeltaMs: previous ? item.p95Ms - previous.p95Ms : null };
+});
 const report = {
   environment: { node: process.version, platform: platform(), release: release(), arch: arch(), cpu: cpus()[0]?.model, logicalCpus: cpus().length },
   revision: revision(root),
@@ -123,7 +140,9 @@ const report = {
   method: { samples, repeats, viewsPerRedraw: 3, warmup: 'one verification pass per engine and corpus', unit: 'milliseconds per redraw' },
   common: { cases: common.map(item => item.name), current, baseline: comparison ?? null,
     ratio: comparison ? current.medianSampleMeanMs / comparison.medianSampleMeanMs : null,
-    identicalOutputCases: before ? currentCommon.filter((views, index) => views.every((svg, theme) => svg === before[index][theme])).length : null },
-  extended: { cases: extended.map(item => item.name), current: summarize(extendedRuns) }
+    identicalOutputCases: before ? currentCommon.filter((views, index) => views.every((svg, theme) => svg === before[index][theme])).length : null,
+    caseTimings: commonCases },
+  extended: { cases: extended.map(item => item.name), current: summarize(extendedRuns),
+    caseTimings: summarizeCases(extendedRuns, extended) }
 };
 process.stdout.write(JSON.stringify(report,null,2) + '\n');
