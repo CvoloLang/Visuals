@@ -4,13 +4,15 @@
   "type": "module",
   "scripts": {
     "generate": "langium generate",
-    "test": "npm run generate && tsx --test tests/*.test.ts"
+    "test": "npm run generate && tsx --test tests/*.test.ts",
+    "compile": "tsx cli.ts"
   },
   "dependencies": {
-    "langium": "3.3.1"
+    "langium": "3.3.1",
+    "smol-toml": "1.9.1"
   },
   "devDependencies": {
-    "langium-cli": "3.3.1",
+    "langium-cli": "3.3.0",
     "tsx": "4.20.6"
   }
 }
