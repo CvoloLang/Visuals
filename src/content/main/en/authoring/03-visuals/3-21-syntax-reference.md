@@ -1,6 +1,6 @@
 # 3.21 Syntax reference
 
-This is the Cvolo Visuals declarative format reference, not Cvolo language syntax. JSON and TOML describe the same model. Book accepts `diagram`, `diagram json` and `diagram toml` fences. Open Playground in the top navigation (`/visuals/`). Paste the contents of a fence without backticks. Edits are validated and rendered live; an error retains the last valid diagram. Each format has a separate draft. Explicit JSON ↔ TOML conversion replaces the target draft while preserving authored data; unsupported TOML values (such as null) are rejected. Comments and formatting are not preserved on conversion. Highlight displays a separate highlighted source preview. Choose View source → Open in playground from a figure to transfer the original JSON/TOML.
+This is the Cvolo Visuals declarative format reference, not Cvolo language syntax. JSON and TOML describe the same model. Book accepts `diagram`, `diagram json` and `diagram toml` fences. Open Playground in the top navigation (`/visuals/`). Paste the contents of a fence without backticks. Edits are validated and rendered live; an error retains the last valid diagram. Each format has a separate draft. Explicit JSON ↔ TOML conversion replaces the target draft while preserving authored data; unsupported TOML values (such as null) are rejected. Comments and formatting are not preserved on conversion. Source is edited in Monaco Editor with Shiki/TextMate highlighting for JSON and TOML, line numbers, search, folding, and JSON schema completion. Drag the divider to resize the editor and preview; the builder opens in a separate sidebar. Choose View source → Open in playground from a figure to transfer the original JSON/TOML.
 
 ## Visual builder
 
@@ -8,7 +8,7 @@ Enable Builder in Playground. The tree shows authored body elements, not materia
 
 Each builder edit is checked by the renderer before updating the draft. A rejected edit leaves the source unchanged. Computed properties, templates and generated children remain source-only. Removing a node referenced by an edge is rejected until the connection is fixed. The root and a container's last child cannot be removed.
 
-Undo and Redo retain up to 30 previous versions per format, including source edits, builder edits and conversions. Visual editing reserializes the document, so comments and formatting are not retained. The palette currently contains core elements; advanced properties, edges, state controls and templates remain editable in source.
+Undo and Redo use Monaco's native history for each format, including source edits, builder edits and conversions. Cursor and scroll position are retained when switching formats. Visual editing reserializes the document, so comments and formatting are not retained. The palette currently contains core elements; advanced properties, edges, state controls and templates remain editable in source.
 
 ## Document structure
 
