@@ -357,7 +357,7 @@ Activate the next enabled state: idle → running → done → idle. A hidden `t
 
 ## Sequence diagram
 
-Three lifelines represent participants and four directed messages represent exchange order. Select a step or start playback. Transparent rectangles define message ports; explicit coordinate layout keeps connections horizontal. Steps illustrate an authored sequence rather than executing requests.
+Three lifelines represent participants and four directed messages represent exchange order. Select a step or start playback. Transparent rectangles define message ports; explicit coordinate layout keeps connections horizontal. Steps illustrate an authored sequence rather than executing requests. A pulse follows the currently selected directed message on each step change; it starts immediately because the ports do not move.
 
 ```diagram
 {
@@ -815,6 +815,30 @@ Three lifelines represent participants and four directed messages represent exch
         },
         "dashed": true
       }
+    }
+  ],
+  "motion": [
+    {
+      "kind": "flow",
+      "from": {
+        "$concat": [
+          "msg-",
+          {
+            "$var": "step"
+          },
+          "-a"
+        ]
+      },
+      "to": {
+        "$concat": [
+          "msg-",
+          {
+            "$var": "step"
+          },
+          "-b"
+        ]
+      },
+      "delay": 0
     }
   ]
 }
