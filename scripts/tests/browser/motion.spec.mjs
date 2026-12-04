@@ -675,11 +675,15 @@ test('compatible cubic connections interpolate, reverse and settle without stale
   expect(middle).toBeLessThan(140);
   const interrupted = await page.evaluate(() => {
     const { host, svg, replaceVisualSvg } = window.curveFixture;
+    // Measure and interrupt in the same browser task, before another
+    // requestAnimationFrame callback can advance the path.
+    const before = host.querySelector('path');
+    const y = before.getPointAtLength(before.getTotalLength()).y;
     replaceVisualSvg(host, svg(60));
     const path = host.querySelector('path');
-    return { y: path.getPointAtLength(path.getTotalLength()).y, ghosts: host.querySelectorAll('[data-motion-edge-exit]').length };
+    return { before: y, y: path.getPointAtLength(path.getTotalLength()).y, ghosts: host.querySelectorAll('[data-motion-edge-exit]').length };
   });
-  expect(interrupted.y).toBeCloseTo(middle, 1);
+  expect(interrupted.y).toBeCloseTo(interrupted.before, 1);
   expect(interrupted.ghosts).toBe(0);
   await page.clock.runFor(450);
   const final = await page.evaluate(() => {
