@@ -5373,6 +5373,19 @@
                   "$ref": "#/$defs/expression"
                 }
               ]
+            },
+            "interpolation": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "linear",
+                    "smooth"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
             }
           },
           "required": [
@@ -5411,7 +5424,8 @@
                       }
                     ]
                   },
-                  "showPoints": false
+                  "showPoints": false,
+                  "interpolation": false
                 }
               }
             },
