@@ -160,3 +160,16 @@ Use `chartType: "timeline"` or `"gantt"` with `intervals`: one to twelve entries
   }
 }
 ```
+
+## Embedded raster images
+
+An `image` element requires `src` (canonical base64 `data:image/png;base64,...` or `data:image/jpeg;base64,...`), nonempty `alt`, width and height. The viewport is fixed, and `fit` is `contain` (default), `cover`, or `stretch`. Images compose with ordinary containers, including canvas. Optional styles are border color, stroke, stroke width, stroke opacity and dashed. Keyed images can be inspected or invoke declared actions, using the same runtime as other shapes.
+
+The renderer does not fetch URLs or read files. It accepts static PNG (standard critical chunks and common uncompressed ancillary chunks) and baseline/progressive JPEG, up to 12,000 encoded binary bytes and 1024 × 1024 source pixels per image. Container checks reject unsupported types, malformed framing, out-of-range dimensions and noncanonical base64; browser decoders still validate compressed pixels. Strip unsupported PNG metadata when preparing thumbnails. Existing total source/materialization limits (64,000/32,000 characters) remain in force, including repeated image data. No SVG images, remote resources, file URLs or external image loaders. Use small optimized thumbnails; this is not a photo asset manager.
+
+Both SVG themes and portable HTML embed the same bytes. Alternative text is included in the SVG. Image source changes replace the pixels; stable-key movement and resize use the existing group transition. No pixel morphing is promised.
+
+For an existing thumbnail, generate its source string locally with Node:
+```sh
+node -e "console.log('data:image/png;base64,' + require('node:fs').readFileSync('thumbnail.png').toString('base64'))"
+```

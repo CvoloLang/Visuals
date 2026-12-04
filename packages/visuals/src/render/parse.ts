@@ -6,11 +6,12 @@ import type { Diagram, Element, Edge, Kind, Segment, Style } from './types.ts';
 import { fail } from './validation.ts';
 import { parseMotion } from './motion.ts';
 import { parseVector, vectorKinds } from './vectors.ts';
+import { parseRaster } from './raster.ts';
 
 /** Validate the materialized document before any geometry is calculated. */
 const tones = ['neutral', 'owner', 'read', 'write', 'success', 'error'] as const;
 const sides = ['top', 'right', 'bottom', 'left'] as const;
-const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code', 'grid', 'canvas', 'rect', 'circle', ...vectorKinds] as const;
+const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code', 'grid', 'canvas', 'rect', 'circle', 'image', ...vectorKinds] as const;
 const aligns = ['start', 'center', 'end'] as const;
 
 function record(value: unknown, name: string): Record<string, unknown> {
@@ -103,11 +104,18 @@ export function parse(source: string): Diagram {
   function parseElement(value: unknown, depth: number, location: string, parent?: Kind): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation', 'action', 'pressed', 'x', 'y', 'points', 'commands', 'startAngle', 'sweepAngle'], 'element');
+    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation', 'action', 'pressed', 'x', 'y', 'points', 'commands', 'startAngle', 'sweepAngle', 'src', 'alt', 'fit'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
     const vector = parseVector(kind, item);
+    if (kind !== 'image' && ['src', 'alt', 'fit'].some(key => item[key] !== undefined)) fail('src, alt and fit require image');
+    const raster = kind === 'image' ? parseRaster(item) : undefined;
+    if (raster && ['gap', 'align', 'moved', 'scale', 'value', 'max', 'code', 'text'].some(key => item[key] !== undefined)) fail('unsupported image property');
+    const style = parseStyle(item.style);
+    if (raster && Object.keys(style).some(key => !['color', 'stroke', 'strokeOpacity', 'strokeWidth', 'dashed'].includes(key))) {
+      fail('image style accepts border properties only');
+    }
     const shape = kind === 'rect' || kind === 'circle';
     const x = number(item.x, 'x', 0, 1200);
     const y = number(item.y, 'y', 0, 800);
@@ -116,6 +124,7 @@ export function parse(source: string): Diagram {
     }
     const width = number(item.width, 'width', 8, 1200);
     const height = number(item.height, 'height', 0, 800);
+    if (raster && (width === undefined || height === undefined || height < 8)) fail('image requires positive width and height');
     if (shape && (width === undefined || (kind === 'rect' ? height === undefined || height < 8 : height !== undefined || width > 800))) {
       fail('rect requires width and positive height; circle requires width (diameter) only');
     }
@@ -125,7 +134,7 @@ export function parse(source: string): Diagram {
     }
     const action = string(item.action, 'action', 120);
     if (action !== undefined && (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(action) ||
-      (kind !== 'node' && !shape && !vector) || !id || item.inspector !== undefined || item.link !== undefined ||
+      (kind !== 'node' && !shape && !vector && !raster) || !id || item.inspector !== undefined || item.link !== undefined ||
       item.description !== undefined)) fail('action requires a keyed node or shape without inspection');
     if (item.pressed !== undefined && (!action || typeof item.pressed !== 'boolean')) {
       fail('pressed requires an action and a boolean');
@@ -158,9 +167,9 @@ export function parse(source: string): Diagram {
     return {
       kind, icon, codeBlock, id, action, pressed: item.pressed as boolean | undefined, inspector: parseInspector(item.inspector), link: identifier(item.link, 'element.link'), description: string(item.description, 'element.description', 400), children, segments, orientation, value: plotValue, max, scale: number(item.scale, 'scale', 4, 120),
       title: string(item.title, 'title'), code: string(item.code, 'code', 2048), text: string(item.text, 'text'),
-      tone: choice(item.tone, tones, 'tone') ?? 'neutral', style: parseStyle(item.style),
+      tone: choice(item.tone, tones, 'tone') ?? 'neutral', style,
       moved: item.moved === true,
-      width, height, vector, position: x === undefined ? undefined : { x, y: y! },
+      width, height, vector, raster, position: x === undefined ? undefined : { x, y: y! },
       gap: number(item.gap, 'gap', 0, 160) ?? (kind === 'cells' ? 0 : 18),
       align: choice(item.align, aligns, 'align') ?? 'center', stretch: item.stretch === true, columns
     };

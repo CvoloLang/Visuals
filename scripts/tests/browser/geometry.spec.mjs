@@ -60,7 +60,7 @@ for (const locale of ['en', 'ru']) {
                 }
               }
             }
-            for (const node of svg.querySelectorAll('text, rect, ellipse, polyline, polygon, path')) {
+            for (const node of svg.querySelectorAll('text, rect, ellipse, polyline, polygon, path, image')) {
               if (node.closest('defs, [data-motion-ghost]')) continue;
               const rect = node.getBoundingClientRect();
               if (!rect.width && !rect.height) continue;

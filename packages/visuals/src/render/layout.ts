@@ -143,7 +143,7 @@ function measureCanvas(element: Element, minimumWidth: number): Layout {
 export function measure(element: Element, minimumWidth = 0): Layout {
   if (element.kind === 'canvas') return measureCanvas(element, minimumWidth);
   if (element.vector) return { element, bounds: { x: 0, y: 0, ...vectorSize(element.vector) }, children: [], lines: [] };
-  if (element.kind === 'rect' || element.kind === 'circle') {
+  if (element.kind === 'rect' || element.kind === 'circle' || element.kind === 'image') {
     const w = element.width!;
     const h = element.kind === 'circle' ? w : element.height!;
     return { element, bounds: { x: 0, y: 0, w, h }, children: [], lines: [] };

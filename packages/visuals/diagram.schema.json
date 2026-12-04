@@ -1585,7 +1585,8 @@
                     "polyline",
                     "polygon",
                     "path",
-                    "arc"
+                    "arc",
+                    "image"
                   ]
                 },
                 {
@@ -2332,6 +2333,45 @@
                   "$ref": "#/$defs/expression"
                 }
               ]
+            },
+            "src": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 16023,
+                  "pattern": "^data:image/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}(?![\\s\\S])"
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "alt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240,
+                  "pattern": "\\S"
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "fit": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "contain",
+                    "cover",
+                    "stretch"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
             }
           },
           "required": [
@@ -2401,7 +2441,8 @@
                       "polyline",
                       "polygon",
                       "path",
-                      "arc"
+                      "arc",
+                      "image"
                     ]
                   }
                 },
@@ -2626,7 +2667,8 @@
                       "polyline",
                       "polygon",
                       "path",
-                      "arc"
+                      "arc",
+                      "image"
                     ]
                   }
                 },
@@ -2700,7 +2742,8 @@
                       "polyline",
                       "polygon",
                       "path",
-                      "arc"
+                      "arc",
+                      "image"
                     ]
                   }
                 },
@@ -2745,7 +2788,8 @@
                       "polyline",
                       "polygon",
                       "path",
-                      "arc"
+                      "arc",
+                      "image"
                     ]
                   }
                 },
@@ -2790,7 +2834,8 @@
                       "polyline",
                       "polygon",
                       "path",
-                      "arc"
+                      "arc",
+                      "image"
                     ]
                   }
                 },
@@ -2835,7 +2880,8 @@
                       "polyline",
                       "polygon",
                       "path",
-                      "arc"
+                      "arc",
+                      "image"
                     ]
                   }
                 },
@@ -3046,7 +3092,8 @@
                       "polyline",
                       "polygon",
                       "path",
-                      "arc"
+                      "arc",
+                      "image"
                     ]
                   }
                 },
@@ -3084,7 +3131,8 @@
                           "polyline",
                           "polygon",
                           "path",
-                          "arc"
+                          "arc",
+                          "image"
                         ]
                       },
                       {
@@ -3750,6 +3798,216 @@
                         "enum": [
                           "arc"
                         ]
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "image"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "src",
+                  "alt",
+                  "width",
+                  "height"
+                ],
+                "properties": {
+                  "height": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 800
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  },
+                  "style": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "color": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "stroke": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "strokeOpacity": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "strokeWidth": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 8
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "dashed": {
+                            "anyOf": [
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "gap"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "align"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "moved"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "scale"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "value"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "max"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "src"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "const": "image"
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "alt"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "const": "image"
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "fit"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "const": "image"
                       },
                       {
                         "$ref": "#/$defs/expression"

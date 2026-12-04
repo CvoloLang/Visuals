@@ -15,7 +15,7 @@ Complete these milestones before final release acceptance. Each uses the existin
 | A. Distribution | Native ESM, declarations, CSS and schema exports, independent installation test | Accepted: CI 47342943171 passed, including tarball smoke test; no Book runtime dependency |
 | B. Geometry | Coordinate canvas, overlapping placement, rect/circle, line/polyline/polygon, bounded structured paths and arcs | Accepted: CI 47344762991 passed; bilingual coordinate examples, exports and vector motion |
 | C. Connections | Straight, rounded orthogonal and cubic links; retain automatic orthogonal defaults | Accepted: CI 47347159078 passed; connection examples and curved motion |
-| D. Data | Shared numeric/category scales; line, area, bar, scatter, pie/donut and interval timelines | Representative charts and chronological examples, validated domains and finite geometry |
+| D. Data | Shared numeric/category scales; line, area, bar, scatter, pie/donut and interval timelines | Accepted: CI 47348754294 passed; eight chart types, bilingual examples and browser interactions |
 | E. Images | Bounded embedded raster resources, aspect fitting and portable exports | No remote requests or executable SVG injection; image cards work offline |
 | F. Integration | Bilingual gallery, schema and API docs, state/actions and animation acceptance | Demonstrate supported categories without custom scripts or specialized engines |
 

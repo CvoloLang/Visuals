@@ -101,7 +101,7 @@ export function route(edge: Edge, items: Layout[], canvas: Rect, previous: { edg
     }
     const a = outward(start, fromSide), b = outward(end, toSide);
     const blockers = items.filter(({ element, bounds }) =>
-      ['group', 'node', 'ellipse', 'code', 'memory-layout', 'bar', 'icon', 'rect', 'circle'].includes(element.kind) &&
+      ['group', 'node', 'ellipse', 'code', 'memory-layout', 'bar', 'icon', 'rect', 'circle', 'image'].includes(element.kind) &&
       bounds !== from && bounds !== to && !contains(bounds, from) && !contains(bounds, to) &&
       !contains(from, bounds) && !contains(to, bounds))
       .map(({ bounds }) => ({ x: bounds.x - 4, y: bounds.y - 4, w: bounds.w + 8, h: bounds.h + 8 }));

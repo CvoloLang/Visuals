@@ -66,6 +66,17 @@ export function paint(layout: Layout, theme: Theme, cell = false): string {
   const accent = style.color ?? color(theme, tone);
   const stroke = style.stroke ?? accent;
   const parts: string[] = [];
+  if (element.raster) {
+    const { src, alt, fit } = element.raster;
+    const aspect = fit === 'stretch' ? 'none' : fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet';
+    const geometry = ' x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '"';
+    const image = '<image' + geometry + ' href="' + escapeXml(src) + '" preserveAspectRatio="' + aspect +
+      '" overflow="hidden" role="img" aria-label="' + escapeXml(alt) + '"/>';
+    const frame = '<rect' + geometry + ' fill="none" pointer-events="none" stroke="' +
+      (style.stroke ?? style.color ?? color(theme, 'frame')) + '" stroke-width="' + (style.strokeWidth ?? 1) +
+      '" stroke-opacity="' + (style.strokeOpacity ?? 1) + '"' + (style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>';
+    return visualGroup(image + frame, theme, element.id ? 'element:' + element.id : undefined, element, element.title ?? alt);
+  }
   if (element.vector) {
     const fill = kind === 'polygon' ? style.fill ?? accent : kind === 'path' ? style.fill ?? 'none' : 'none';
     const markup = '<path data-vector-shape="" d="' + vectorPath(element.vector, r) + '" fill="' + fill + '" fill-opacity="' +
