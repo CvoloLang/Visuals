@@ -68,6 +68,24 @@ function sameCurveShape(previous: SVGPathElement | null, current: SVGPathElement
 /** Stroke-only paths can have a zero-width or zero-height geometric box.
  * Keep them in the stable-key transition without dividing by zero. */
 function motionBox(node: SVGGElement): DOMRect {
+  // Firefox may include stroke extents in the client rectangle of a path.
+  // Curves need the geometric bounds so proportional movement does not
+  // turn a constant stroke width into a spurious change in the radius.
+  const curve = curvedVector(node);
+  const matrix = curve?.getScreenCTM();
+  if (curve && matrix) {
+    const geometry = curve.getBBox();
+    const corners = [
+      new DOMPoint(geometry.x, geometry.y),
+      new DOMPoint(geometry.x + geometry.width, geometry.y),
+      new DOMPoint(geometry.x, geometry.y + geometry.height),
+      new DOMPoint(geometry.x + geometry.width, geometry.y + geometry.height)
+    ].map(point => point.matrixTransform(matrix));
+    const xs = corners.map(point => point.x), ys = corners.map(point => point.y);
+    const left = Math.min(...xs), top = Math.min(...ys);
+    const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+    if (width > 0 && height > 0) return new DOMRect(left, top, width, height);
+  }
   const box = node.getBoundingClientRect();
   if ((box.width > 0 || box.height > 0) && node.querySelector(':scope > path') &&
     (!box.width || !box.height)) {
