@@ -126,3 +126,20 @@ test('TOML rejects unsafe keys and unrepresentable integers', async () => {
   assert.throws(() => normalizeDiagramDocument('__proto__ = {}', 'toml'));
   assert.throws(() => normalizeDiagramDocument('width = 9007199254740993', 'toml'), /non-JSON value/);
 });
+
+test('format conversion retains nested templates, expressions and formula escapes', async () => {
+  const { convertDiagramDocument, parseDiagramDocument, readDiagramFence } = await import('../../lib/diagram-formats.ts');
+  const doc = { title: 'Formula', data: { values: [1, 2, 3] }, body: { kind: 'column', children: [
+    { kind: 'math', latex: '\\frac{a}{b}' },
+    { kind: 'metric', title: 'Sum', code: { $format: 'number', value: { $op: 'sum', args: [{ $ref: 'values' }] } } }
+  ] } };
+  const toml = convertDiagramDocument(JSON.stringify(doc), 'json', 'toml');
+  assert.deepEqual(parseDiagramDocument(toml, 'toml'), doc);
+  const json = convertDiagramDocument(toml, 'toml', 'json');
+  assert.deepEqual(JSON.parse(json), doc);
+  assert.equal(renderDiagramSvg(json), renderDiagramSvg(JSON.stringify(doc)));
+  assert.throws(() => convertDiagramDocument('{"data":{"values":[null]}}', 'json', 'toml'), /null at root.data.values/);
+  const fence = String.fromCharCode(96).repeat(3);
+  assert.deepEqual(readDiagramFence(fence + 'diagram toml\r\n' + toml.trimEnd() + '\r\n' + fence), { source: toml.trimEnd(), format: 'toml' });
+  assert.throws(() => readDiagramFence(fence + 'javascript\nalert(1)\n' + fence), /expected a complete diagram fence/);
+});
