@@ -21,6 +21,7 @@
   let viewStates: Partial<Record<PlaygroundFormat, editor.ICodeEditorViewState | null>> = {};
   let activeFormat = $state<PlaygroundFormat>();
   let syncing = false;
+  let lspStatus = $state<'connecting' | 'ready' | 'error'>('connecting');
   let lsp: { dispose(): void } | undefined;
 
   onMount(() => {
@@ -122,8 +123,8 @@
     let cancelled = false;
     const model = models.cvis, api = markerApi;
     void import('./lsp.client').then(({ connectVisualsLanguage }) => {
-      if (!cancelled) lsp = connectVisualsLanguage(api, model);
-    }).catch(error => console.error('CVIS language server initialization failed', error));
+      if (!cancelled) lsp = connectVisualsLanguage(api, model, status => lspStatus = status);
+    }).catch(error => { lspStatus = 'error'; console.error('CVIS language server initialization failed', error); });
     return () => { cancelled = true; };
   });
 
@@ -141,7 +142,7 @@
     </div>
   {/if}
   <div class="flex shrink-0 items-center justify-between border-t border-zinc-200 px-3 py-1.5 text-xs text-zinc-500 dark:border-zinc-800">
-    <span>{format.toUpperCase()} · UTF-8</span>
+    <span>{format.toUpperCase()} · UTF-8 {#if format === 'cvis'}<span data-cvis-lsp-status={lspStatus}> · LSP: {lspStatus === 'ready' ? (locale === 'ru' ? 'готов' : 'ready') : lspStatus === 'error' ? (locale === 'ru' ? 'ошибка' : 'error') : (locale === 'ru' ? 'подключение' : 'connecting')}</span>{/if}</span>
     <span>{locale === 'ru' ? 'Стр.' : 'Ln'} {position.line}, {locale === 'ru' ? 'стлб.' : 'Col'} {position.column}</span>
   </div>
 </div>
