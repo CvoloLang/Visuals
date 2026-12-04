@@ -1,6 +1,6 @@
 import { EmptyFileSystem, inject } from 'langium';
 import { createDefaultCoreModule, createDefaultSharedCoreModule } from 'langium';
-import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.js';
+import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.ts';
 import { renderDiagramFigure } from '../../packages/visuals/src/index.ts';
 
 const shared = inject(createDefaultSharedCoreModule(EmptyFileSystem), VisualsGeneratedSharedModule);
