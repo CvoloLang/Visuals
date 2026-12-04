@@ -268,3 +268,16 @@ for (const locale of ['en', 'ru']) {
     assert.doesNotMatch(renderDiagramSvg(source, 'light', state), /data-visual-action/);
   });
 }
+
+test('numeric labels can preserve bounded decimal precision without changing legacy formats', async () => {
+  const { evaluateExpression } = await import('../../../packages/visuals/src/index.ts');
+  const source = JSON.stringify({ body: { kind: 'node', title: 'Example' } });
+  const format = (value, digits) => evaluateExpression(source, {}, { $format: 'number', value, ...(digits === undefined ? {} : { digits }) });
+  assert.equal(format(0.17, 4), '0.1700');
+  assert.equal(format(Math.sqrt(0.08 ** 2 + 0.10 ** 2), 4), '0.1281');
+  assert.equal(format(1.2345), '1.23');
+  assert.equal(format(1.2345, 0), '1');
+  assert.equal(format(-0.125, 3), '-0.125');
+  for (const digits of [-1, 7, 1.5, '4', null]) assert.throws(() => format(1, digits), /digits requires/);
+  assert.throws(() => evaluateExpression(source, {}, { $format: 'percent', value: 0.5, digits: 2 }), /digits requires/);
+});
