@@ -10,6 +10,7 @@
   import network from '../../../experiments/visuals-language/examples/network.cvis?raw';
   import pendulum from '../../../experiments/visuals-language/examples/pendulum.cvis?raw';
   import counter from '../../../experiments/visuals-language/examples/counter.cvis?raw';
+  import components from '../../../experiments/visuals-language/examples/components.cvis?raw';
   import { renderDiagramFigure } from '../../../packages/visuals/src/index.ts';
   import { enhanceDiagrams } from '../../../packages/visuals/src/client.ts';
 
@@ -46,7 +47,7 @@
   let showBuilder = $state(false);
   let builderVisible = $derived(showBuilder && format !== 'cvis');
   let dslExample = $state('wave');
-  const dslExamples: Record<string,string> = {wave,network,pendulum,counter};
+  const dslExamples: Record<string,string> = {wave,network,pendulum,counter,components};
   let dslDiagnostic = $state('');
   let locale = $state<'ru' | 'en'>('en');
   let preview = $state<HTMLDivElement>();
@@ -208,7 +209,7 @@
           <select id="visual-format" aria-label={ru ? 'Формат' : 'Format'} bind:value={format} class="workspace-select"><option value="toml">TOML</option><option value="json">JSON</option><option value="cvis">CVIS</option></select>
           {#if format === 'cvis'}
             <select class="workspace-select" aria-label={ru ? 'Пример DSL' : 'DSL example'} bind:value={dslExample} onchange={resetExample}>
-              <option value="wave">Wave</option><option value="network">Network</option><option value="pendulum">Pendulum</option><option value="counter">Counter</option>
+              <option value="wave">Wave</option><option value="network">Network</option><option value="pendulum">Pendulum</option><option value="counter">Counter</option><option value="components">Components</option>
             </select>
             <button type="button" class="tool" data-cvis-export="json" onclick={() => convert('json')}>JSON</button>
             <button type="button" class="tool" data-cvis-export="toml" onclick={() => convert('toml')}>TOML</button>
