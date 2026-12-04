@@ -258,3 +258,20 @@ test('CVIS LSP offers chart properties and expression symbols', async ({ page })
   await page.keyboard.press('Control+Space');
   await expect(page.locator('.suggest-widget.visible')).toContainText('amplitude');
 });
+
+test('CVIS workers load without blocked files or a page reload', async ({ page }) => {
+  const failed = [];
+  page.on('response', response => {
+    if (response.status() >= 400 && /\/(packages\/visuals\/src|experiments\/visuals-language\/browser)\//.test(response.url())) failed.push(response.url());
+  });
+  await page.goto('/visuals/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 30000 });
+  await page.evaluate(() => { window.__visualsReloadGuard = true; });
+  await page.locator('#visual-format').selectOption('cvis');
+  await expect(page.locator('[data-cvis-lsp-status="ready"]')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('[data-playground-preview]')).toContainText('Harmonic function');
+  await page.getByRole('combobox', {name:'DSL example'}).selectOption('components');
+  await expect(page.locator('[data-playground-preview]')).toContainText('Reusable metrics');
+  expect(await page.evaluate(() => window.__visualsReloadGuard)).toBe(true);
+  expect(failed).toEqual([]);
+});
