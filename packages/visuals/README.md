@@ -67,7 +67,7 @@ Inspector metadata supports nested properties, safe links and article-local sour
 
 ## Semantic motion
 
-The optional root `motion` array declares up to eight effects for entering a materialized state: `move`, `copy`, `swap`, `reveal`, and `flow`, each with `from` and `to` element IDs. Effects run on activation, never on initial load or an unchanged entry. They do not update state, and portable SVGs contain no motion metadata. See sections 3.9 and 3.12 for bilingual ownership, sorting, tree, data-flow and FIFO examples.
+The optional root `motion` array declares up to eight effects for entering a materialized state: `move`, `copy`, `swap`, `reveal`, and `flow`, each with `from` and `to` element IDs. Effects run on activation, never on initial load or an unchanged entry. A flow can specify an integer `delay` of 0–400 ms (default 400); choose 0 for a stationary sequence route. They do not update state, and portable SVGs contain no motion metadata. See sections 3.9 and 3.12 for bilingual ownership, sorting, tree, data-flow and FIFO examples.
 
 ## Authoring styles
 
@@ -114,7 +114,7 @@ Positions, dimensions and styles can use existing expressions. Stable IDs retain
 
 `arc` takes `width` (diameter), `startAngle` (0–360 degrees) and nonzero `sweepAngle` (−360 to 360). Zero degrees is rightward; positive sweeps run clockwise. A full sweep is rendered as two arcs. Arcs reserve their full diameter square and are unfilled.
 
-All use the existing style and expression system and can be inspected or invoke declared actions when keyed. Stable-key position/size and color transitions use the existing motion engine; arbitrary path morphing is not supported. The SVG path is generated exclusively from validated numeric values and fixed commands.
+All use the existing style and expression system and can be inspected or invoke declared actions when keyed. Stable-key position/size and color transitions use the existing motion engine. Compatible multi-vertex M/L/Z contours interpolate their corresponding coordinates; incompatible contours use final geometry. Arbitrary path morphing is not supported. The SVG path is generated exclusively from validated numeric values and fixed commands.
 
 ## Connection geometry
 
