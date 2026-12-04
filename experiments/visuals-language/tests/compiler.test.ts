@@ -61,11 +61,11 @@ test('counter actions and conditions compile to the existing state engine', () =
     const state = {count:0,enabled:true};
     const increment = getActions(source).find(action => action.id === 'increment')!;
     assert.equal(isActionEnabled(source,state,increment),true);
-    assert.deepEqual(applyAction(source,state,'increment'),{count:1,enabled:true});
+    assert.deepEqual(applyAction(source,state,'increment'),Object.assign(Object.create(null),{count:1,enabled:true}));
     assert.equal(isActionEnabled(source,{count:10,enabled:true},increment),false);
     assert.equal(isActionEnabled(source,{count:0,enabled:false},increment),false);
-    assert.deepEqual(applyAction(source,{count:3,enabled:true},'clear'),{count:0,enabled:true});
-    assert.deepEqual(applyAction(source,state,'change'),{count:0,enabled:false});
+    assert.deepEqual(applyAction(source,{count:3,enabled:true},'clear'),Object.assign(Object.create(null),{count:0,enabled:true}));
+    assert.deepEqual(applyAction(source,state,'change'),Object.assign(Object.create(null),{count:0,enabled:false}));
     assert.match(renderDiagramSvg(source,'light',{count:3,enabled:false}),/Paused/);
     assert.match(renderDiagramSvg(source,'light',{count:3,enabled:true}),/6\.00/);
 });
