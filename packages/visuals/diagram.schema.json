@@ -6513,6 +6513,11 @@
             "step": {
               "type": "number",
               "exclusiveMinimum": 0
+            },
+            "playbackRate": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 1000
             }
           },
           "required": [
@@ -6523,7 +6528,26 @@
             "min",
             "max"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "number"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "playbackRate": false
+                }
+              }
+            }
+          ]
         },
         {
           "type": "object",
