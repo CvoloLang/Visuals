@@ -149,5 +149,21 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
       return (result ?? []).map(edit => ({range:asRange(edit.range),text:edit.newText}));
     }
   });
-  return { dispose() { formatter.dispose(); changes.dispose(); completion.dispose(); definition.dispose(); hover.dispose(); references.dispose(); rename.dispose(); stop(); } };
+  const signature = monaco.languages.registerSignatureHelpProvider('cvis', {
+    signatureHelpTriggerCharacters: ['(', ','],
+    signatureHelpRetriggerCharacters: [',', ')'],
+    async provideSignatureHelp(current,position,token) {
+      if (current !== model) return;
+      const version = model.getVersionId();
+      try {
+        const result = await at('textDocument/signatureHelp',position) as Monaco.languages.SignatureHelp | null;
+        if (!result || disposed || token.isCancellationRequested || version !== model.getVersionId()) return;
+        return {value:result,dispose() {}};
+      } catch (cause) {
+        console.error('CVIS signature help failed',cause);
+        return undefined;
+      }
+    }
+  });
+  return { dispose() { signature.dispose(); formatter.dispose(); changes.dispose(); completion.dispose(); definition.dispose(); hover.dispose(); references.dispose(); rename.dispose(); stop(); } };
 }
