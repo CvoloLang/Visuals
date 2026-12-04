@@ -1,0 +1,30 @@
+diagram "Dependencies"
+{
+    style card
+    {
+        width = 140;
+        radius = 8;
+        stroke = "#5893B0";
+    }
+
+    canvas(480, 240)
+    {
+        node client(20, 20) : card
+        {
+            title = "Client";
+        }
+
+        node service(300, 20) : card
+        {
+            title = "Service";
+        }
+
+        node storage(300, 160) : card
+        {
+            title = "Storage";
+        }
+
+        client.right -> service.left;
+        service.bottom -> storage.top;
+    }
+}
