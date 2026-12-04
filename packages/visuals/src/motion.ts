@@ -26,13 +26,47 @@ function shapes(node: SVGGElement) {
   return Array.from(node.querySelectorAll<SVGElement>('rect,ellipse,path,polygon,polyline,text,tspan'));
 }
 
-/** Stroke-only paths can have a zero-width or zero-height geometric box.
- * Keep them in the stable-key transition without dividing by zero. */
 function curvedVector(node: SVGGElement): SVGPathElement | null {
   const path = node.querySelector<SVGPathElement>(':scope > path[data-vector-shape]');
   return path && /[CQA]/.test(path.getAttribute('d') ?? '') ? path : null;
 }
 
+/** Allow ordinary movement and proportional resizing of the same curve.
+ * A different contour (e.g. different sector angles) cannot be recovered
+ * by scaling its bounding box. Commands are renderer-generated absolute
+ * M/L/Q/C/A/Z; arc radii are lengths, flags are not coordinates. */
+function sameCurveShape(previous: SVGPathElement | null, current: SVGPathElement | null): boolean {
+  if (!previous || !current) return false;
+  const parse = (path: SVGPathElement) => Array.from((path.getAttribute('d') ?? '').matchAll(/([MLQCAZ])([^MLQCAZ]*)/g),
+    match => ({ op: match[1], values: points(match[2]) }));
+  const before = parse(previous), after = parse(current);
+  if (!before.length || before.length !== after.length || before[0].op !== 'M' ||
+    before.some((command, index) => command.op !== after[index].op || command.values.length !== after[index].values.length)) return false;
+  const coordinates = (commands: ReturnType<typeof parse>) => commands.flatMap(command =>
+    command.op === 'A' ? command.values.slice(5) : command.values);
+  const a = coordinates(before), b = coordinates(after);
+  if (a.length < 2 || a.length !== b.length || a.length % 2 || [...a, ...b].some(value => !Number.isFinite(value))) return false;
+  const offset = (values: number[], index: number) => values[index] - values[index % 2];
+  let largest = 0, scale = 1;
+  for (let index = 2; index < b.length; index++) {
+    const distance = Math.abs(offset(b, index));
+    if (distance <= largest) continue;
+    largest = distance;
+    scale = offset(a, index) / offset(b, index);
+  }
+  if (!(scale > 0) || !Number.isFinite(scale)) return false;
+  const near = (left: number, right: number) => Math.abs(left - right) < .001;
+  if (a.some((_, index) => !near(offset(a, index), offset(b, index) * scale))) return false;
+  return before.every((command, index) => {
+    if (command.op !== 'A') return true;
+    const next = after[index].values;
+    return near(command.values[0], next[0] * scale) && near(command.values[1], next[1] * scale) &&
+      command.values.slice(2, 5).every((value, i) => value === next[i + 2]);
+  });
+}
+
+/** Stroke-only paths can have a zero-width or zero-height geometric box.
+ * Keep them in the stable-key transition without dividing by zero. */
 function motionBox(node: SVGGElement): DOMRect {
   const box = node.getBoundingClientRect();
   if ((box.width > 0 || box.height > 0) && node.querySelector(':scope > path') &&
@@ -324,7 +358,7 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     // and shared center. Use the final contour rather than stretching it.
     const oldCurve = curvedVector(previous.clone);
     const newCurve = curvedVector(current.node);
-    const changedCurve = (oldCurve || newCurve) && oldCurve?.getAttribute('d') !== newCurve?.getAttribute('d');
+    const changedCurve = (oldCurve || newCurve) && !sameCurveShape(oldCurve, newCurve);
     const resize = !primitives && displaced && !changedCurve;
     if (resize || Number(previous.opacity) < .99) {
       const from: Keyframe = { opacity: Number(previous.opacity) };
