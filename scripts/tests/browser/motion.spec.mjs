@@ -649,3 +649,72 @@ test('horizontal vector paths retain identity and move through intermediate fram
   // that viewport instead of comparing absolute embedded coordinates.
   expect(exportedY(svg) - originalExportY).toBe(100);
 });
+
+test('compatible cubic connections interpolate, reverse and settle without stale paths', async ({ page }) => {
+  await open(page, '3-16-connection-geometry');
+  await page.clock.install();
+  const initial = await page.evaluate(async () => {
+    const { replaceVisualSvg, cancelVisualMotion } = await import('/packages/visuals/src/motion.ts');
+    const host = document.createElement('div');
+    host.className = 'book-diagram-scroll';
+    document.body.append(host);
+    const svg = y => '<svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">' +
+      '<g data-visual-edge="a:b:0"><path d="M 20 20 C 100 20 120 ' + y + ' 240 ' + y + '" fill="none" stroke="red"/></g></svg>';
+    host.innerHTML = svg(60);
+    replaceVisualSvg(host, svg(140));
+    window.curveFixture = { host, svg, replaceVisualSvg, cancelVisualMotion };
+    return host.querySelector('path').getPointAtLength(host.querySelector('path').getTotalLength()).y;
+  });
+  expect(initial).toBeCloseTo(60, 1);
+  await page.clock.runFor(180);
+  const middle = await page.evaluate(() => {
+    const path = window.curveFixture.host.querySelector('path');
+    return path.getPointAtLength(path.getTotalLength()).y;
+  });
+  expect(middle).toBeGreaterThan(60);
+  expect(middle).toBeLessThan(140);
+  const interrupted = await page.evaluate(() => {
+    const { host, svg, replaceVisualSvg } = window.curveFixture;
+    replaceVisualSvg(host, svg(60));
+    const path = host.querySelector('path');
+    return { y: path.getPointAtLength(path.getTotalLength()).y, ghosts: host.querySelectorAll('[data-motion-edge-exit]').length };
+  });
+  expect(interrupted.y).toBeCloseTo(middle, 1);
+  expect(interrupted.ghosts).toBe(0);
+  await page.clock.runFor(450);
+  const final = await page.evaluate(() => {
+    const { host, cancelVisualMotion } = window.curveFixture;
+    const d = host.querySelector('path').getAttribute('d');
+    cancelVisualMotion(host);
+    host.remove();
+    return d;
+  });
+  expect(final).toBe('M 20 20 C 100 20 120 60 240 60');
+});
+
+test('cubic flow samples its curve and exports the final state', async ({ page }) => {
+  await open(page, '3-16-connection-geometry');
+  const figure = diagram(page, 1);
+  await figure.locator('[data-diagram-step="1"]').click();
+  const edge = figure.locator('[data-visual-edge="from:to:0"]');
+  const pulse = figure.locator('[data-motion-flow]');
+  await expect(pulse).toHaveCount(1);
+  const samples = (await edge.getAttribute('data-visual-flow-path')).split(' ').map(value => value.split(',').map(Number));
+  expect(samples).toHaveLength(33);
+  const [first, last] = [samples[0], samples.at(-1)];
+  expect(samples[16][0]).toBeCloseTo((first[0] + last[0]) / 2, 1);
+  expect(samples[16][1]).toBeCloseTo((first[1] + last[1]) / 2, 1);
+  await seek(figure, 610);
+  const actual = await pulse.evaluate(node => {
+    const matrix = new DOMMatrix(getComputedStyle(node).transform);
+    return [matrix.e, matrix.f];
+  });
+  expect(actual[0]).toBeCloseTo(samples[16][0], 0);
+  expect(actual[1]).toBeCloseTo(samples[16][1], 0);
+  const href = await figure.locator('[data-diagram-export="light"]').getAttribute('href');
+  const svg = decodeURIComponent(href.split(',')[1]);
+  expect(svg).toMatch(/<path d="M [^"]+ C /);
+  expect(svg).not.toContain('data-visual-flow-path');
+  await finish(figure);
+  await expect(pulse).toHaveCount(0);
+});
