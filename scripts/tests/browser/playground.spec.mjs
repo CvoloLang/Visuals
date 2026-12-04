@@ -18,8 +18,16 @@ function sourceEditor(page) {
       const format = await page.locator('#visual-format').inputValue();
       await expect(page.locator('[data-editor-ready="true"]')).toHaveAttribute('data-editor-format', format);
       await page.locator('#visual-source .monaco-editor .view-lines').click();
+      // Paste replaces the selected document as one editor operation.
+      // insertText goes through Monaco's typing/auto-closing logic.
       await page.keyboard.press('ControlOrMeta+a');
-      await page.keyboard.insertText(value);
+      await page.locator('#visual-source .monaco-editor').evaluate((element, text) => {
+        const target = element.querySelector('textarea.inputarea');
+        if (!target) throw new Error('Monaco input is missing');
+        const data = new DataTransfer();
+        data.setData('text/plain', text);
+        target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      }, value);
     },
     async inputValue() {
       await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 20000 });
@@ -132,6 +140,7 @@ test('builder synchronizes source, inspector and preview with reversible edits',
 
 test('builder rejects edits that invalidate geometry and keeps the original draft', async ({ page }) => {
   await page.goto('/visuals/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 20000 });
   await page.locator('#visual-format').selectOption('json');
   const source = sourceEditor(page);
   const draft = JSON.stringify({body:{kind:'canvas',width:300,height:200,children:[{kind:'rect',x:20,y:20,width:80,height:40}]}});
