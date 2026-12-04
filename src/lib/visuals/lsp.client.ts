@@ -98,5 +98,38 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
       return {contents:[{value:result.contents.value}],range:result.range ? asRange(result.range) : undefined};
     }
   });
-  return { dispose() { changes.dispose(); completion.dispose(); definition.dispose(); hover.dispose(); stop(); } };
+  const references = monaco.languages.registerReferenceProvider('cvis', {
+    async provideReferences(current,position,context,token) {
+      if (current !== model) return;
+      const version = model.getVersionId();
+      await ready;
+      const result = await request('textDocument/references',{textDocument:{uri},position:{line:position.lineNumber-1,character:position.column-1},context}) as {uri:string;range:LspRange}[] | null;
+      if (disposed || token.isCancellationRequested || version !== model.getVersionId()) return;
+      return result?.map(item => ({uri:monaco.Uri.parse(item.uri),range:asRange(item.range)}));
+    }
+  });
+  const rename = monaco.languages.registerRenameProvider('cvis', {
+    async resolveRenameLocation(current,position,token) {
+      if (current !== model) return;
+      const version = model.getVersionId();
+      const result = await at('textDocument/prepareRename',position) as LspRange | null;
+      if (disposed || token.isCancellationRequested || version !== model.getVersionId()) return;
+      if (!result) return {range:new monaco.Range(position.lineNumber,position.column,position.lineNumber,position.column),text:'',rejectReason:'This symbol cannot be renamed'};
+      const range = asRange(result);
+      return {range,text:model.getValueInRange(range)};
+    },
+    async provideRenameEdits(current,position,newName,token) {
+      if (current !== model) return;
+      const version = model.getVersionId();
+      try {
+        await ready;
+        const result = await request('textDocument/rename',{textDocument:{uri},position:{line:position.lineNumber-1,character:position.column-1},newName}) as {changes:Record<string,{range:LspRange;newText:string}[]>} | null;
+        if (disposed || token.isCancellationRequested || version !== model.getVersionId()) return;
+        return {edits:Object.entries(result?.changes ?? {}).flatMap(([resource,edits]) => edits.map(edit => ({resource:monaco.Uri.parse(resource),versionId:version,textEdit:{range:asRange(edit.range),text:edit.newText}})))};
+      } catch (cause) {
+        return {edits:[],rejectReason:cause instanceof Error ? cause.message : String(cause)};
+      }
+    }
+  });
+  return { dispose() { changes.dispose(); completion.dispose(); definition.dispose(); hover.dispose(); references.dispose(); rename.dispose(); stop(); } };
 }
