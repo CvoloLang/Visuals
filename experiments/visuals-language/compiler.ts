@@ -26,6 +26,7 @@ export function compileVisuals(source: string): Model {
     const controls = new Set<string>(), constants = new Set<string>(), styles = new Set<string>(), ids = new Set<string>();
     const model: Model = { title: root.title };
     const edges: Model[] = [];
+    const styleDimensions = new Map<string, Model>();
     for (const member of root.members as Ast[]) {
         const target = member.$type === 'Slider' ? controls : member.$type === 'Constant' ? constants : member.$type === 'Style' ? styles : undefined;
         if (!target) continue;
@@ -57,6 +58,23 @@ export function compileVisuals(source: string): Model {
             target[p.name] = expr(p.value);
         }
     }
+    // DSL styles can supply dimensions, but the renderer's named styles
+    // contain paint properties only. Collect definitions before lowering
+    // elements so forward style references behave identically.
+    for (const member of root.members as Ast[]) {
+        if (member.$type !== 'Style') continue;
+        const definition: Model = {};
+        properties(member.properties,definition);
+        const dimensions: Model = {};
+        for (const key of ['width','height']) {
+            if (!Object.hasOwn(definition,key)) continue;
+            dimensions[key] = definition[key];
+            delete definition[key];
+        }
+        styleDimensions.set(member.name,dimensions);
+        (model.styles ??= Object.create(null))[member.name] = definition;
+    }
+
     function connection(node: Ast) {
         const edge = { from:node.from.name, to:node.to.name, fromSide:node.from.side, toSide:node.to.side, arrow:true };
         properties(node.properties,edge);
@@ -91,6 +109,11 @@ export function compileVisuals(source: string): Model {
                 properties(item.properties,entry); series.push(entry);
             }
         }
+        if (node.style) {
+            for (const [key,value] of Object.entries(styleDimensions.get(node.style) ?? {})) {
+                if (!Object.hasOwn(result,key)) result[key] = value;
+            }
+        }
         if (children.length) result.children = children;
         if (series.length) result.series = series;
         if (Array.isArray(result.points)) result.points = result.points.map((point: any) => Array.isArray(point) && point.length === 2 ? {x:point[0],y:point[1]} : point);
@@ -105,10 +128,7 @@ export function compileVisuals(source: string): Model {
                 (model.controls ??= []).push(slider); break;
             }
             case 'Constant': (model.data ??= Object.create(null))[member.name] = expr(member.value); break;
-            case 'Style': {
-                const style = {}; properties(member.properties,style);
-                (model.styles ??= Object.create(null))[member.name] = style; break;
-            }
+            case 'Style': break;
             case 'Element':
                 if (model.body) fail(member,'Only one root element is allowed');
                 model.body = element(member); break;
