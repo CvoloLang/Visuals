@@ -67,10 +67,47 @@ function line(x: number, y: number, width: number, height: number, style: Object
   return { kind: 'line', x, y, points: [{ x: 0, y: 0 }, { x: width, y: height }], style };
 }
 
+type ChartPoint = { x: number; y: number };
+
+/** Sample a monotone cubic Hermite interpolant. Slopes vanish at extrema
+ * and are limited between adjacent secants; no segment invents a value
+ * outside its two endpoints. Preserve every authored sample exactly and
+ * keep room for the two closing vertices of an area polygon. */
+function smoothSamples(points: ChartPoint[]): ChartPoint[] {
+  const widths = points.slice(1).map((point, i) => point.x - points[i].x);
+  const slopes = widths.map((width, i) => width > 0 ? (points[i + 1].y - points[i].y) / width : 0);
+  const tangents = points.map((_, i) => {
+    if (i === 0) return slopes[0];
+    if (i === points.length - 1) return slopes[i - 1];
+    const left = slopes[i - 1], right = slopes[i];
+    if (left * right <= 0) return 0;
+    const w1 = 2 * widths[i] + widths[i - 1], w2 = widths[i] + 2 * widths[i - 1];
+    return (w1 + w2) / (w1 / left + w2 / right);
+  });
+  const result = [points[0]];
+  const budget = Math.min(125, widths.length * 32);
+  for (let i = 0; i < widths.length; i++) {
+    const a = points[i], b = points[i + 1], h = widths[i];
+    const count = Math.floor((i + 1) * budget / widths.length) - Math.floor(i * budget / widths.length);
+    // Clamp the cubic control ordinates to the interval and keep them
+    // ordered. This also handles highly uneven numerical sample spacing.
+    const low = Math.min(a.y, b.y), high = Math.max(a.y, b.y);
+    let c1 = Math.max(low, Math.min(high, a.y + h * tangents[i] / 3));
+    let c2 = Math.max(low, Math.min(high, b.y - h * tangents[i + 1] / 3));
+    if ((b.y - a.y) * (c2 - c1) < 0) c1 = c2 = (c1 + c2) / 2;
+    for (let step = 1; step < count; step++) {
+      const t = step / count, u = 1 - t;
+      result.push({ x: rounded(a.x + h * t), y: rounded(u ** 3 * a.y + 3 * u ** 2 * t * c1 + 3 * u * t ** 2 * c2 + t ** 3 * b.y) });
+    }
+    result.push(b);
+  }
+  return result;
+}
+
 /** Charts are compiled to the same bounded coordinate tree as authored
  * geometry. They use ordinary keyed marks, inspection and SVG export. */
 function lowerCartesianChart(item: ObjectValue): ObjectValue {
-  keys(item, ['kind', 'id', 'chartType', 'width', 'height', 'xValues', 'series', 'yDomain', 'showPoints'], 'chart');
+  keys(item, ['kind', 'id', 'chartType', 'width', 'height', 'xValues', 'series', 'yDomain', 'showPoints', 'interpolation'], 'chart');
   const id = identifier(item.id, 'chart id', 32);
   const kind = item.chartType as ChartType;
   if (!['line', 'area', 'bar', 'scatter'].includes(kind)) fail('chartType requires line, area, bar or scatter');
@@ -89,6 +126,9 @@ function lowerCartesianChart(item: ObjectValue): ObjectValue {
   if (!Array.isArray(item.series) || item.series.length < 1 || item.series.length > 4) fail('chart requires 1–4 series');
   if ((kind === 'bar' || kind === 'scatter') && item.series.length * values.length > 24) fail('bar and scatter charts support at most 24 marks');
   if (item.showPoints !== undefined && (!continuous || typeof item.showPoints !== 'boolean')) fail('showPoints requires a boolean on line or area charts');
+  if (item.interpolation !== undefined && (!continuous || !['linear', 'smooth'].includes(String(item.interpolation)) ||
+    typeof item.interpolation !== 'string')) fail('interpolation requires linear or smooth on line or area charts');
+  const smooth = item.interpolation === 'smooth';
   const pointCount = item.series.length * values.length;
   const showPoints = continuous && (item.showPoints ?? pointCount <= 24);
   if (showPoints && pointCount > 24) fail('line and area charts support at most 24 visible point markers');
@@ -160,9 +200,10 @@ function lowerCartesianChart(item: ObjectValue): ObjectValue {
     const style = entry.style;
     if (kind === 'line' || kind === 'area') {
       const area = kind === 'area';
+      const contour = smooth ? smoothSamples(points) : points;
       children.push({ kind: area ? 'polygon' : 'polyline', id: key, x: left, y: top, tone: entry.tone,
         title: entry.label, description: entry.values.map((value, i) => xLabels[i] + ': ' + format(value)).join('; ').slice(0, 400),
-        points: area ? [{ x: points[0].x, y: y(0) }, ...points, { x: points.at(-1)!.x, y: y(0) }] : points,
+        points: area ? [{ x: contour[0].x, y: y(0) }, ...contour, { x: contour.at(-1)!.x, y: y(0) }] : contour,
         style: { strokeWidth: 2, fillOpacity: .18, ...style } });
       if (showPoints) {
         for (const [i, point] of points.entries()) {
