@@ -3,6 +3,7 @@ import { createDefaultModule, createDefaultSharedModule, startLanguageServer } f
 import type { Connection } from 'vscode-languageserver';
 import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.ts';
 import { compileVisuals } from './compiler.ts';
+import { VisualsSignatureHelpProvider } from './signature.ts';
 import { VisualsFormatter } from './formatter.ts';
 import { VisualsCompletionProvider } from './completion.ts';
 import { VisualsDefinitionProvider, VisualsHoverProvider, VisualsReferencesProvider, VisualsRenameProvider } from './navigation.ts';
@@ -16,7 +17,8 @@ export function createVisualsServices(connection?: Connection) {
             HoverProvider: () => new VisualsHoverProvider(),
             ReferencesProvider: () => new VisualsReferencesProvider(),
             RenameProvider: () => new VisualsRenameProvider(),
-            Formatter: () => new VisualsFormatter()
+            Formatter: () => new VisualsFormatter(),
+            SignatureHelpProvider: services => new VisualsSignatureHelpProvider(services)
         }
     });
     shared.ServiceRegistry.register(services);
