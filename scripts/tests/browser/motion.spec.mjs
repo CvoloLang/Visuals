@@ -722,3 +722,30 @@ test('cubic flow samples its curve and exports the final state', async ({ page }
   await finish(figure);
   await expect(pulse).toHaveCount(0);
 });
+
+test('changing donut shares never stretches sectors or retains zero-share ghosts', async ({ page }) => {
+  await open(page, '3-18-radial-interval-charts');
+  const figure = diagram(page, 1);
+  const control = figure.locator('input[data-diagram-control="used"]');
+  const used = key(figure, 'element:buffer-used');
+  const free = key(figure, 'element:buffer-free');
+  const transform = locator => locator.evaluate(node => getComputedStyle(node).transform);
+  await control.fill('42');
+  await expect(used).toHaveAttribute('data-visual-description', 'Used · 42 (42%)');
+  for (const time of [0, 200, 399]) {
+    await seek(figure, time);
+    expect(await transform(used)).toBe('none');
+    expect(await transform(free)).toBe('none');
+  }
+  await control.fill('100');
+  await expect(used).toHaveAttribute('data-visual-description', 'Used · 100 (100%)');
+  await expect(free).toHaveCount(0);
+  await expect(figure.locator('[data-motion-ghost] path[data-vector-shape]')).toHaveCount(0);
+  expect(await transform(used)).toBe('none');
+  await control.fill('10');
+  await expect(free).toHaveAttribute('data-visual-description', 'Free · 90 (90%)');
+  expect(await numericStyle(free, 'opacity')).toBe(1);
+  expect(await transform(free)).toBe('none');
+  await finish(figure);
+  await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
+});
