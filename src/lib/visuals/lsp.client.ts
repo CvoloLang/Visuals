@@ -2,8 +2,8 @@ import type * as Monaco from 'monaco-editor';
 
 type Completion = { label: string; detail?: string; kind?: number; sortText?: string; insertText?: string; textEdit?: { newText: string; range: { start: { line: number; character: number }; end: { line: number; character: number } } } };
 
-export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.editor.ITextModel, onStatus: (status: 'connecting' | 'ready' | 'error') => void) {
-  const worker = new Worker(new URL('../../../experiments/visuals-language/browser-server.ts', import.meta.url), { type: 'module' });
+export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.editor.ITextModel, onStatus: (status: 'connecting' | 'ready' | 'error', detail?: string) => void) {
+  const worker = new Worker(new URL('../../../experiments/visuals-language/browser/language.js', import.meta.url), { type: 'module' });
   onStatus('connecting');
   let sequence = 0;
   let disposed = false;
@@ -19,6 +19,12 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
     });
   }
   worker.onmessage = ({ data }) => {
+    if (data.method === 'visuals/startupError') {
+      onStatus('error', data.params.message);
+      console.error('CVIS LSP startup:',data.params.message);
+      stop();
+      return;
+    }
     if (data.method && data.id !== undefined) {
       // Langium may query workspace configuration during initialization.
       const result = data.method === 'workspace/configuration' ? (data.params?.items ?? []).map(() => null) : data.method === 'workspace/workspaceFolders' ? [] : null;
@@ -38,7 +44,7 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
     for (const entry of pending.values()) entry.reject(new Error('Language server stopped'));
     pending.clear();
   }
-  worker.onerror = () => { onStatus('error'); stop(); };
+  worker.onerror = event => { onStatus('error',event.message || 'Worker module failed to load'); console.error('CVIS LSP worker:',event); stop(); };
   const ready = request('initialize', { processId: null, rootUri: null, capabilities: {}, workspaceFolders: null }).then(() => {
     if (disposed) return;
     notify('initialized', {});
@@ -47,7 +53,7 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
   });
   // Compilation diagnostics are already displayed by the compiler worker.
   // Avoid duplicate markers from the LSP validation of the same source.
-  void ready.catch(() => { if (!disposed) onStatus('error'); });
+  void ready.catch(cause => { if (!disposed) onStatus('error',String(cause)); });
   const changes = model.onDidChangeContent(event => {
     void ready.then(() => {
       if (disposed) return;
