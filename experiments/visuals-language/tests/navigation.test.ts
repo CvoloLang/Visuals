@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EmptyFileSystem, inject, URI } from 'langium';
 import { createDefaultCoreModule, createDefaultSharedCoreModule } from 'langium';
 import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from '../generated/module.ts';
-import { resolveSymbol, VisualsDefinitionProvider, VisualsHoverProvider } from '../navigation.ts';
+import { resolveSymbol, VisualsDefinitionProvider, VisualsHoverProvider, VisualsReferencesProvider, VisualsRenameProvider } from '../navigation.ts';
 
 const shared = inject(createDefaultSharedCoreModule(EmptyFileSystem),VisualsGeneratedSharedModule);
 const services = inject(createDefaultCoreModule({shared}),VisualsGeneratedModule);
@@ -39,4 +39,18 @@ test('lambda parameter shadows a global value only in its body', () => {
 test('strings are not references', () => {
     const source = 'diagram "Test" { val name = 2; node { title = "name"; } }';
     assert.equal(resolveSymbol(document(source),source.lastIndexOf('name')+1),undefined);
+});
+
+test('rename updates only the selected value and its uses', () => {
+    const source = 'diagram "Test" { val x = 2; val samples = [1,2].map(x => x * 2); column { node { title = "x"; } metric { code = formatNumber(x); } } }';
+    const doc = document(source);
+    const params = {textDocument:{uri:doc.textDocument.uri},position:doc.textDocument.positionAt(source.lastIndexOf('x)'))};
+    const references = new VisualsReferencesProvider().findReferences(doc,{...params,context:{includeDeclaration:false}});
+    assert.equal(references.length,1);
+    const provider = new VisualsRenameProvider();
+    const edits = provider.rename(doc,{...params,newName:'amount'})!.changes![doc.textDocument.uri];
+    assert.equal(edits.length,2);
+    assert.ok(edits.every(edit => edit.newText === 'amount'));
+    assert.throws(() => provider.rename(doc,{...params,newName:'samples'}),/conflict/);
+    assert.throws(() => provider.rename(doc,{...params,newName:'node'}));
 });
