@@ -32,13 +32,13 @@ function identifier(value: unknown, name: string, max: number) {
   return value;
 }
 
-function domain(values: number[], explicit: unknown, includeZero: boolean): Domain {
+function domain(values: number[], explicit: unknown, includeZero: boolean, name = 'yDomain'): Domain {
   const data = includeZero ? [...values, 0] : values;
   const min = Math.min(...data), max = Math.max(...data);
   if (explicit !== undefined) {
-    if (!Array.isArray(explicit) || explicit.length !== 2) fail('yDomain requires two numbers');
-    const lo = numeric(explicit[0], 'yDomain minimum'), hi = numeric(explicit[1], 'yDomain maximum');
-    if (hi <= lo || lo > min || hi < max) fail('yDomain must increase and contain all values' + (includeZero ? ' and zero' : ''));
+    if (!Array.isArray(explicit) || explicit.length !== 2) fail(name + ' requires two numbers');
+    const lo = numeric(explicit[0], name + ' minimum'), hi = numeric(explicit[1], name + ' maximum');
+    if (hi <= lo || lo > min || hi < max) fail(name + ' must increase and contain all values' + (includeZero ? ' and zero' : ''));
     return [lo, hi];
   }
   if (min !== max) return [min, max];
@@ -69,7 +69,7 @@ function line(x: number, y: number, width: number, height: number, style: Object
 
 /** Charts are compiled to the same bounded coordinate tree as authored
  * geometry. They use ordinary keyed marks, inspection and SVG export. */
-export function lowerCartesianChart(item: ObjectValue): ObjectValue {
+function lowerCartesianChart(item: ObjectValue): ObjectValue {
   keys(item, ['kind', 'id', 'chartType', 'width', 'height', 'xValues', 'series', 'yDomain'], 'chart');
   const id = identifier(item.id, 'chart id', 32);
   const kind = item.chartType as ChartType;
@@ -174,4 +174,175 @@ export function lowerCartesianChart(item: ObjectValue): ObjectValue {
     }
   }
   return { kind: 'canvas', width, height, children };
+}
+
+const sliceColors = ['#2563EB', '#8B5CF6', '#16A34A', '#D97706', '#0891B2', '#DB2777', '#64748B', '#B45309'];
+
+function markStyle(value: unknown, name: string): ObjectValue {
+  if (value === undefined) return {};
+  const style = validateStyle(value, name);
+  keys(style, ['color', 'fill', 'stroke', 'fillOpacity', 'strokeOpacity', 'strokeWidth', 'dashed'], name);
+  return style;
+}
+
+type PolarPoint = { x: number; y: number };
+
+/** Split at cardinal angles so each cubic control hull stays within the
+ * circle's bounding square. A full circle needs four cubic segments.
+ * The conventional cubic approximation has radial error below 0.03%. */
+function circularCommands(center: number, radius: number, start: number, end: number): ObjectValue[] {
+  const at = (angle: number): PolarPoint => ({
+    x: rounded(center + radius * Math.cos(angle)), y: rounded(center + radius * Math.sin(angle))
+  });
+  const commands: ObjectValue[] = [];
+  let angle = start;
+  const direction = end >= start ? 1 : -1;
+  while (direction * (end - angle) > 1e-12) {
+    const quadrant = Math.PI / 2;
+    const boundary = direction > 0 ? (Math.floor(angle / quadrant + 1e-10) + 1) * quadrant :
+      (Math.ceil(angle / quadrant - 1e-10) - 1) * quadrant;
+    const next = direction > 0 ? Math.min(boundary, end) : Math.max(boundary, end);
+    const a = at(angle), b = at(next);
+    const k = 4 / 3 * Math.tan((next - angle) / 4) * radius;
+    const limit = (value: number) => rounded(Math.max(0, Math.min(center * 2, value)));
+    commands.push({ op: 'C', x1: limit(a.x - k * Math.sin(angle)), y1: limit(a.y + k * Math.cos(angle)),
+      x2: limit(b.x + k * Math.sin(next)), y2: limit(b.y - k * Math.cos(next)), ...b });
+    angle = next;
+  }
+  return commands;
+}
+
+function sector(center: number, inner: number, start: number, end: number): ObjectValue[] {
+  const at = (radius: number, angle: number) => ({
+    x: rounded(center + radius * Math.cos(angle)), y: rounded(center + radius * Math.sin(angle))
+  });
+  const commands: ObjectValue[] = [{ op: 'M', ...at(center, start) }, ...circularCommands(center, center, start, end)];
+  if (inner) {
+    commands.push({ op: 'L', ...at(inner, end) }, ...circularCommands(center, inner, end, start));
+  } else {
+    commands.push({ op: 'L', x: center, y: center });
+  }
+  commands.push({ op: 'Z' });
+  return commands;
+}
+
+function lowerRadialChart(item: ObjectValue): ObjectValue {
+  keys(item, ['kind', 'id', 'chartType', 'width', 'height', 'slices', 'holeRatio'], 'radial chart');
+  const id = identifier(item.id, 'chart id', 32);
+  const width = numeric(item.width ?? 600, 'chart width', 360, 1000);
+  const height = numeric(item.height ?? 320, 'chart height', 260, 600);
+  const donut = item.chartType === 'donut';
+  if (!donut && item.holeRatio !== undefined) fail('holeRatio requires donut');
+  const ratio = donut ? numeric(item.holeRatio ?? .55, 'holeRatio', .2, .85) : 0;
+  if (!Array.isArray(item.slices) || item.slices.length < 1 || item.slices.length > 8) fail('radial chart requires 1–8 slices');
+  const identifiers = new Set<string>();
+  const slices = item.slices.map((raw, index) => {
+    const entry = object(raw, 'chart slice');
+    keys(entry, ['id', 'label', 'value', 'style'], 'chart slice');
+    const key = identifier(entry.id, 'slice id', 16);
+    if (identifiers.has(key)) fail('duplicate slice id ' + key);
+    identifiers.add(key);
+    const style = markStyle(entry.style, 'slice style');
+    return { key, label: label(entry.label, 'slice label'), value: numeric(entry.value, 'slice value', 0, 1e9),
+      style, fill: style.fill ?? style.color ?? sliceColors[index] };
+  });
+  const total = slices.reduce((sum, slice) => sum + slice.value, 0);
+  if (!(total > 0)) fail('radial chart requires a positive total');
+  const labels = slices.map(slice => slice.label + ' · ' + format(slice.value) + ' (' + format(Math.round(slice.value / total * 1000) / 10) + '%)');
+  const legendWidth = Math.ceil(Math.max(...labels.map(value => textWidth(value, 12, false) + 4))) + 28;
+  const diameter = Math.floor(Math.min(height - 24, width - legendWidth - 36));
+  if (diameter < 100) fail('radial chart labels leave insufficient room; increase chart width');
+  const center = diameter / 2, x = 12, y = (height - diameter) / 2;
+  const legendX = x + diameter + 16, legendY = (height - slices.length * 26) / 2;
+  const children: ObjectValue[] = [];
+  let sum = 0;
+  for (const [index, slice] of slices.entries()) {
+    const start = -Math.PI / 2 + sum / total * 2 * Math.PI;
+    sum += slice.value;
+    const end = -Math.PI / 2 + sum / total * 2 * Math.PI;
+    const key = id + '-' + slice.key;
+    const details = labels[index];
+    // Zero slices retain a visible legend entry, never a fictitious sector.
+    if (end - start > 1e-12) {
+      children.push({ kind: 'path', id: key, x, y, title: slice.label, description: details,
+        commands: sector(center, center * ratio, start, end),
+        style: { strokeWidth: 0, ...slice.style, fill: slice.fill, fillOpacity: slice.style.fillOpacity ?? 1 } });
+    }
+    children.push({ kind: 'rect', x: legendX, y: legendY + index * 26 + 3, width: 16, height: 16,
+      style: { fill: slice.fill, fillOpacity: slice.style.fillOpacity ?? 1, strokeWidth: 0 } },
+      text(legendX + 24, legendY + index * 26, details, legendWidth - 24, 'start'));
+  }
+  if (donut) {
+    const value = format(total);
+    const size = Math.ceil(textWidth(value, 12, false) + 4);
+    if (size <= diameter * ratio - 8) children.push(text(x + center - size / 2, y + center - 9, value, size));
+  }
+  return { kind: 'canvas', width, height, children };
+}
+
+function lowerIntervalChart(item: ObjectValue): ObjectValue {
+  keys(item, ['kind', 'id', 'chartType', 'width', 'height', 'intervals', 'xDomain'], 'interval chart');
+  const id = identifier(item.id, 'chart id', 32);
+  const width = numeric(item.width ?? 600, 'chart width', 360, 1000);
+  if (!Array.isArray(item.intervals) || item.intervals.length < 1 || item.intervals.length > 12) fail('interval chart requires 1–12 intervals');
+  const gantt = item.chartType === 'gantt';
+  const ids = new Set<string>();
+  const intervals = item.intervals.map((raw, index) => {
+    const entry = object(raw, 'chart interval');
+    keys(entry, ['id', 'label', 'start', 'end', 'style'], 'chart interval');
+    const key = identifier(entry.id, 'interval id', 16);
+    if (ids.has(key)) fail('duplicate interval id ' + key);
+    ids.add(key);
+    const start = numeric(entry.start, 'interval start');
+    const end = entry.end === undefined && !gantt ? start : numeric(entry.end, 'interval end');
+    if (end < start || (gantt && end === start)) fail('interval end must follow start for gantt and must not precede start for timeline');
+    return { key, label: label(entry.label, 'interval label'), start, end, style: markStyle(entry.style, 'interval style'), tone: tones[index % tones.length] };
+  });
+  const xr = domain(intervals.flatMap(entry => [entry.start, entry.end]), item.xDomain, false, 'xDomain');
+  const ticks = Array.from({ length: 5 }, (_, i) => i === 4 ? xr[1] : xr[0] + (xr[1] - xr[0]) * i / 4);
+  const tickLabels = ticks.map(format);
+  const tickWidths = tickLabels.map(value => Math.ceil(textWidth(value, 12, false) + 4));
+  const labelWidth = Math.ceil(Math.max(...intervals.map(entry => textWidth(entry.label, 12, false) + 4)));
+  const halfTick = Math.ceil(Math.max(...tickWidths) / 2);
+  const left = Math.max(labelWidth + 20, halfTick + 8), right = halfTick + 8;
+  const plotWidth = width - left - right;
+  if (plotWidth < 100) fail('interval labels leave insufficient plot area; increase chart width');
+  const height = numeric(item.height ?? Math.max(260, intervals.length * 32 + 56), 'chart height', 260, 600);
+  const top = 16, bottom = height - 36, rowHeight = (bottom - top) / intervals.length;
+  if (rowHeight < 24) fail('interval chart requires at least 24 units per row; increase chart height');
+  const x = (value: number) => left + scale(value, xr, plotWidth);
+  const children: ObjectValue[] = [];
+  let previousEnd = -Infinity;
+  for (const [index, tick] of ticks.entries()) {
+    const offset = x(tick), start = offset - tickWidths[index] / 2;
+    children.push(line(offset, top, 0, bottom - top, { strokeWidth: 1, strokeOpacity: .25 }));
+    if (start >= previousEnd + 8) {
+      children.push(text(start, bottom + 8, tickLabels[index], tickWidths[index]));
+      previousEnd = start + tickWidths[index];
+    }
+  }
+  children.push(line(left, bottom, plotWidth, 0, { strokeWidth: 1 }));
+  for (const [index, entry] of intervals.entries()) {
+    const center = top + (index + .5) * rowHeight;
+    children.push(text(left - labelWidth - 12, center - 9, entry.label, labelWidth, 'end'));
+    const common = { id: id + '-' + entry.key, title: entry.label,
+      description: entry.start === entry.end ? format(entry.start) : format(entry.start) + ' – ' + format(entry.end),
+      tone: entry.tone, style: { fillOpacity: .85, strokeWidth: 0, ...entry.style } };
+    if (entry.start === entry.end) {
+      children.push({ ...common, kind: 'polygon', x: x(entry.start) - 6, y: center - 6,
+        points: [{x:6,y:0},{x:12,y:6},{x:6,y:12},{x:0,y:6}] });
+    } else {
+      const w = Math.max(0, x(entry.end) - x(entry.start));
+      children.push({ ...common, kind: 'polygon', x: x(entry.start), y: center - 8,
+        points: [{x:0,y:0},{x:w,y:0},{x:w,y:16},{x:0,y:16}] });
+    }
+  }
+  return { kind: 'canvas', width, height, children };
+}
+
+/** All chart families lower to the existing coordinate renderer. */
+export function lowerChart(item: ObjectValue): ObjectValue {
+  if (item.chartType === 'pie' || item.chartType === 'donut') return lowerRadialChart(item);
+  if (item.chartType === 'timeline' || item.chartType === 'gantt') return lowerIntervalChart(item);
+  return lowerCartesianChart(item);
 }

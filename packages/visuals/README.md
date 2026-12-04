@@ -141,3 +141,22 @@ Y bounds are inferred, including zero for area and bar. Optional `yDomain: [min,
   }
 }
 ```
+
+## Radial and interval charts
+
+Use `chartType: "pie"` or `"donut"` with `slices` instead of Cartesian data. Each slice has a stable ID, label, nonnegative value and optional style or styleRef. One to eight slices, positive total; zero slices appear only in the legend. The donut hole ratio defaults to .55 (allowed .2–.85). Curved sectors use bounded cubic commands, without raw SVG input. The legend shows values and percentages rounded to one decimal; rounding need not sum to exactly 100%. Donuts show the total when it fits. Each visible sector is inspectable.
+
+Use `chartType: "timeline"` or `"gantt"` with `intervals`: one to twelve entries containing ID, label, numeric start and optional end, and style or styleRef. Each entry occupies its own lane. Timeline entries with omitted or equal end are milestones; Gantt entries require end > start. An optional increasing `xDomain: [min, max]` contains every endpoint. Units are chosen by the author (days, years, seconds, etc.); no date parsing, scheduling engine or dependency calculation is implied. All rows share the same linear scale. The usual dimension and document limits apply; interval height grows to fit lanes by default. IDs are generated from chart and entry IDs, so avoid collisions with other elements. Changes use existing stable-key transitions, not arbitrary sector morphing.
+
+```json
+{
+  "body": {
+    "kind": "chart", "id": "plan", "chartType": "gantt",
+    "xDomain": [0, 10],
+    "intervals": [
+      { "id": "design", "label": "Design", "start": 0, "end": 3 },
+      { "id": "build", "label": "Build", "start": 2, "end": 8 }
+    ]
+  }
+}
+```

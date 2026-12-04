@@ -424,6 +424,7 @@ test('Cartesian charts render all four types and retain signed interactive value
   const initial = await path.getAttribute('d');
   const control = bars.locator('input[data-diagram-control="write"]');
   await control.fill('-4');
+  await control.blur();
   await expect(mark).toHaveAttribute('data-visual-description', 'Write: -4');
   await expect(path).not.toHaveAttribute('d',initial);
   await mark.focus();

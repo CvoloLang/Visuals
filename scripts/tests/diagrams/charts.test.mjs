@@ -57,3 +57,68 @@ test('chart expressions and named styles update stable marks', () => {
   assert.ok(Math.abs(mark(8).points[2].y / mark(2).points[2].y - 4) < .001);
   assert.doesNotMatch(renderDiagramSvg(JSON.stringify(chart('line',[1,2],[0,0]))),/NaN|Infinity/);
 });
+
+const radial = (chartType, values, extra = {}) => ({ body: { kind: 'chart', id: 'share', chartType,
+  slices: values.map((value,i) => ({id:'s'+i,label:'Slice '+i,value})), ...extra } });
+const intervals = (chartType, entries, extra = {}) => ({ body: { kind:'chart',id:'schedule',chartType,intervals:entries,...extra } });
+const entry = (id,start,end) => ({id,label:id,start,...(end === undefined ? {} : {end})});
+
+test('radial charts preserve shares, zero entries and full-circle holes', () => {
+  for (const type of ['pie','donut']) {
+    const doc = radial(type,[30,0,70]);
+    assert.equal(validate(doc),true,JSON.stringify(validate.errors));
+    const body = materialize(doc);
+    const marks = body.children.filter(child => child.kind === 'path');
+    assert.deepEqual(marks.map(mark => mark.id),['share-s0','share-s2']);
+    assert.match(marks[0].description,/30%/);
+    assert.ok(body.children.some(child => child.text?.includes('Slice 1 · 0 (0%)')));
+    for (const mark of marks) {
+      assert.equal(mark.commands.at(-1).op,'Z');
+      assert.ok(mark.commands.length <= 12);
+      for (const command of mark.commands) {
+        assert.ok(Object.entries(command).filter(([k]) => k !== 'op').every(([,v]) => Number.isFinite(v) && v >= 0));
+      }
+    }
+    const full = materialize(radial(type,[1])).children.find(child => child.kind === 'path');
+    assert.equal(full.commands.filter(command => command.op === 'C').length,type === 'pie' ? 4 : 8);
+    for (const theme of ['light','dark']) {
+      const svg = renderDiagramSvg(JSON.stringify(doc),theme);
+      assert.doesNotMatch(svg,/NaN|Infinity|data-visual-key|<script/);
+      assert.match(svg,/30%/);
+    }
+  }
+});
+
+test('interval charts use a common numeric scale, milestones and stable IDs', () => {
+  const doc = intervals('timeline',[entry('first',0,2),entry('second',2,6),entry('milestone',6)],{xDomain:[0,8]});
+  assert.equal(validate(doc),true,JSON.stringify(validate.errors));
+  const body = materialize(doc);
+  const [a,b,m] = body.children.filter(child => child.id?.startsWith('schedule-'));
+  assert.equal(a.x + a.points[1].x,b.x);
+  assert.ok(Math.abs(b.points[1].x / a.points[1].x - 2) < .001);
+  assert.ok(Math.abs(b.x + b.points[1].x - (m.x + 6)) < .001);
+  assert.equal(m.description,'6');
+  assert.match(renderDiagramView(JSON.stringify(doc)).svg,/data-visual-key="element:schedule-milestone"/);
+  assert.match(renderDiagramSvg(JSON.stringify(intervals('gantt',[entry('task',0,1)]))),/0 – 1/);
+});
+
+test('radial and interval chart validation rejects incompatible data', () => {
+  for (const doc of [
+    radial('pie',[0,0]),radial('donut',[-1,2]),radial('pie',[1],{holeRatio:.5}),
+    radial('donut',[1],{holeRatio:.95}),radial('pie',[1],{slices:[{id:'x',label:'A',value:1},{id:'x',label:'B',value:2}]}),
+    intervals('timeline',[entry('a',5,2)]),intervals('gantt',[entry('a',2)]),
+    intervals('gantt',[entry('a',2,2)]),intervals('timeline',[entry('a',0,2)],{xDomain:[1,3]})
+  ]) assert.throws(() => renderDiagramSvg(JSON.stringify(doc)),/Diagram/);
+});
+
+test('radial and interval marks use expression values and named styles', () => {
+  const doc = radial('donut',[{$var:'amount'},10]);
+  doc.controls = [{kind:'number',id:'amount',label:'Amount',min:0,max:10,default:5}];
+  doc.styles = {accent:{fill:'#2563EB'}};
+  doc.body.slices[0].styleRef = 'accent';
+  const source = JSON.stringify(doc);
+  const mark = amount => JSON.parse(materializeDiagram(source,{amount})).body.children.find(child => child.id === 'share-s0');
+  assert.equal(mark(5).style.fill,'#2563EB');
+  assert.notDeepEqual(mark(5).commands,mark(10).commands);
+  assert.equal(mark(0),undefined);
+});

@@ -1,4 +1,4 @@
-import { lowerCartesianChart } from './charts.ts';
+import { lowerChart } from './charts.ts';
 
 /**
  * Convenience components are lowered into the existing layout primitives.
@@ -176,7 +176,7 @@ export function lowerComponents(value: unknown): DocumentObject {
       }
       return { kind: 'column', id: element.id, width: element.width ?? 760, gap: spacing, stretch: true, children: sections.map(visit) };
     }
-    if (element.kind === 'chart') return lowerCartesianChart(element);
+    if (element.kind === 'chart') return lowerChart(element);
     if (element.kind === 'section') return visit(lowerSection(element));
     if (element.kind === 'cardRow' || element.kind === 'chipGrid') return lowerCards(element);
     if (element.kind === 'legend') return lowerLegend(element);

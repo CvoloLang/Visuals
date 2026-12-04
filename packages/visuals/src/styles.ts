@@ -98,7 +98,12 @@ export function resolveNamedStyles(value: unknown): Record<string, unknown> {
     if ((result.kind === 'cardRow' || result.kind === 'chipGrid') && Array.isArray(result.items)) {
       result.items = result.items.map((item, index) => typeof item === 'string' ? item : apply(item, location + '.items[' + index + ']'));
     }
-    if (result.kind === 'chart' && Array.isArray(result.series)) result.series = result.series.map((entry, index) => apply(entry, location + '.series[' + index + ']'));
+    if (result.kind === 'chart') {
+      for (const key of ['series', 'slices', 'intervals']) {
+        const entries = result[key];
+        if (Array.isArray(entries)) result[key] = entries.map((entry, index) => apply(entry, location + '.' + key + '[' + index + ']'));
+      }
+    }
     if (Array.isArray(result.children)) result.children = result.children.map((child, index) => element(child, location + '.children[' + index + ']'));
     if (Array.isArray(result.segments)) result.segments = result.segments.map((segment, index) => apply(segment, location + '.segments[' + index + ']'));
     // Tree branches contain ordinary visual nodes before lowering.
