@@ -770,7 +770,7 @@ test('pendulum periods and sampled positions match the model; reflection preserv
   await checkRod('a',0.25);
   await checkRod('b',1);
   const initial = await rod('b').getAttribute('d');
-  await pendulum.locator('[data-diagram-step="1"]').click();
+  await pendulum.locator('input[data-diagram-control="time"]').fill('0.1');
   await expect(rod('b')).not.toHaveAttribute('d',initial);
   await checkRod('b',1);
   await pendulum.locator('input[data-diagram-control="length"]').fill('0.25');
@@ -785,6 +785,62 @@ test('pendulum periods and sampled positions match the model; reflection preserv
   expect(Number(await selected.getAttribute('cx'))).toBeCloseTo(reflected-72,5);
   const music = figure(page,21);
   await expect(music.locator('svg ellipse')).toHaveCount(8);
-  await expect(music.locator('svg')).toContainText('C–G');
+  await expect(svg(music)).toContainText('C–G');
   await expect(page.locator('.book-diagram [data-diagram-error]:not([hidden])')).toHaveCount(0);
+});
+
+test('continuous pendulum playback follows elapsed time and keeps rod endpoints attached', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openBook(page, '3-20-visual-gallery');
+  const pendulum = figure(page,19);
+  const time = pendulum.locator('input[data-diagram-control="time"]');
+  const play = pendulum.locator('[data-range-playback="time"]');
+  const sample = () => pendulum.evaluate(node => {
+    const t = node.querySelector('input[data-diagram-control="time"]').valueAsNumber;
+    const length = node.querySelector('input[data-diagram-control="length"]').valueAsNumber;
+    const pairs = ['a','b'].map(id => {
+      const path = node.querySelector('[data-visual-key="element:rod-' + id + '"] path');
+      const bob = node.querySelector('[data-visual-key="element:bob-' + id + '"] ellipse');
+      const points = path.getAttribute('d').match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi).map(Number);
+      return { points, cx: Number(bob.getAttribute('cx')), cy: Number(bob.getAttribute('cy')) };
+    });
+    return { t, length, pairs, animations: node.querySelector('.book-diagram-scroll').getAnimations({ subtree: true }).length };
+  });
+  const verify = ({ t, length, pairs, animations }) => {
+    for (const [i, { points, cx, cy }] of pairs.entries()) {
+      const l = i === 0 ? .25 : length;
+      const period = 2 * Math.PI * Math.sqrt(l / 9.81);
+      const angle = .22 * Math.cos(2 * Math.PI * t / period);
+      const [x,y] = points.slice(-2);
+      expect(x-points[0]).toBeCloseTo(145*l*Math.sin(angle),5);
+      expect(y-points[1]).toBeCloseTo(145*l*Math.cos(angle),5);
+      expect(cx).toBeCloseTo(x,5);
+      expect(cy).toBeCloseTo(y,5);
+    }
+    expect(animations).toBe(0);
+  };
+  await page.clock.install();
+  await play.click();
+  await expect(play).toHaveAttribute('aria-pressed','true');
+  await page.clock.runFor(180);
+  const first = await sample();
+  expect(first.t).toBeGreaterThan(.1);
+  verify(first);
+  await page.clock.runFor(180);
+  const second = await sample();
+  expect(second.t).toBeGreaterThan(first.t+.1);
+  verify(second);
+  await play.click();
+  const paused = await sample();
+  await page.clock.runFor(300);
+  expect((await sample()).t).toBe(paused.t);
+  await time.fill('2.5');
+  verify(await sample());
+  await play.click();
+  await action(pendulum,'reset').click();
+  await expect(play).toHaveAttribute('aria-pressed','false');
+  await page.clock.runFor(180);
+  expect(await time.inputValue()).toBe('0');
+  verify(await sample());
+  await expect(pendulum.locator('[data-diagram-error]')).toBeHidden();
 });
