@@ -414,8 +414,12 @@ test('List: click and keyboard select a cell for editing, and toggle selection o
 test('Cartesian charts render all four types and retain signed interactive values in export', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openBook(page, '3-17-cartesian-charts');
-  await expect(page.locator('.book-diagram')).toHaveCount(4);
+  await expect(page.locator('.book-diagram')).toHaveCount(5);
   await expect(svg(figure(page,0)).locator('[data-visual-key="element:timing-baseline"] path')).toHaveCount(1);
+  const sample = figure(page,0).locator('[data-visual-key="element:timing-baseline-2"]');
+  await expect(sample.locator('ellipse')).toHaveCount(1);
+  await sample.click();
+  await expect(sample).toHaveAttribute('data-visual-description', '4: 8');
   await expect(svg(figure(page,1)).locator('[data-visual-key="element:memory-allocated"] path')).toHaveCount(1);
   await expect(svg(figure(page,3)).locator('[data-visual-key^="element:latency-sample-"] ellipse')).toHaveCount(7);
   const bars = figure(page,2);
@@ -556,4 +560,34 @@ test('gallery combines actions, sequences, shared chart state and portable image
   await expect(figure(page,4).locator('svg image')).toHaveCount(1);
   await expect(figure(page,5).locator('[data-visual-edge]')).toHaveCount(2);
   await expect(page.locator('.book-diagram [data-diagram-error]:not([hidden])')).toHaveCount(0);
+});
+
+test('function plot recomputes samples from sliders and reset', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-17-cartesian-charts');
+  const plot = figure(page,4);
+  const path = plot.locator('[data-visual-key="element:function-plot-wave"] path');
+  const initial = await path.getAttribute('d');
+  await plot.locator('input[data-diagram-control="amplitude"]').fill('2');
+  await expect(path).not.toHaveAttribute('d', initial);
+  const amplitude = await path.getAttribute('d');
+  await plot.locator('input[data-diagram-control="frequency"]').fill('3');
+  await expect(path).not.toHaveAttribute('d', amplitude);
+  await action(plot, 'reset').click();
+  await expect(path).toHaveAttribute('d', initial);
+  await expect(plot.locator('[data-diagram-error]')).toBeHidden();
+});
+
+test('opening the first Book diagram source keeps the viewer open through highlighting', async ({ page }) => {
+  await openBook(page, '3-17-cartesian-charts');
+  const first = figure(page,0);
+  await first.locator('.book-diagram-menu > summary').click();
+  await first.locator('[data-diagram-open-source]').click();
+  const modal = page.locator('.source-modal[role="dialog"]');
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('.source-modal-highlight code')).toContainText('"chartType"', { timeout: 30000 });
+  await expect(modal.locator('.source-modal-highlight code')).toContainText('"line"');
+  await expect(modal).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
 });
