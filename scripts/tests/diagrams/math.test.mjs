@@ -41,3 +41,20 @@ test('formula text may be computed from validated control state', () => {
   });
   assert.match(renderDiagramSvg(source, 'light', { n: 3 }), />3<\/text>/);
 });
+
+test('radical hook and overbar are continuous at every nesting depth', () => {
+  for (const formula of ['\\sqrt{x^2}', '\\sqrt{\\frac{L}{g}}', '\\sqrt{\\sqrt{x}}']) {
+    const box = layoutMath(formula, 24);
+    const rules = box.glyphs.slice(0,4);
+    assert.ok(rules.every(rule => rule.kind === 'line'));
+    for (let i = 1; i < rules.length; i++) {
+      assert.equal(rules[i-1].x2, rules[i].x);
+      assert.equal(rules[i-1].y2, rules[i].y);
+    }
+    assert.ok(box.ascent >= -rules[3].y);
+    assert.ok(box.descent >= rules[2].y);
+    assert.ok(box.width >= rules[3].x2);
+    assert.doesNotMatch(renderDiagramSvg(document(formula)), /√<\/text>/);
+  }
+  assert.ok(layoutMath('a=b',24).width > layoutMath('aab',24).width);
+});
