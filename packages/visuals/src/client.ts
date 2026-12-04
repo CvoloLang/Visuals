@@ -1,4 +1,4 @@
-import { enhancePlayback } from './playback.ts';
+import { enhancePlayback, enhanceRangePlayback } from './playback.ts';
 import { getSharedScope, projectSharedState } from './shared-state.ts';
 import { applyAction, getActions, isActionEnabled, supportsStateUpdates } from './state-actions.ts';
 import { enhanceMaskEditors } from './mask-editor-view.ts';
@@ -24,7 +24,7 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
   let synchronizingControls = false;
   let destroyed = false;
   const activeHosts = new Set<HTMLElement>();
-  function redraw(figure: HTMLElement) {
+  function redraw(figure: HTMLElement, animate = true) {
     const source = figure.dataset.diagramSource;
     if (!source) return;
     const error = figure.querySelector<HTMLElement>('[data-diagram-error]');
@@ -43,7 +43,7 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
       if (scroll) {
         const focused = scroll.contains(figure.ownerDocument.activeElement)
           ? (figure.ownerDocument.activeElement as SVGElement | null)?.dataset.visualKey : undefined;
-        replaceVisualSvg(scroll, view.svg);
+        replaceVisualSvg(scroll, view.svg, animate);
         activeHosts.add(scroll);
         if (focused) {
           const replacement = Array.from(scroll.querySelectorAll<SVGGElement>('[data-visual-key]'))
@@ -124,7 +124,12 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
       if (update.sync) syncControls(update.figure, update.source, update.state, update.changed);
       syncActions(update.figure, update.source, update.state);
       syncAvailability(update.figure, update.source, update.state);
-      queueRedraw(update.figure);
+      // A time-driven figure describes an instantaneous physical state.
+      // Do not interpolate again or let an older queued frame overwrite it.
+      if (getControls(update.source).some(control => control.kind === 'slider' && control.playbackRate !== undefined)) {
+        pending.delete(update.figure);
+        redraw(update.figure, false);
+      } else queueRedraw(update.figure);
     }
   }
 
@@ -250,6 +255,7 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
   const destroyMaskEditors = enhanceMaskEditors(article);
   article.addEventListener('click',onStepClick);
   const destroyPlayback = enhancePlayback(article);
+  const destroyRangePlayback = enhanceRangePlayback(article);
   const deactivateControls = activateDiagramControls(article);
   // Server-rendered markup may be visible before the host attaches listeners.
   article.setAttribute('data-visuals-ready', '');
@@ -270,6 +276,7 @@ export function enhanceDiagrams(article: HTMLElement, options: DiagramClientOpti
     for (const scroll of activeHosts) cancelVisualMotion(scroll);
     activeHosts.clear();
     destroyPlayback();
+    destroyRangePlayback();
     inspection.destroy();
     destroyFieldEditors();
     destroyNumberEditors();
