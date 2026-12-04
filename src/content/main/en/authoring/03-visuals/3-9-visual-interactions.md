@@ -659,7 +659,7 @@ Ordinary movement by stable `id` does not explain the arrival of a new object wi
 | `reveal` | Retained parent | New child node |
 | `flow` | Start of an existing directed edge | End of that edge |
 
-Both identifiers refer to elements, not arbitrary coordinates. Up to eight effects are allowed per state. An effect runs when its entry appears in `motion`, not on every redraw, and never on initial load. If the preceding nodes are missing (for example after skipping a step), the ordinary transition is used. `swap` uses separate lanes for unchanged-size nodes when room is available; add padding for tall blocks. `flow` travels along the routed edge after geometry settles. To replay an effect, pass through a state without its entry.
+Both identifiers refer to elements, not arbitrary coordinates. Up to eight effects are allowed per state. An effect runs when its entry appears in `motion`, not on every redraw, and never on initial load. If the preceding nodes are missing (for example after skipping a step), the ordinary transition is used. `swap` uses separate lanes for unchanged-size nodes when room is available; add padding for tall blocks. `flow` travels along the routed edge after geometry settles by default (400 ms). Its optional `delay` is an integer between 0 and 400 milliseconds; use 0 for stationary message routes. To replay an effect, pass through a state without its entry.
 
 Transfer, copy and reveal are visual explanations, not state operations. Define the actual states separately. SVG export contains only the final diagram; reduced motion disables effects.
 
