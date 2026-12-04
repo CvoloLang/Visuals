@@ -142,6 +142,11 @@ function measureCanvas(element: Element, minimumWidth: number): Layout {
 
 export function measure(element: Element, minimumWidth = 0): Layout {
   if (element.kind === 'canvas') return measureCanvas(element, minimumWidth);
+  if (element.math) {
+    const padding = element.style.padding ?? 4;
+    return { element, bounds: { x: 0, y: 0, w: Math.ceil(Math.max(minimumWidth, element.width ?? 0, element.math.width + 2 * padding)),
+      h: Math.ceil(Math.max(element.height ?? 0, element.math.ascent + element.math.descent + 2 * padding)) }, children: [], lines: [] };
+  }
   if (element.vector) return { element, bounds: { x: 0, y: 0, ...vectorSize(element.vector) }, children: [], lines: [] };
   if (element.kind === 'rect' || element.kind === 'circle' || element.kind === 'image') {
     const w = element.width!;
