@@ -45,6 +45,7 @@
           model: models[format], theme: theme(), automaticLayout: true,
           ariaLabel: locale === 'ru' ? 'Исходник схемы' : 'Diagram source',
           fontSize: 14, lineHeight: 22, tabSize: 2, insertSpaces: true,
+          'semanticHighlighting.enabled': true, inlayHints: { enabled: 'on' },
           minimap: { enabled: false }, wordWrap: 'on', scrollBeyondLastLine: false,
           renderWhitespace: 'selection', bracketPairColorization: { enabled: true },
           padding: { top: 12, bottom: 12 }, folding: true,
