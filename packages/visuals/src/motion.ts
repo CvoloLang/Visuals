@@ -4,7 +4,7 @@ import { planSemanticMotion, swapFrames, revealFrames, flowFrames } from './moti
 /** Animate independent SVG groups by stable keys. All animation state
  * belongs to the host, not the authored model or the portable SVG. */
 type ShapeStyle = { fill: string; stroke: string; fillOpacity: string; strokeOpacity: string; opacity: string; transform: string };
-type Snapshot = { box: DOMRect; node: SVGGElement; clone: SVGGElement; colors: ShapeStyle[]; opacity: string; primitives?: Primitive[]; remaining?: number };
+type Snapshot = { box: DOMRect; vectorScreen?: DOMMatrix; node: SVGGElement; clone: SVGGElement; colors: ShapeStyle[]; opacity: string; primitives?: Primitive[]; remaining?: number };
 type Departure = { node: SVGGElement; animation: Animation };
 type Motion = { animations: Set<Animation>; cancelFrames: Set<() => void>; ghosts: Set<SVGGElement>; departures: Map<string, Departure> };
 const activeMotion = new WeakMap<HTMLElement, Motion>();
@@ -85,7 +85,10 @@ function snapshot(node: SVGGElement): Snapshot | undefined {
     return { fill: style.fill, stroke: style.stroke, fillOpacity: style.fillOpacity,
       strokeOpacity: style.strokeOpacity, opacity: style.opacity, transform: style.transform };
   });
-  return { box, node, clone: node.cloneNode(true) as SVGGElement, colors,
+  const vector = node.querySelector<SVGPathElement>(':scope > path[data-vector-shape]');
+  const matrix = vector?.getScreenCTM();
+  const vectorScreen = matrix ? new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f]) : undefined;
+  return { box, vectorScreen, node, clone: node.cloneNode(true) as SVGGElement, colors,
     opacity: getComputedStyle(node).opacity, primitives: primitiveSnapshots(node) };
 }
 
@@ -210,6 +213,38 @@ function points(value: string | null): number[] {
   return (value ?? '').trim().split(/[\s,]+/).filter(Boolean).map(Number);
 }
 
+type CoordinateTransition = { shape: Element; from: number[]; to: number[]; final: string;
+  attribute: 'points' | 'd'; commands?: string[] };
+
+function linearVector(node: SVGGElement) {
+  const path = node.querySelector<SVGPathElement>(':scope > path[data-vector-shape]');
+  const d = path?.getAttribute('d') ?? '';
+  // Multi-vertex line/area charts are ordinary renderer-generated M/L/Z paths.
+  // Keep the established two-point line and curved-vector behavior.
+  if (!path || /[ACQ]/.test(d) || (d.match(/L/g)?.length ?? 0) < 2) return undefined;
+  return { path, d, commands: d.match(/[MLZ]/g) ?? [], coordinates: points(d.replace(/[MLZ]/g, ' ')) };
+}
+
+function interpolateLinearVector(motion: Motion, previous: Snapshot, current: Snapshot, screen: DOMMatrix): boolean {
+  const a = linearVector(previous.clone), b = linearVector(current.node);
+  if (!a && !b) return false;
+  // Incompatible topology uses the truthful final contour, never a box stretch.
+  if (!a || !b || !previous.vectorScreen || a.commands.join('') !== b.commands.join('') ||
+    a.coordinates.length !== b.coordinates.length || a.coordinates.length % 2 ||
+    b.commands.filter(command => command !== 'Z').length * 2 !== b.coordinates.length ||
+    [...a.coordinates, ...b.coordinates].some(value => !Number.isFinite(value))) return true;
+  const conversion = screen.inverse().multiply(previous.vectorScreen);
+  const from: number[] = [];
+  for (let i = 0; i < a.coordinates.length; i += 2) {
+    const point = new DOMPoint(a.coordinates[i], a.coordinates[i + 1]).matrixTransform(conversion);
+    from.push(point.x, point.y);
+  }
+  if (from.some((value, index) => Math.abs(value - b.coordinates[index]) > .001)) {
+    animateCoordinates(motion, [{ shape: b.path, from, to: b.coordinates, final: b.d, attribute: 'd', commands: b.commands }]);
+  }
+  return true;
+}
+
 /** Interpolate only compatible paths (same count and orientation of
  * segments, no labels or clipping changes). Otherwise cross-fade. */
 function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGElement, conversion: DOMMatrix): boolean {
@@ -218,7 +253,7 @@ function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGEle
   const oldShapes = Array.from(previous.children);
   const newShapes = Array.from(current.children);
   if (oldShapes.length !== newShapes.length) return false;
-  const transitions: { shape: Element; from: number[]; to: number[]; final: string; attribute: 'points' | 'd'; commands?: string[] }[] = [];
+  const transitions: CoordinateTransition[] = [];
   for (const [index, shape] of newShapes.entries()) {
     const oldShape = oldShapes[index];
     if (shape.tagName !== oldShape.tagName || !['polyline', 'polygon', 'path'].includes(shape.tagName)) return false;
@@ -250,6 +285,13 @@ function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGEle
     }
     transitions.push({ shape, from, to, final, attribute, commands });
   }
+  animateCoordinates(motion, transitions);
+  return true;
+}
+
+/** Use the actual displayed coordinates for interrupted motion. The caller
+ * captures them before cancellation restores the final authored geometry. */
+function animateCoordinates(motion: Motion, transitions: CoordinateTransition[]) {
   let frame = 0;
   const start = performance.now();
   function restore() {
@@ -264,6 +306,7 @@ function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGEle
       if (commands) {
         let index = 0;
         shape.setAttribute(attribute, commands.map(command => {
+          if (command === 'Z') return 'Z';
           const count = command === 'C' ? 6 : command === 'Q' ? 4 : 2;
           const values = coordinates.slice(index, index + count);
           index += count;
@@ -285,7 +328,6 @@ function interpolateEdge(motion: Motion, previous: SVGGElement, current: SVGGEle
   draw(0);
   motion.cancelFrames.add(restore);
   frame = requestAnimationFrame(tick);
-  return true;
 }
 
 /** Animate the scroll viewport, not the SVG: geometry keeps its final
@@ -351,7 +393,8 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     const side = semantic.swaps.get(key);
     const swap = side === undefined ? undefined : swapFrames(a, b, svg, screen, side);
     if (swap) animate(motion, current.node, swap);
-    const primitives = swap || animatePrimitives(previous.primitives, current.primitives, screen,
+    const vector = !swap && interpolateLinearVector(motion, previous, current, screen);
+    const primitives = swap || vector || animatePrimitives(previous.primitives, current.primitives, screen,
       (node, frames, duration) => animate(motion, node, frames, undefined, duration));
     // A changed curved contour is not an affine resize of its previous
     // bounding box. In particular, pie sectors must keep their true radii
