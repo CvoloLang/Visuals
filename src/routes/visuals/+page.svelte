@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import Builder from '$lib/visuals/Builder.svelte';
   import { base } from '$app/paths';
   import { convertDiagramDocument, readDiagramFence, normalizeDiagramDocument, type DiagramFormat } from '../../../scripts/lib/diagram-formats.ts';
   import { renderDiagramFigure } from '../../../packages/visuals/src/index.ts';
@@ -30,6 +31,9 @@
   ].join('\n');
   let format = $state<DiagramFormat>('toml');
   let drafts = $state<Record<DiagramFormat, string>>({ toml, json: JSON.stringify(example, null, 2) });
+  type History = { past: string[]; future: string[] };
+  let histories = $state<Record<DiagramFormat, History>>({ toml: { past: [], future: [] }, json: { past: [], future: [] } });
+  let showBuilder = $state(false);
   let locale = $state<'ru' | 'en'>('en');
   let preview = $state<HTMLDivElement>();
   let error = $state('');
@@ -101,11 +105,35 @@
     return () => { active = false; window.clearTimeout(timer); };
   });
 
+  function replaceDraft(syntax: DiagramFormat, source: string) {
+    if (source === drafts[syntax]) return;
+    const history = histories[syntax];
+    history.past = [...history.past.slice(-29), drafts[syntax]];
+    history.future = [];
+    drafts[syntax] = source;
+  }
+
+  function undo() {
+    const history = histories[format];
+    const previous = history.past.pop();
+    if (previous === undefined) return;
+    history.future.push(drafts[format]);
+    drafts[format] = previous;
+  }
+
+  function redo() {
+    const history = histories[format];
+    const next = history.future.pop();
+    if (next === undefined) return;
+    history.past.push(drafts[format]);
+    drafts[format] = next;
+  }
+
   function convert() {
     const target = format === 'json' ? 'toml' : 'json';
     conversionError = '';
     try {
-      drafts[target] = convertDiagramDocument(drafts[format], format, target);
+      replaceDraft(target, convertDiagramDocument(drafts[format], format, target));
       format = target;
     } catch (cause) {
       conversionError = cause instanceof Error ? cause.message : String(cause);
@@ -124,7 +152,7 @@
 
   function resetExample() {
     conversionError = '';
-    drafts[format] = format === 'toml' ? toml : JSON.stringify(example, null, 2);
+    replaceDraft(format, format === 'toml' ? toml : JSON.stringify(example, null, 2));
   }
 </script>
 
@@ -151,12 +179,20 @@
           <option value="toml">TOML</option><option value="json">JSON</option>
         </select>
         <button type="button" data-playground-convert onclick={convert} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Преобразовать в' : 'Convert to'} {format === 'json' ? 'TOML' : 'JSON'}</button>
+        <button type="button" data-playground-builder aria-pressed={showBuilder} onclick={() => showBuilder = !showBuilder} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Конструктор' : 'Builder'}</button>
+        <button type="button" data-playground-undo disabled={!histories[format].past.length} onclick={undo} class="rounded border border-zinc-300 px-3 py-2 text-sm disabled:opacity-40 dark:border-zinc-700">Undo</button>
+        <button type="button" data-playground-redo disabled={!histories[format].future.length} onclick={redo} class="rounded border border-zinc-300 px-3 py-2 text-sm disabled:opacity-40 dark:border-zinc-700">Redo</button>
         <button type="button" aria-pressed={showHighlight} onclick={() => showHighlight = !showHighlight} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Подсветка' : 'Highlight'}</button>
         <button type="button" onclick={resetExample} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Загрузить пример' : 'Load example'}</button>
         <button type="button" onclick={copyMarkdown} class="rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700">{ru ? 'Копировать Markdown' : 'Copy Markdown'}</button>
       </div>
+      {#if showBuilder}
+        {#key format}
+          <Builder source={drafts[format]} {format} {locale} onChange={value => replaceDraft(format, value)} />
+        {/key}
+      {/if}
       <label for="visual-source" class="sr-only">{ru ? 'Исходник схемы' : 'Diagram source'}</label>
-      <textarea id="visual-source" bind:value={drafts[format]} maxlength={64000} spellcheck={false}
+      <textarea id="visual-source" value={drafts[format]} oninput={event => replaceDraft(format, event.currentTarget.value)} maxlength={64000} spellcheck={false}
         class="min-h-[500px] w-full resize-y rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-sm leading-relaxed dark:border-zinc-800 dark:bg-zinc-950"></textarea>
       <p class="mt-2 text-xs text-zinc-500">{ru ? 'У каждого формата свой черновик. Преобразование заменяет черновик целевого формата; внешние библиотеки стилей не загружаются.' : 'Each format has its own draft. Conversion replaces the target draft; external style libraries are not loaded.'}</p>
       {#if conversionError}<p data-playground-conversion-error role="alert" class="mt-2 break-words text-sm text-red-600 dark:text-red-400">{conversionError}</p>{/if}
