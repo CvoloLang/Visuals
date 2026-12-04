@@ -43,8 +43,8 @@ export function compileVisuals(source: string): Model {
             case 'Negation': return node.operand.$type === 'NumberLiteral' ? -node.operand.value : op('sub',0,next(node.operand));
             case 'MapExpression': return { $map:next(node.source), as:node.parameter, template:expr(node.body,new Set([...locals,node.parameter])) };
             case 'ReferenceOrCall':
-                if (calls.has(node.name) && node.arguments.length) return op(node.name,...node.arguments.map(next));
-                if (node.arguments.length) fail(node,'Unknown function ' + node.name);
+                if (calls.has(node.name) && node.called) return op(node.name,...node.arguments.map(next));
+                if (node.called) fail(node,'Unknown function ' + node.name);
                 if (locals.has(node.name) || controls.has(node.name)) return { $var:node.name };
                 if (constants.has(node.name)) return { $ref:node.name };
                 return fail(node,'Unknown variable ' + node.name);
