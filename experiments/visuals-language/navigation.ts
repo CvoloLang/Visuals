@@ -2,6 +2,7 @@ import { AstUtils, CstUtils, GrammarUtils, type AstNode, type LangiumDocument } 
 import type { DefinitionParams, HoverParams, LocationLink, Hover, ReferenceParams, RenameParams, Location, WorkspaceEdit } from 'vscode-languageserver';
 
 import { compileVisuals } from './compiler.ts';
+import { builtinHelp, propertyHelp, keywordHelp, helpMarkdown } from './help.ts';
 
 type SymbolNode = AstNode & { name?: string; called?: boolean; parameter?: string; style?: string; target?: string; body?: AstNode };
 
@@ -58,7 +59,26 @@ export class VisualsDefinitionProvider {
 export class VisualsHoverProvider {
     getHoverContent(document: LangiumDocument, params: HoverParams): Hover | undefined {
         const symbol = resolveSymbol(document,document.textDocument.offsetAt(params.position));
-        if (!symbol) return undefined;
+        if (!symbol) {
+            const root = document.parseResult.value;
+            if (!root.$cstNode) return undefined;
+            const offset = document.textDocument.offsetAt(params.position);
+            const leaf = CstUtils.findLeafNodeAtOffset(root.$cstNode,offset);
+            if (!leaf || leaf.hidden) return undefined;
+            const node = leaf.astNode as SymbolNode;
+            const text = leaf.text;
+            let markdown: string | undefined;
+            if (node.$type === 'ReferenceOrCall' && node.called && node.name === text && Object.hasOwn(builtinHelp,text)) {
+                const help = builtinHelp[text];
+                markdown = helpMarkdown(help.signature,help.description);
+            } else if (node.$type === 'Property' && node.name === text && Object.hasOwn(propertyHelp,text)) {
+                markdown = helpMarkdown(text,propertyHelp[text]);
+            } else if (leaf.grammarSource?.$type === 'Keyword' && Object.hasOwn(keywordHelp,text)) {
+                markdown = helpMarkdown(text === 'map' ? 'values.map(item => expression)' : text,keywordHelp[text]);
+            }
+            if (markdown) return {contents:{kind:'markdown',value:markdown},range:leaf.range};
+            return undefined;
+        }
         const description: Record<string,string> = {
             Slider:'Numeric interactive control', Toggle:'Boolean interactive control', Constant:'Computed diagram value',
             Style:'Named visual style', Element:'Diagram element', MapExpression:'Local map parameter'
