@@ -4,11 +4,23 @@ entry Diagram:
     'diagram' title=STRING '{' members+=Member* '}';
 
 Member:
-    Slider | Constant | Style | Element | Connection;
+    Slider | Toggle | Action | Constant | Style | Element | Connection;
 
 Slider:
     'slider' name=ID '=' initial=Expression 'in' minimum=Expression '..' maximum=Expression
     ('step' step=Expression)? ('rate' rate=Expression)? ';';
+
+Toggle:
+    'toggle' name=ID '=' initial=('true' | 'false') ';';
+
+Action:
+    'action' name=ID label=STRING ('when' condition=Expression)?
+    '{' updates+=Update* '}';
+
+Update:
+    target=ID ('=' value=Expression | '+=' increment=Expression) ';' |
+    reset?='reset' target=ID ';' |
+    flip?='toggle' target=ID ';';
 
 Constant:
     'val' name=ID '=' value=Expression ';';
@@ -31,7 +43,7 @@ Series:
 Property:
     name=PropertyName '=' value=Expression ';';
 
-PropertyName returns string: ID | 'width' | 'height' | 'style';
+PropertyName returns string: ID | 'width' | 'height' | 'style' | 'text' | 'action';
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');
@@ -50,7 +62,22 @@ Side returns string:
     'top' | 'right' | 'bottom' | 'left';
 
 Expression:
-    Addition;
+    Conditional;
+
+Conditional infers Expression:
+    LogicalOr ({infer ConditionalExpression.condition=current} '?' yes=Expression ':' no=Expression)?;
+
+LogicalOr infers Expression:
+    LogicalAnd ({infer Binary.left=current} operator='||' right=LogicalAnd)*;
+
+LogicalAnd infers Expression:
+    Equality ({infer Binary.left=current} operator='&&' right=Equality)*;
+
+Equality infers Expression:
+    Comparison ({infer Binary.left=current} operator=('==' | '!=') right=Comparison)*;
+
+Comparison infers Expression:
+    Addition ({infer Binary.left=current} operator=('<' | '<=' | '>' | '>=') right=Addition)*;
 
 Addition infers Expression:
     Multiplication ({infer Binary.left=current} operator=('+' | '-') right=Multiplication)*;
@@ -59,7 +86,7 @@ Multiplication infers Expression:
     Unary ({infer Binary.left=current} operator=('*' | '/' | '%') right=Unary)*;
 
 Unary infers Expression:
-    {infer Negation} '-' operand=Unary | Postfix;
+    {infer Negation} '-' operand=Unary | {infer LogicalNot} '!' operand=Unary | Postfix;
 
 Postfix infers Expression:
     Primary ({infer MapExpression.source=current} '.' 'map' '(' parameter=ID '=>' body=Expression ')')*;
