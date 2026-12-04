@@ -175,3 +175,15 @@ test('numeric playback is bounded and only supported by sliders', () => {
     assert.throws(() => renderDiagramFigure(JSON.stringify(invalid), 'en', 'invalid-clock'), /Diagram/);
   }
 });
+
+test('math schema allows literal and computed formulas only on math elements', () => {
+  for (const latex of ['\\frac{1}{2}', { $concat: ['x^', { $var: 'value' }] }]) {
+    const doc = { ...control('number', { min: 1, max: 3, default: 2 }), body: { kind: 'math', latex } };
+    assertSchema(doc, true, 'formula');
+    assert.match(renderDiagramSvg(JSON.stringify(doc)), /role="img"/);
+  }
+  for (const body of [{ kind: 'math' }, { kind: 'math', latex: '' }, { kind: 'math', latex: 'x', text: 'ordinary text' }, { kind: 'node', latex: 'x' }]) {
+    assertSchema({ body }, false, 'invalid formula');
+    assert.throws(() => renderDiagramSvg(JSON.stringify({ body })), /Diagram/);
+  }
+});
