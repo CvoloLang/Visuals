@@ -4,7 +4,7 @@ import type { Connection } from 'vscode-languageserver';
 import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.ts';
 import { compileVisuals } from './compiler.ts';
 import { VisualsCompletionProvider } from './completion.ts';
-import { VisualsDefinitionProvider, VisualsHoverProvider } from './navigation.ts';
+import { VisualsDefinitionProvider, VisualsHoverProvider, VisualsReferencesProvider, VisualsRenameProvider } from './navigation.ts';
 
 export function startVisualsServer(connection: Connection) {
     const shared = inject(createDefaultSharedModule({ connection, ...EmptyFileSystem }), VisualsGeneratedSharedModule);
@@ -12,7 +12,9 @@ export function startVisualsServer(connection: Connection) {
         lsp: {
             CompletionProvider: services => new VisualsCompletionProvider(services),
             DefinitionProvider: () => new VisualsDefinitionProvider(),
-            HoverProvider: () => new VisualsHoverProvider()
+            HoverProvider: () => new VisualsHoverProvider(),
+            ReferencesProvider: () => new VisualsReferencesProvider(),
+            RenameProvider: () => new VisualsRenameProvider()
         }
     });
     shared.ServiceRegistry.register(services);
