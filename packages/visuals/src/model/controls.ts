@@ -11,7 +11,7 @@ export type NumberWindows = Record<string, { rowOffset: number; columnOffset: nu
 export type State = Record<string, Scalar | Scalar[] | FieldRow[] | NumberGrid>;
 export type Option = { label: string; value: string | number };
 export type ChoiceControl = { kind: 'tabs' | 'select' | 'steps'; id: string; label: string; options: Option[]; default: string | number; playback?: PlaybackOptions };
-export type RangeControl = { id: string; label: string; min: number; max: number; step: number; default: number } & ({ kind: 'slider' } | { kind: 'number' });
+export type RangeControl = { id: string; label: string; min: number; max: number; step: number; default: number } & ({ kind: 'slider'; playbackRate?: number } | { kind: 'number' });
 export type ControlConditions = {
   visibleWhen?: unknown;
   enabledWhen?: unknown;
@@ -38,12 +38,16 @@ export function controlsFrom(value: unknown): Control[] {
     if (item.kind === 'fields') return { ...parseFieldControl(item,id,label), ...conditions };
     if (item.kind === 'toggle' || item.kind === 'text' || item.kind === 'list') return { ...parseValueControl(item, id, label), ...conditions };
     if (item.kind === 'slider' || item.kind === 'number') {
-      allowed(item, ['kind','id','label','min','max','step','default'], 'slider');
+      allowed(item, ['kind','id','label','min','max','step','default', ...(item.kind === 'slider' ? ['playbackRate'] : [])], 'slider');
       const min = finite(item.min, 'min'), max = finite(item.max, 'max'), step = finite(item.step ?? 1, 'step');
       const initial = finite(item.default, 'default');
       if (max <= min || step <= 0 || initial < min || initial > max || !onStep(initial,min,step) ||
         !onStep(max,min,step) || (max-min)/step > 1000000) fail('invalid slider range or default');
-      return { kind: item.kind, id, label, min, max, step, default:initial, ...conditions };
+      const playbackRate = item.playbackRate === undefined ? undefined : finite(item.playbackRate, 'playbackRate');
+      if (playbackRate !== undefined && (playbackRate < .001 || playbackRate > 1000)) fail('playbackRate must be .001–1000 units per second');
+      return item.kind === 'slider'
+        ? { kind: 'slider', id, label, min, max, step, default:initial, ...(playbackRate === undefined ? {} : { playbackRate }), ...conditions }
+        : { kind: 'number', id, label, min, max, step, default:initial, ...conditions };
     }
     if (item.kind !== 'tabs' && item.kind !== 'select' && item.kind !== 'steps') fail('unknown control kind');
     allowed(item, ['kind','id','label','options','default', ...(item.kind === 'steps' ? ['playback'] : [])], 'choice');
