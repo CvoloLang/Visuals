@@ -4354,6 +4354,2065 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
 }
 ```
 
+## Adelaide's assets and available funds
+
+Five numeric controls, computed metrics and a proportional stacked strip. Free funds cannot be negative; inconsistent cash is capped at asset value, and zero assets never cause division by zero.
+
+```diagram
+{
+  "title": "Adelaide's assets and available funds",
+  "caption": "Illustrative monetary model. Asset value is not the same as freely available cash.",
+  "controls": [
+    {
+      "kind": "number",
+      "id": "assets",
+      "label": "Asset value",
+      "min": 0,
+      "max": 2000000,
+      "step": 1000,
+      "default": 1000000
+    },
+    {
+      "kind": "number",
+      "id": "cash",
+      "label": "Available cash",
+      "min": 0,
+      "max": 2000000,
+      "step": 1000,
+      "default": 120000
+    },
+    {
+      "kind": "number",
+      "id": "obligations",
+      "label": "Obligations",
+      "min": 0,
+      "max": 2000000,
+      "step": 1000,
+      "default": 35000
+    },
+    {
+      "kind": "number",
+      "id": "reserve",
+      "label": "Personal reserve",
+      "min": 0,
+      "max": 2000000,
+      "step": 1000,
+      "default": 45000
+    },
+    {
+      "kind": "number",
+      "id": "project",
+      "label": "Project cost",
+      "min": 0,
+      "max": 2000000,
+      "step": 1000,
+      "default": 65000
+    }
+  ],
+  "actions": [
+    {
+      "id": "reset",
+      "label": "Reset values",
+      "updates": [
+        {
+          "target": "assets",
+          "op": "reset"
+        },
+        {
+          "target": "cash",
+          "op": "reset"
+        },
+        {
+          "target": "obligations",
+          "op": "reset"
+        },
+        {
+          "target": "reserve",
+          "op": "reset"
+        },
+        {
+          "target": "project",
+          "op": "reset"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "available": {
+      "$op": "min",
+      "args": [
+        {
+          "$var": "assets"
+        },
+        {
+          "$var": "cash"
+        }
+      ]
+    },
+    "committed": {
+      "$op": "add",
+      "args": [
+        {
+          "$var": "obligations"
+        },
+        {
+          "$var": "reserve"
+        }
+      ]
+    },
+    "reserved": {
+      "$op": "min",
+      "args": [
+        {
+          "$ref": "available"
+        },
+        {
+          "$ref": "committed"
+        }
+      ]
+    },
+    "free": {
+      "$op": "max",
+      "args": [
+        0,
+        {
+          "$op": "sub",
+          "args": [
+            {
+              "$ref": "available"
+            },
+            {
+              "$ref": "committed"
+            }
+          ]
+        }
+      ]
+    },
+    "shortfall": {
+      "$op": "max",
+      "args": [
+        0,
+        {
+          "$op": "sub",
+          "args": [
+            {
+              "$var": "project"
+            },
+            {
+              "$ref": "free"
+            }
+          ]
+        }
+      ]
+    },
+    "other": {
+      "$op": "sub",
+      "args": [
+        {
+          "$var": "assets"
+        },
+        {
+          "$ref": "available"
+        }
+      ]
+    },
+    "freeWidth": {
+      "$if": {
+        "$op": "gt",
+        "args": [
+          {
+            "$var": "assets"
+          },
+          0
+        ]
+      },
+      "then": {
+        "$op": "mul",
+        "args": [
+          520,
+          {
+            "$op": "div",
+            "args": [
+              {
+                "$ref": "free"
+              },
+              {
+                "$var": "assets"
+              }
+            ]
+          }
+        ]
+      },
+      "else": 0
+    },
+    "reservedWidth": {
+      "$if": {
+        "$op": "gt",
+        "args": [
+          {
+            "$var": "assets"
+          },
+          0
+        ]
+      },
+      "then": {
+        "$op": "mul",
+        "args": [
+          520,
+          {
+            "$op": "div",
+            "args": [
+              {
+                "$ref": "reserved"
+              },
+              {
+                "$var": "assets"
+              }
+            ]
+          }
+        ]
+      },
+      "else": 0
+    },
+    "otherWidth": {
+      "$if": {
+        "$op": "gt",
+        "args": [
+          {
+            "$var": "assets"
+          },
+          0
+        ]
+      },
+      "then": {
+        "$op": "max",
+        "args": [
+          0,
+          {
+            "$op": "sub",
+            "args": [
+              520,
+              {
+                "$op": "add",
+                "args": [
+                  {
+                    "$ref": "freeWidth"
+                  },
+                  {
+                    "$ref": "reservedWidth"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "else": 0
+    }
+  },
+  "body": {
+    "kind": "column",
+    "gap": 8,
+    "children": [
+      {
+        "kind": "row",
+        "gap": 12,
+        "children": [
+          {
+            "kind": "metric",
+            "id": "free",
+            "title": "Free funds",
+            "code": {
+              "$format": "number",
+              "value": {
+                "$ref": "free"
+              },
+              "digits": 0
+            },
+            "width": 248,
+            "style": {
+              "fontSize": 14,
+              "valueSize": 24,
+              "padding": 8
+            }
+          },
+          {
+            "kind": "metric",
+            "id": "shortfall",
+            "title": "Funding shortfall",
+            "code": {
+              "$format": "number",
+              "value": {
+                "$ref": "shortfall"
+              },
+              "digits": 0
+            },
+            "width": 248,
+            "style": {
+              "fontSize": 14,
+              "valueSize": 24,
+              "padding": 8,
+              "textColor": {
+                "$if": {
+                  "$op": "gt",
+                  "args": [
+                    {
+                      "$ref": "shortfall"
+                    },
+                    0
+                  ]
+                },
+                "then": "#D85858",
+                "else": "#459879"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "canvas",
+        "width": 520,
+        "height": 48,
+        "children": [
+          {
+            "kind": "polygon",
+            "id": "free-share",
+            "x": 0,
+            "y": 6,
+            "points": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": {
+                  "$ref": "freeWidth"
+                },
+                "y": 0
+              },
+              {
+                "x": {
+                  "$ref": "freeWidth"
+                },
+                "y": 12
+              },
+              {
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "style": {
+              "fill": "#6A9D89",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            },
+            "description": {
+              "$concat": [
+                "Free: ",
+                {
+                  "$format": "number",
+                  "value": {
+                    "$ref": "free"
+                  },
+                  "digits": 0
+                }
+              ]
+            }
+          },
+          {
+            "kind": "polygon",
+            "id": "reserved-share",
+            "x": {
+              "$ref": "freeWidth"
+            },
+            "y": 6,
+            "points": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": {
+                  "$ref": "reservedWidth"
+                },
+                "y": 0
+              },
+              {
+                "x": {
+                  "$ref": "reservedWidth"
+                },
+                "y": 12
+              },
+              {
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "style": {
+              "fill": "#B2945E",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            },
+            "description": {
+              "$concat": [
+                "Reserved: ",
+                {
+                  "$format": "number",
+                  "value": {
+                    "$ref": "reserved"
+                  },
+                  "digits": 0
+                }
+              ]
+            }
+          },
+          {
+            "kind": "polygon",
+            "id": "other-share",
+            "x": {
+              "$op": "add",
+              "args": [
+                {
+                  "$ref": "freeWidth"
+                },
+                {
+                  "$ref": "reservedWidth"
+                }
+              ]
+            },
+            "y": 6,
+            "points": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": {
+                  "$ref": "otherWidth"
+                },
+                "y": 0
+              },
+              {
+                "x": {
+                  "$ref": "otherWidth"
+                },
+                "y": 12
+              },
+              {
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "style": {
+              "fill": "#959BA5",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            },
+            "description": {
+              "$concat": [
+                "Other assets: ",
+                {
+                  "$format": "number",
+                  "value": {
+                    "$ref": "other"
+                  },
+                  "digits": 0
+                }
+              ]
+            }
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 29,
+            "width": 10,
+            "height": 10,
+            "style": {
+              "fill": "#6A9D89",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            }
+          },
+          {
+            "kind": "text",
+            "text": "Free",
+            "width": 150,
+            "style": {
+              "fontSize": 12,
+              "padding": 0,
+              "textAlign": "start"
+            },
+            "x": 16,
+            "y": 25
+          },
+          {
+            "kind": "rect",
+            "x": 156,
+            "y": 29,
+            "width": 10,
+            "height": 10,
+            "style": {
+              "fill": "#B2945E",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            }
+          },
+          {
+            "kind": "text",
+            "text": "Reserved",
+            "width": 178,
+            "style": {
+              "fontSize": 12,
+              "padding": 0,
+              "textAlign": "start"
+            },
+            "x": 172,
+            "y": 25
+          },
+          {
+            "kind": "rect",
+            "x": 348,
+            "y": 29,
+            "width": 10,
+            "height": 10,
+            "style": {
+              "fill": "#959BA5",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            }
+          },
+          {
+            "kind": "text",
+            "text": "Other assets",
+            "width": 150,
+            "style": {
+              "fontSize": 12,
+              "padding": 0,
+              "textAlign": "start"
+            },
+            "x": 364,
+            "y": 25
+          }
+        ]
+      },
+      {
+        "kind": "text",
+        "text": {
+          "$if": {
+            "$op": "gt",
+            "args": [
+              {
+                "$var": "cash"
+              },
+              {
+                "$var": "assets"
+              }
+            ]
+          },
+          "then": "Cash exceeds assets: the model uses only the asset value.",
+          "else": {
+            "$if": {
+              "$op": "gt",
+              "args": [
+                {
+                  "$ref": "committed"
+                },
+                {
+                  "$ref": "available"
+                }
+              ]
+            },
+            "then": "Obligations and reserve exceed available cash.",
+            "else": {
+              "$if": {
+                "$op": "gt",
+                "args": [
+                  {
+                    "$ref": "shortfall"
+                  },
+                  0
+                ]
+              },
+              "then": "The project requires additional funds.",
+              "else": "Free funds cover the project."
+            }
+          }
+        },
+        "width": 520,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        }
+      }
+    ]
+  }
+}
+```
+
+## Esme Clark's week
+
+Six segments total exactly 168 hours. The slider divides creative time while preserving its 18-hour total.
+
+```diagram
+{
+  "title": "Esme Clark's week",
+  "caption": "168 hours in a week. The slider divides the remaining 18 hours without changing the total time budget.",
+  "controls": [
+    {
+      "kind": "slider",
+      "id": "bookHours",
+      "label": "Hours for own book",
+      "min": 0,
+      "max": 18,
+      "step": 1,
+      "default": 10
+    }
+  ],
+  "body": {
+    "kind": "column",
+    "gap": 8,
+    "children": [
+      {
+        "kind": "canvas",
+        "width": 520,
+        "height": 208,
+        "children": [
+          {
+            "kind": "polygon",
+            "id": "hours-0",
+            "x": 0,
+            "y": 3,
+            "points": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 173.33333333333334,
+                "y": 0
+              },
+              {
+                "x": 173.33333333333334,
+                "y": 12
+              },
+              {
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "style": {
+              "fill": "#8595AE",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            },
+            "description": {
+              "$concat": [
+                "Sleep",
+                ": ",
+                56,
+                " h"
+              ]
+            }
+          },
+          {
+            "kind": "polygon",
+            "id": "hours-1",
+            "x": 173.33333333333334,
+            "y": 3,
+            "points": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 117.61904761904762,
+                "y": 0
+              },
+              {
+                "x": 117.61904761904762,
+                "y": 12
+              },
+              {
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "style": {
+              "fill": "#B2945E",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            },
+            "description": {
+              "$concat": [
+                "Paid work",
+                ": ",
+                38,
+                " h"
+              ]
+            }
+          },
+          {
+            "kind": "polygon",
+            "id": "hours-2",
+            "x": 290.95238095238096,
+            "y": 3,
+            "points": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 21.666666666666668,
+                "y": 0
+              },
+              {
+                "x": 21.666666666666668,
+                "y": 12
+              },
+              {
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "style": {
+              "fill": "#959BA5",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            },
+            "description": {
+              "$concat": [
+                "Travel",
+                ": ",
+                7,
+                " h"
+              ]
+            }
+          },
+          {
+            "kind": "polygon",
+            "id": "hours-3",
+            "x": 312.6190476190476,
+            "y": 3,
+            "points": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 77.38095238095238,
+                "y": 0
+              },
+              {
+                "x": 77.38095238095238,
+                "y": 12
+              },
+              {
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "style": {
+              "fill": "#A58CB6",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            },
+            "description": {
+              "$concat": [
+                "Household and duties",
+                ": ",
+                25,
+                " h"
+              ]
+            }
+          },
+          {
+            "kind": "polygon",
+            "id": "hours-4",
+            "x": 390,
+            "y": 3,
+            "points": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 74.28571428571429,
+                "y": 0
+              },
+              {
+                "x": 74.28571428571429,
+                "y": 12
+              },
+              {
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "style": {
+              "fill": "#6A9D89",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            },
+            "description": {
+              "$concat": [
+                "Leisure and meetings",
+                ": ",
+                24,
+                " h"
+              ]
+            }
+          },
+          {
+            "kind": "polygon",
+            "id": "hours-5",
+            "x": 464.2857142857143,
+            "y": 3,
+            "points": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 55.714285714285715,
+                "y": 0
+              },
+              {
+                "x": 55.714285714285715,
+                "y": 12
+              },
+              {
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "style": {
+              "fill": "#5893B0",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            },
+            "description": {
+              "$concat": [
+                "Creative work and commissions",
+                ": ",
+                18,
+                " h"
+              ]
+            }
+          },
+          {
+            "kind": "circle",
+            "x": 1,
+            "y": 25,
+            "width": 10,
+            "style": {
+              "fill": "#8595AE",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            }
+          },
+          {
+            "kind": "text",
+            "text": "Sleep",
+            "width": 420,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "start"
+            },
+            "x": 18,
+            "y": 20
+          },
+          {
+            "kind": "text",
+            "text": "56 h",
+            "width": 70,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "end"
+            },
+            "x": 448,
+            "y": 20
+          },
+          {
+            "kind": "circle",
+            "x": 1,
+            "y": 55,
+            "width": 10,
+            "style": {
+              "fill": "#B2945E",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            }
+          },
+          {
+            "kind": "text",
+            "text": "Paid work",
+            "width": 420,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "start"
+            },
+            "x": 18,
+            "y": 50
+          },
+          {
+            "kind": "text",
+            "text": "38 h",
+            "width": 70,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "end"
+            },
+            "x": 448,
+            "y": 50
+          },
+          {
+            "kind": "circle",
+            "x": 1,
+            "y": 85,
+            "width": 10,
+            "style": {
+              "fill": "#959BA5",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            }
+          },
+          {
+            "kind": "text",
+            "text": "Travel",
+            "width": 420,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "start"
+            },
+            "x": 18,
+            "y": 80
+          },
+          {
+            "kind": "text",
+            "text": "7 h",
+            "width": 70,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "end"
+            },
+            "x": 448,
+            "y": 80
+          },
+          {
+            "kind": "circle",
+            "x": 1,
+            "y": 115,
+            "width": 10,
+            "style": {
+              "fill": "#A58CB6",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            }
+          },
+          {
+            "kind": "text",
+            "text": "Household and duties",
+            "width": 420,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "start"
+            },
+            "x": 18,
+            "y": 110
+          },
+          {
+            "kind": "text",
+            "text": "25 h",
+            "width": 70,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "end"
+            },
+            "x": 448,
+            "y": 110
+          },
+          {
+            "kind": "circle",
+            "x": 1,
+            "y": 145,
+            "width": 10,
+            "style": {
+              "fill": "#6A9D89",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            }
+          },
+          {
+            "kind": "text",
+            "text": "Leisure and meetings",
+            "width": 420,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "start"
+            },
+            "x": 18,
+            "y": 140
+          },
+          {
+            "kind": "text",
+            "text": "24 h",
+            "width": 70,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "end"
+            },
+            "x": 448,
+            "y": 140
+          },
+          {
+            "kind": "circle",
+            "x": 1,
+            "y": 175,
+            "width": 10,
+            "style": {
+              "fill": "#5893B0",
+              "fillOpacity": 1,
+              "strokeWidth": 0
+            }
+          },
+          {
+            "kind": "text",
+            "text": "Creative work and commissions",
+            "width": 420,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "start"
+            },
+            "x": 18,
+            "y": 170
+          },
+          {
+            "kind": "text",
+            "text": "18 h",
+            "width": 70,
+            "style": {
+              "fontSize": 13,
+              "padding": 0,
+              "textAlign": "end"
+            },
+            "x": 448,
+            "y": 170
+          }
+        ]
+      },
+      {
+        "kind": "row",
+        "gap": 12,
+        "children": [
+          {
+            "kind": "metric",
+            "id": "own-book",
+            "title": "Own book",
+            "code": {
+              "$concat": [
+                {
+                  "$format": "number",
+                  "value": {
+                    "$var": "bookHours"
+                  },
+                  "digits": 0
+                },
+                " h"
+              ]
+            },
+            "width": 248,
+            "style": {
+              "fontSize": 14,
+              "valueSize": 24,
+              "padding": 8
+            }
+          },
+          {
+            "kind": "metric",
+            "id": "commissions",
+            "title": "Commissions",
+            "code": {
+              "$concat": [
+                {
+                  "$format": "number",
+                  "value": {
+                    "$op": "sub",
+                    "args": [
+                      18,
+                      {
+                        "$var": "bookHours"
+                      }
+                    ]
+                  },
+                  "digits": 0
+                },
+                " h"
+              ]
+            },
+            "width": 248,
+            "style": {
+              "fontSize": 14,
+              "valueSize": 24,
+              "padding": 8
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+## Interactive chronology
+
+A single slider recomputes nine relative dates as T0 minus an offset. Three historical events remain fixed.
+
+```diagram
+{
+  "title": "Interactive chronology",
+  "caption": "The notional T0 changes relative dates only. Historical dates remain fixed.",
+  "controls": [
+    {
+      "kind": "slider",
+      "id": "year",
+      "label": "Notional present year T0",
+      "min": 2020,
+      "max": 2040,
+      "step": 1,
+      "default": 2034
+    }
+  ],
+  "body": {
+    "kind": "canvas",
+    "width": 590,
+    "height": 555,
+    "children": [
+      {
+        "kind": "text",
+        "text": "Birth of George Bell",
+        "width": 475,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 4
+      },
+      {
+        "kind": "text",
+        "text": "T−116",
+        "width": 475,
+        "style": {
+          "fontSize": 12,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 23
+      },
+      {
+        "kind": "text",
+        "id": "date-george",
+        "title": {
+          "$format": "number",
+          "value": {
+            "$op": "sub",
+            "args": [
+              {
+                "$var": "year"
+              },
+              116
+            ]
+          },
+          "digits": 0
+        },
+        "x": 490,
+        "y": 4,
+        "width": 96,
+        "style": {
+          "fontSize": 16,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Predecessor school of Aster University",
+        "width": 475,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 49
+      },
+      {
+        "kind": "text",
+        "text": "T−96",
+        "width": 475,
+        "style": {
+          "fontSize": 12,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 68
+      },
+      {
+        "kind": "text",
+        "id": "date-school",
+        "title": {
+          "$format": "number",
+          "value": {
+            "$op": "sub",
+            "args": [
+              {
+                "$var": "year"
+              },
+              96
+            ]
+          },
+          "digits": 0
+        },
+        "x": 490,
+        "y": 49,
+        "width": 96,
+        "style": {
+          "fontSize": 16,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Frost family founders begin life together",
+        "width": 475,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 94
+      },
+      {
+        "kind": "text",
+        "text": "T−70",
+        "width": 475,
+        "style": {
+          "fontSize": 12,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 113
+      },
+      {
+        "kind": "text",
+        "id": "date-founders",
+        "title": {
+          "$format": "number",
+          "value": {
+            "$op": "sub",
+            "args": [
+              {
+                "$var": "year"
+              },
+              70
+            ]
+          },
+          "digits": 0
+        },
+        "x": 490,
+        "y": 94,
+        "width": 96,
+        "style": {
+          "fontSize": 16,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Elias's research paper",
+        "width": 475,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 139
+      },
+      {
+        "kind": "text",
+        "text": "T−30",
+        "width": 475,
+        "style": {
+          "fontSize": 12,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 158
+      },
+      {
+        "kind": "text",
+        "id": "date-paper",
+        "title": {
+          "$format": "number",
+          "value": {
+            "$op": "sub",
+            "args": [
+              {
+                "$var": "year"
+              },
+              30
+            ]
+          },
+          "digits": 0
+        },
+        "x": 490,
+        "y": 139,
+        "width": 96,
+        "style": {
+          "fontSize": 16,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Meridian Research Forum",
+        "width": 475,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 184
+      },
+      {
+        "kind": "text",
+        "text": "T−28",
+        "width": 475,
+        "style": {
+          "fontSize": 12,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 203
+      },
+      {
+        "kind": "text",
+        "id": "date-forum",
+        "title": {
+          "$format": "number",
+          "value": {
+            "$op": "sub",
+            "args": [
+              {
+                "$var": "year"
+              },
+              28
+            ]
+          },
+          "digits": 0
+        },
+        "x": 490,
+        "y": 184,
+        "width": 96,
+        "style": {
+          "fontSize": 16,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Victor and Dorian meet",
+        "width": 475,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 229
+      },
+      {
+        "kind": "text",
+        "text": "T−20",
+        "width": 475,
+        "style": {
+          "fontSize": 12,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 248
+      },
+      {
+        "kind": "text",
+        "id": "date-meeting",
+        "title": {
+          "$format": "number",
+          "value": {
+            "$op": "sub",
+            "args": [
+              {
+                "$var": "year"
+              },
+              20
+            ]
+          },
+          "digits": 0
+        },
+        "x": 490,
+        "y": 229,
+        "width": 96,
+        "style": {
+          "fontSize": 16,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Margaret's inheritance",
+        "width": 475,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 274
+      },
+      {
+        "kind": "text",
+        "text": "T−17",
+        "width": 475,
+        "style": {
+          "fontSize": 12,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 293
+      },
+      {
+        "kind": "text",
+        "id": "date-inheritance",
+        "title": {
+          "$format": "number",
+          "value": {
+            "$op": "sub",
+            "args": [
+              {
+                "$var": "year"
+              },
+              17
+            ]
+          },
+          "digits": 0
+        },
+        "x": 490,
+        "y": 274,
+        "width": 96,
+        "style": {
+          "fontSize": 16,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Vale Institute",
+        "width": 475,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 319
+      },
+      {
+        "kind": "text",
+        "text": "T−14",
+        "width": 475,
+        "style": {
+          "fontSize": 12,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 338
+      },
+      {
+        "kind": "text",
+        "id": "date-institute",
+        "title": {
+          "$format": "number",
+          "value": {
+            "$op": "sub",
+            "args": [
+              {
+                "$var": "year"
+              },
+              14
+            ]
+          },
+          "digits": 0
+        },
+        "x": 490,
+        "y": 319,
+        "width": 96,
+        "style": {
+          "fontSize": 16,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Clara and Adelaide meet",
+        "width": 475,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 364
+      },
+      {
+        "kind": "text",
+        "text": "T−8",
+        "width": 475,
+        "style": {
+          "fontSize": 12,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 383
+      },
+      {
+        "kind": "text",
+        "id": "date-friends",
+        "title": {
+          "$format": "number",
+          "value": {
+            "$op": "sub",
+            "args": [
+              {
+                "$var": "year"
+              },
+              8
+            ]
+          },
+          "digits": 0
+        },
+        "x": 490,
+        "y": 364,
+        "width": 96,
+        "style": {
+          "fontSize": 16,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "line",
+        "x": 4,
+        "y": 412,
+        "points": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 582,
+            "y": 0
+          }
+        ],
+        "style": {
+          "strokeOpacity": 0.4,
+          "strokeWidth": 1
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Historical dates do not change.",
+        "width": 582,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 425
+      },
+      {
+        "kind": "text",
+        "text": "Human Genome Project",
+        "width": 430,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 455
+      },
+      {
+        "kind": "text",
+        "id": "history-0",
+        "title": "2003",
+        "width": 135,
+        "x": 451,
+        "y": 455,
+        "style": {
+          "fontSize": 14,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Financial crisis",
+        "width": 430,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 483
+      },
+      {
+        "kind": "text",
+        "id": "history-1",
+        "title": "2007–2009",
+        "width": 135,
+        "x": 451,
+        "y": 483,
+        "style": {
+          "fontSize": 14,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      },
+      {
+        "kind": "text",
+        "text": "COVID-19: WHO pandemic characterization",
+        "width": 430,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        },
+        "x": 4,
+        "y": 511
+      },
+      {
+        "kind": "text",
+        "id": "history-2",
+        "title": "2020",
+        "width": 135,
+        "x": 451,
+        "y": 511,
+        "style": {
+          "fontSize": 14,
+          "padding": 0,
+          "textAlign": "end"
+        }
+      }
+    ]
+  }
+}
+```
+
+## Comparing independent measurements
+
+Compute the absolute difference, combined uncertainty, normalized difference and k = 2 threshold. `digits` retains a specified number of decimal places. The formula uses plain text rather than LaTeX.
+
+```diagram
+{
+  "title": "Comparing independent measurements",
+  "caption": "The model assumes independent uncertainties and measurement of the same quantity. It does not establish object authenticity.",
+  "controls": [
+    {
+      "kind": "number",
+      "id": "a",
+      "label": "Measurement A, mm",
+      "min": 0,
+      "max": 1000,
+      "step": 0.01,
+      "default": 100.12
+    },
+    {
+      "kind": "number",
+      "id": "b",
+      "label": "Measurement B, mm",
+      "min": 0,
+      "max": 1000,
+      "step": 0.01,
+      "default": 100.29
+    },
+    {
+      "kind": "number",
+      "id": "ua",
+      "label": "Uncertainty A, mm",
+      "min": 0,
+      "max": 10,
+      "step": 0.01,
+      "default": 0.08
+    },
+    {
+      "kind": "number",
+      "id": "ub",
+      "label": "Uncertainty B, mm",
+      "min": 0,
+      "max": 10,
+      "step": 0.01,
+      "default": 0.1
+    }
+  ],
+  "actions": [
+    {
+      "id": "reset",
+      "label": "Reset values",
+      "updates": [
+        {
+          "target": "a",
+          "op": "reset"
+        },
+        {
+          "target": "b",
+          "op": "reset"
+        },
+        {
+          "target": "ua",
+          "op": "reset"
+        },
+        {
+          "target": "ub",
+          "op": "reset"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "delta": {
+      "$op": "abs",
+      "args": [
+        {
+          "$op": "sub",
+          "args": [
+            {
+              "$var": "a"
+            },
+            {
+              "$var": "b"
+            }
+          ]
+        }
+      ]
+    },
+    "combined": {
+      "$op": "sqrt",
+      "args": [
+        {
+          "$op": "add",
+          "args": [
+            {
+              "$op": "pow",
+              "args": [
+                {
+                  "$var": "ua"
+                },
+                2
+              ]
+            },
+            {
+              "$op": "pow",
+              "args": [
+                {
+                  "$var": "ub"
+                },
+                2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "limit": {
+      "$op": "mul",
+      "args": [
+        2,
+        {
+          "$ref": "combined"
+        }
+      ]
+    }
+  },
+  "body": {
+    "kind": "column",
+    "gap": 8,
+    "children": [
+      {
+        "kind": "text",
+        "title": "u_d = √(u_A² + u_B²)",
+        "width": 520,
+        "style": {
+          "fontSize": 18,
+          "padding": 8
+        }
+      },
+      {
+        "kind": "row",
+        "gap": 12,
+        "children": [
+          {
+            "kind": "metric",
+            "id": "difference",
+            "title": "Measurement difference",
+            "code": {
+              "$concat": [
+                {
+                  "$format": "number",
+                  "value": {
+                    "$ref": "delta"
+                  },
+                  "digits": 4
+                },
+                " mm"
+              ]
+            },
+            "width": 248,
+            "style": {
+              "fontSize": 14,
+              "valueSize": 24,
+              "padding": 8
+            }
+          },
+          {
+            "kind": "metric",
+            "id": "uncertainty",
+            "title": "Combined uncertainty",
+            "code": {
+              "$concat": [
+                {
+                  "$format": "number",
+                  "value": {
+                    "$ref": "combined"
+                  },
+                  "digits": 4
+                },
+                " mm"
+              ]
+            },
+            "width": 248,
+            "style": {
+              "fontSize": 14,
+              "valueSize": 24,
+              "padding": 8
+            }
+          }
+        ]
+      },
+      {
+        "kind": "row",
+        "gap": 12,
+        "children": [
+          {
+            "kind": "metric",
+            "id": "normalized",
+            "title": "Normalized difference",
+            "code": {
+              "$if": {
+                "$op": "gt",
+                "args": [
+                  {
+                    "$ref": "combined"
+                  },
+                  0
+                ]
+              },
+              "then": {
+                "$format": "number",
+                "value": {
+                  "$op": "div",
+                  "args": [
+                    {
+                      "$ref": "delta"
+                    },
+                    {
+                      "$ref": "combined"
+                    }
+                  ]
+                },
+                "digits": 3
+              },
+              "else": "—"
+            },
+            "width": 248,
+            "style": {
+              "fontSize": 14,
+              "valueSize": 24,
+              "padding": 8
+            }
+          },
+          {
+            "kind": "metric",
+            "id": "boundary",
+            "title": "Comparison threshold (k = 2)",
+            "code": {
+              "$concat": [
+                {
+                  "$format": "number",
+                  "value": {
+                    "$ref": "limit"
+                  },
+                  "digits": 4
+                },
+                " mm"
+              ]
+            },
+            "width": 248,
+            "style": {
+              "fontSize": 14,
+              "valueSize": 24,
+              "padding": 8
+            }
+          }
+        ]
+      },
+      {
+        "kind": "text",
+        "text": {
+          "$if": {
+            "$op": "eq",
+            "args": [
+              {
+                "$ref": "combined"
+              },
+              0
+            ]
+          },
+          "then": "Normalized difference is undefined for zero uncertainty.",
+          "else": {
+            "$if": {
+              "$op": "lte",
+              "args": [
+                {
+                  "$ref": "delta"
+                },
+                {
+                  "$ref": "limit"
+                }
+              ]
+            },
+            "then": "The difference does not exceed the comparison threshold.",
+            "else": "The difference exceeds the comparison threshold."
+          }
+        },
+        "width": 520,
+        "style": {
+          "fontSize": 13,
+          "padding": 0,
+          "textAlign": "start"
+        }
+      }
+    ]
+  }
+}
+```
+
+## Four independent chronologies
+
+The built-in `timeline` renders intervals on a common numeric axis. Years are illustrative positions, not established dates.
+
+```diagram
+{
+  "title": "Four independent chronologies",
+  "caption": "Illustrative numeric interval coordinates, not canonical dates.",
+  "body": {
+    "kind": "chart",
+    "id": "histories",
+    "chartType": "timeline",
+    "width": 600,
+    "height": 280,
+    "xDomain": [
+      1500,
+      2026
+    ],
+    "intervals": [
+      {
+        "id": "history-0",
+        "label": "Family",
+        "start": 1500,
+        "end": 2026,
+        "style": {
+          "fill": "#B2945E",
+          "stroke": "#B2945E"
+        }
+      },
+      {
+        "id": "history-1",
+        "label": "Capital",
+        "start": 1600,
+        "end": 2026,
+        "style": {
+          "fill": "#6A9D89",
+          "stroke": "#6A9D89"
+        }
+      },
+      {
+        "id": "history-2",
+        "label": "Vertex",
+        "start": 1720,
+        "end": 2026,
+        "style": {
+          "fill": "#A58CB6",
+          "stroke": "#A58CB6"
+        }
+      },
+      {
+        "id": "history-3",
+        "label": "Halyard",
+        "start": 1900,
+        "end": 2026,
+        "style": {
+          "fill": "#5893B0",
+          "stroke": "#5893B0"
+        }
+      }
+    ]
+  }
+}
+```
+
 ## More examples
 
 Sections 3.4–3.6 cover editors, memory and motion. 3.7–3.9 cover state, components and inspection. 3.12–3.14 cover collections, architecture, algorithms and trees. 3.15–3.16 cover free placement, Git-like history and connections. 3.17–3.19 cover eight chart types and embedded images. For integration outside Book, use the `@cvolo/visuals` package README and JSON Schema.
