@@ -4,7 +4,12 @@
   import SourceEditor from '$lib/visuals/SourceEditor.svelte';
   import { Braces, Copy, FileCode, PanelLeft, Redo2, Undo2, ArrowLeftRight, BookOpen, RotateCcw } from '@lucide/svelte';
   import { base } from '$app/paths';
-  import { convertDiagramDocument, readDiagramFence, normalizeDiagramDocument, type DiagramFormat } from '../../../scripts/lib/diagram-formats.ts';
+  import { convertDiagramDocument, readDiagramFence, type DiagramFormat } from '../../../scripts/lib/diagram-formats.ts';
+  import { normalizePlaygroundSource, type PlaygroundFormat } from '$lib/visuals/playground-language';
+  import wave from '../../../experiments/visuals-language/examples/wave.cvis?raw';
+  import network from '../../../experiments/visuals-language/examples/network.cvis?raw';
+  import pendulum from '../../../experiments/visuals-language/examples/pendulum.cvis?raw';
+  import counter from '../../../experiments/visuals-language/examples/counter.cvis?raw';
   import { renderDiagramFigure } from '../../../packages/visuals/src/index.ts';
   import { enhanceDiagrams } from '../../../packages/visuals/src/client.ts';
 
@@ -31,14 +36,18 @@
     '[[body.children.series]]', 'id = "value"', 'label = "y"',
     'values = { "$map" = { "$ref" = "samples" }, as = "x", template = { "$op" = "mul", args = [{ "$var" = "a" }, { "$op" = "sin", args = [{ "$var" = "x" }] }] } }'
   ].join('\n');
-  let format = $state<DiagramFormat>('toml');
-  let drafts = $state<Record<DiagramFormat, string>>({ toml, json: JSON.stringify(example, null, 2) });
+  let format = $state<PlaygroundFormat>('toml');
+  let drafts = $state<Record<PlaygroundFormat, string>>({ toml, json: JSON.stringify(example, null, 2), cvis: wave });
   let sourceEditor: ReturnType<typeof SourceEditor> | undefined = $state();
   let split = $state(50);
   let editorPane: HTMLElement;
   let previewPane: HTMLElement;
   let dragging = $state(false);
   let showBuilder = $state(false);
+  let builderVisible = $derived(showBuilder && format !== 'cvis');
+  let dslExample = $state('wave');
+  const dslExamples: Record<string,string> = {wave,network,pendulum,counter};
+  let dslDiagnostic = $state('');
   let locale = $state<'ru' | 'en'>('en');
   let preview = $state<HTMLDivElement>();
   let error = $state('');
@@ -72,26 +81,31 @@
     if (!ready || !host) return;
     checking = true;
     copyStatus = '';
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    dslDiagnostic = '';
+    const timer = window.setTimeout(async () => {
       try {
-        const normalized = normalizeDiagramDocument(source, syntax);
+        const normalized = await normalizePlaygroundSource(source, syntax);
+        if (cancelled) return;
         // The figure renderer validates defaults, finite choices, styles,
         // expressions, geometry and actions before returning safe markup.
-        const html = renderDiagramFigure(normalized, language, 'playground', source, syntax);
+        const html = renderDiagramFigure(normalized, language, 'playground', syntax === 'cvis' ? normalized : source, syntax === 'cvis' ? 'json' : syntax);
         host.innerHTML = html;
         error = '';
         valid = true;
       } catch (cause) {
+        if (cancelled) return;
         error = cause instanceof Error ? cause.message : String(cause);
+        if (syntax === 'cvis') dslDiagnostic = error;
         // Keep the last valid figure visible, clearly marked as stale.
       } finally {
-        checking = false;
+        if (!cancelled) checking = false;
       }
     }, 200);
-    return () => window.clearTimeout(timer);
+    return () => { cancelled = true; window.clearTimeout(timer); };
   });
 
-  function replaceDraft(syntax: DiagramFormat, source: string) {
+  function replaceDraft(syntax: PlaygroundFormat, source: string) {
     drafts[syntax] = source;
   }
 
@@ -115,21 +129,28 @@
     split = event.key === 'Home' ? 25 : event.key === 'End' ? 75 : Math.max(25, Math.min(75, split + (event.key === 'ArrowLeft' ? -5 : 5)));
   }
 
-  function convert() {
-    const target = format === 'json' ? 'toml' : 'json';
+  async function convert(target?: DiagramFormat) {
+    const syntax = format, source = drafts[syntax];
+    const destination = target ?? (syntax === 'json' ? 'toml' : 'json');
     conversionError = '';
     try {
-      replaceDraft(target, convertDiagramDocument(drafts[format], format, target));
-      format = target;
+      const normalized = await normalizePlaygroundSource(source, syntax);
+      const result = convertDiagramDocument(normalized, 'json', destination);
+      if (format !== syntax || drafts[syntax] !== source) return;
+      replaceDraft(destination, result);
+      format = destination;
     } catch (cause) {
-      conversionError = cause instanceof Error ? cause.message : String(cause);
+      if (format === syntax && drafts[syntax] === source) conversionError = cause instanceof Error ? cause.message : String(cause);
     }
   }
 
   async function copyMarkdown() {
     const fence = '\x60\x60\x60';
     try {
-      await navigator.clipboard.writeText(fence + 'diagram ' + format + '\n' + drafts[format] + '\n' + fence);
+      const source = drafts[format], syntax = format;
+      // Book Markdown currently accepts JSON/TOML only.
+      const text = syntax === 'cvis' ? await normalizePlaygroundSource(source, syntax) : source;
+      await navigator.clipboard.writeText(fence + 'diagram ' + (syntax === 'cvis' ? 'json' : syntax) + '\n' + text + '\n' + fence);
       copyStatus = ru ? 'Скопировано' : 'Copied';
     } catch {
       copyStatus = ru ? 'Не удалось скопировать. Выделите исходник вручную.' : 'Copy failed. Select the source manually.';
@@ -138,7 +159,7 @@
 
   function resetExample() {
     conversionError = '';
-    replaceDraft(format, format === 'toml' ? toml : JSON.stringify(example, null, 2));
+    replaceDraft(format, format === 'cvis' ? dslExamples[dslExample] : format === 'toml' ? toml : JSON.stringify(example, null, 2));
   }
 </script>
 
@@ -153,7 +174,7 @@
       <h1 class="whitespace-nowrap font-semibold">{ru ? 'Редактор схем' : 'Visuals Playground'}</h1>
     </div>
     <div class="toolbar-group">
-      <button type="button" class="tool" data-playground-builder aria-pressed={showBuilder} onclick={() => showBuilder = !showBuilder} title={ru ? 'Структура' : 'Structure'}><PanelLeft class="size-4" /><span>{ru ? 'Структура' : 'Structure'}</span></button>
+      <button type="button" class="tool" data-playground-builder disabled={format === "cvis"} aria-pressed={builderVisible} onclick={() => showBuilder = !showBuilder} title={ru ? 'Структура' : 'Structure'}><PanelLeft class="size-4" /><span>{ru ? 'Структура' : 'Structure'}</span></button>
       <span class="toolbar-divider"></span>
       <button type="button" class="tool icon-tool" data-playground-undo onclick={() => sourceEditor?.undo()} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 class="size-4" /></button>
       <button type="button" class="tool icon-tool" data-playground-redo onclick={() => sourceEditor?.redo()} aria-label="Redo" title="Redo"><Redo2 class="size-4" /></button>
@@ -164,14 +185,16 @@
       <select aria-label="Language" bind:value={locale} class="workspace-select"><option value="en">EN</option><option value="ru">RU</option></select>
     </div>
   </div>
-  <div class="workspace-panes" class:with-builder={showBuilder} style:--editor-split={split + 'fr'} style:--preview-split={(100 - split) + 'fr'}>
-    {#if showBuilder}
+  <div class="workspace-panes" class:with-builder={builderVisible} style:--editor-split={split + 'fr'} style:--preview-split={(100 - split) + 'fr'}>
+    {#if builderVisible}
       <aside class="builder-pane">
         <div class="pane-heading"><PanelLeft class="size-4 text-zinc-500" />{ru ? 'Структура' : 'Structure'}</div>
         <div class="builder-scroll">
+          {#if format !== "cvis"}
           {#key format}
             <Builder source={drafts[format]} {format} {locale} onChange={value => replaceDraft(format, value)} />
           {/key}
+          {/if}
         </div>
       </aside>
     {/if}
@@ -182,13 +205,21 @@
           <span class="font-mono text-xs">diagram.{format}</span>
         </div>
         <div class="toolbar-group ml-auto">
-          <select id="visual-format" aria-label={ru ? 'Формат' : 'Format'} bind:value={format} class="workspace-select"><option value="toml">TOML</option><option value="json">JSON</option></select>
-          <button type="button" class="tool icon-tool" data-playground-convert onclick={convert} title={ru ? 'Преобразовать в ' + (format === 'json' ? 'TOML' : 'JSON') : 'Convert to ' + (format === 'json' ? 'TOML' : 'JSON')} aria-label={ru ? 'Преобразовать формат' : 'Convert format'}><ArrowLeftRight class="size-4" /></button>
+          <select id="visual-format" aria-label={ru ? 'Формат' : 'Format'} bind:value={format} class="workspace-select"><option value="toml">TOML</option><option value="json">JSON</option><option value="cvis">CVIS</option></select>
+          {#if format === 'cvis'}
+            <select class="workspace-select" aria-label={ru ? 'Пример DSL' : 'DSL example'} bind:value={dslExample} onchange={resetExample}>
+              <option value="wave">Wave</option><option value="network">Network</option><option value="pendulum">Pendulum</option><option value="counter">Counter</option>
+            </select>
+            <button type="button" class="tool" data-cvis-export="json" onclick={() => convert('json')}>JSON</button>
+            <button type="button" class="tool" data-cvis-export="toml" onclick={() => convert('toml')}>TOML</button>
+          {:else}
+          <button type="button" class="tool icon-tool" data-playground-convert onclick={() => convert()} title={ru ? 'Преобразовать в ' + (format === 'json' ? 'TOML' : 'JSON') : 'Convert to ' + (format === 'json' ? 'TOML' : 'JSON')} aria-label={ru ? 'Преобразовать формат' : 'Convert format'}><ArrowLeftRight class="size-4" /></button>
+          {/if}
           {#if format === 'json'}<button type="button" class="tool icon-tool" onclick={() => sourceEditor?.formatSource()} title={ru ? 'Форматировать JSON' : 'Format JSON'} aria-label="Format JSON"><Braces class="size-4" /></button>{/if}
           <button type="button" class="tool icon-tool" data-playground-copy onclick={copyMarkdown} title={ru ? 'Копировать Markdown' : 'Copy Markdown'} aria-label={ru ? 'Копировать Markdown' : 'Copy Markdown'}><Copy class="size-4" /></button>
         </div>
       </div>
-      <SourceEditor bind:this={sourceEditor} {drafts} {format} {locale} onChange={replaceDraft} />
+      <SourceEditor bind:this={sourceEditor} {drafts} {format} {locale} diagnostic={dslDiagnostic} onChange={replaceDraft} />
       {#if conversionError}<div class="pane-message text-red-600 dark:text-red-400" data-playground-conversion-error role="alert">{conversionError}</div>{/if}
       {#if copyStatus}<div class="pane-message" role="status">{copyStatus}</div>{/if}
     </section>
@@ -219,6 +250,7 @@
   .toolbar-group { display: flex; align-items: center; gap: 4px; }
   .toolbar-divider { width: 1px; height: 20px; background: var(--work-border); margin: 0 4px; }
   .tool { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 5px; font-size: 12px; white-space: nowrap; color: inherit; cursor: pointer; }
+  .tool:disabled { opacity:.4; cursor:default; }
   .tool:hover, .workspace-select:hover { background: var(--work-hover); }
   .tool[aria-pressed="true"] { background: var(--work-active); color: inherit; }
   .icon-tool { padding: 7px; }
