@@ -33,7 +33,7 @@
   ].join('\n');
   let format = $state<DiagramFormat>('toml');
   let drafts = $state<Record<DiagramFormat, string>>({ toml, json: JSON.stringify(example, null, 2) });
-  let sourceEditor: SourceEditor | undefined = $state();
+  let sourceEditor: ReturnType<typeof SourceEditor> | undefined = $state();
   let split = $state(50);
   let editorPane: HTMLElement;
   let previewPane: HTMLElement;
