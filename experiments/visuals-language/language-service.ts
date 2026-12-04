@@ -7,7 +7,7 @@ import { VisualsFormatter } from './formatter.ts';
 import { VisualsCompletionProvider } from './completion.ts';
 import { VisualsDefinitionProvider, VisualsHoverProvider, VisualsReferencesProvider, VisualsRenameProvider } from './navigation.ts';
 
-export function startVisualsServer(connection: Connection) {
+export function createVisualsServices(connection?: Connection) {
     const shared = inject(createDefaultSharedModule({ connection, ...EmptyFileSystem }), VisualsGeneratedSharedModule);
     const services = inject(createDefaultModule({ shared }), VisualsGeneratedModule, {
         lsp: {
@@ -35,5 +35,9 @@ export function startVisualsServer(connection: Connection) {
             }
         }
     });
-    startLanguageServer(shared);
+    return { shared, services };
+}
+
+export function startVisualsServer(connection: Connection) {
+    startLanguageServer(createVisualsServices(connection).shared);
 }
