@@ -407,6 +407,18 @@
                         "$ref": "#/$defs/expression"
                       }
                     ]
+                  },
+                  "delay": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 400
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -414,7 +426,31 @@
                   "from",
                   "to"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "move",
+                            "copy",
+                            "swap",
+                            "reveal"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "delay": false
+                      }
+                    }
+                  }
+                ]
               },
               {
                 "$ref": "#/$defs/expression"
