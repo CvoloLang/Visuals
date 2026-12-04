@@ -3502,6 +3502,858 @@ Independent subgraphs share a canvas without artificial intergroup edges. The se
 }
 ```
 
+## Frost family
+
+A family tree with shared junctions uses a `canvas`, cards and structured `path` elements. Lines run between frames instead of crossing names. Individual cards support inspection.
+
+```diagram
+{
+  "title": "Frost family",
+  "caption": "Illustrative family tree from the reference. T0 is the notional present; lines represent family relationships, not direction of influence.",
+  "body": {
+    "kind": "canvas",
+    "width": 620,
+    "height": 344,
+    "children": [
+      {
+        "kind": "path",
+        "id": "founders-branch",
+        "x": 0,
+        "y": 0,
+        "commands": [
+          {
+            "op": "M",
+            "x": 236,
+            "y": 40
+          },
+          {
+            "op": "L",
+            "x": 380,
+            "y": 40
+          },
+          {
+            "op": "M",
+            "x": 308,
+            "y": 40
+          },
+          {
+            "op": "L",
+            "x": 308,
+            "y": 102
+          },
+          {
+            "op": "M",
+            "x": 118,
+            "y": 132
+          },
+          {
+            "op": "L",
+            "x": 118,
+            "y": 102
+          },
+          {
+            "op": "L",
+            "x": 502,
+            "y": 102
+          },
+          {
+            "op": "L",
+            "x": 502,
+            "y": 132
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1.8,
+          "strokeOpacity": 0.85
+        }
+      },
+      {
+        "kind": "path",
+        "id": "henry-branch",
+        "x": 0,
+        "y": 0,
+        "commands": [
+          {
+            "op": "M",
+            "x": 186,
+            "y": 164
+          },
+          {
+            "op": "L",
+            "x": 242,
+            "y": 164
+          },
+          {
+            "op": "M",
+            "x": 214,
+            "y": 164
+          },
+          {
+            "op": "L",
+            "x": 214,
+            "y": 232
+          },
+          {
+            "op": "M",
+            "x": 128,
+            "y": 264
+          },
+          {
+            "op": "L",
+            "x": 128,
+            "y": 232
+          },
+          {
+            "op": "L",
+            "x": 372,
+            "y": 232
+          },
+          {
+            "op": "L",
+            "x": 372,
+            "y": 264
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1.8,
+          "strokeOpacity": 0.85
+        }
+      },
+      {
+        "kind": "node",
+        "id": "edmund",
+        "title": "Edmund",
+        "text": "T−99",
+        "description": "First generation",
+        "x": 100,
+        "y": 8,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "beatrice",
+        "title": "Beatrice",
+        "text": "T−96",
+        "description": "First generation",
+        "x": 380,
+        "y": 8,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "henry",
+        "title": "Henry",
+        "text": "64 years",
+        "description": "Second generation",
+        "x": 50,
+        "y": 132,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "eleanor",
+        "title": "Eleanor",
+        "text": "62 years",
+        "description": "Second generation",
+        "x": 242,
+        "y": 132,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "julian",
+        "title": "Julian",
+        "text": "60 years",
+        "description": "Second generation",
+        "x": 434,
+        "y": 132,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "nicholas",
+        "title": "Nicholas",
+        "text": "35 years",
+        "description": "Third generation",
+        "x": 60,
+        "y": 264,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "adelaide",
+        "title": "Adelaide",
+        "text": "31 years",
+        "description": "Third generation",
+        "x": 304,
+        "y": 264,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#BA945B",
+          "fill": "#BA945B",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      }
+    ]
+  }
+}
+```
+
+## Mutual dependency
+
+Opposing arrows follow separate vertical routes using transparent ports (`rect`). Their label remains between the arrows, and the third connection leaves the laboratory at the bottom.
+
+```diagram
+{
+  "title": "Mutual dependency",
+  "caption": "Illustrative conditions from the reference: mutual requirements of the fund and laboratory, with a separate lease constraint.",
+  "body": {
+    "kind": "canvas",
+    "width": 580,
+    "height": 378,
+    "children": [
+      {
+        "kind": "node",
+        "id": "fund",
+        "title": "Funding organization",
+        "text": "Requires a laboratory agreement",
+        "x": 90,
+        "y": 10,
+        "width": 400,
+        "height": 76,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "laboratory",
+        "title": "Laboratory",
+        "text": "Requires funding",
+        "x": 90,
+        "y": 158,
+        "width": 400,
+        "height": 76,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "landlord",
+        "title": "Property owner",
+        "text": "Will not extend the lease for the required term",
+        "x": 34,
+        "y": 300,
+        "width": 512,
+        "height": 68,
+        "style": {
+          "stroke": "#BA945B",
+          "fill": "#BA945B",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "fund-out",
+        "x": 138,
+        "y": 78,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "lab-in",
+        "x": 138,
+        "y": 158,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "lab-out",
+        "x": 434,
+        "y": 158,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "fund-in",
+        "x": 434,
+        "y": 78,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Mutual dependency",
+        "x": 180,
+        "y": 108,
+        "width": 220,
+        "style": {
+          "fontSize": 13,
+          "padding": 0
+        }
+      }
+    ]
+  },
+  "edges": [
+    {
+      "from": "fund-out",
+      "to": "lab-in",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": true,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "lab-out",
+      "to": "fund-in",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "mode": "straight",
+      "arrow": true,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "laboratory",
+      "to": "landlord",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": true,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    }
+  ]
+}
+```
+
+## Visual identity across a series
+
+Independent cards connect to a wide central panel through fixed ports. Dashed lines distinguish stages from changeable characteristics; no automatic routing is required.
+
+```diagram
+{
+  "title": "Visual identity across a series",
+  "caption": "Conceptual model of continuity, not a confirmed sequence of future events.",
+  "body": {
+    "kind": "canvas",
+    "width": 654,
+    "height": 354,
+    "children": [
+      {
+        "kind": "node",
+        "id": "phase-0",
+        "title": "Stability",
+        "text": "Familiar setting",
+        "x": 12,
+        "y": 10,
+        "width": 150,
+        "height": 72,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "phase-1",
+        "title": "Transition",
+        "text": "New places",
+        "x": 172,
+        "y": 10,
+        "width": 150,
+        "height": 72,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "phase-2",
+        "title": "Constraints",
+        "text": "Different resources",
+        "x": 332,
+        "y": 10,
+        "width": 150,
+        "height": 72,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "phase-3",
+        "title": "New life",
+        "text": "New conditions",
+        "x": 492,
+        "y": 10,
+        "width": 150,
+        "height": 72,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "continuity",
+        "title": "Personal continuity",
+        "text": "Taste · knowledge · interests · relationships",
+        "x": 12,
+        "y": 142,
+        "width": 630,
+        "height": 72,
+        "style": {
+          "stroke": "#409D8F",
+          "fill": "#409D8F",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "change-0",
+        "title": "Property",
+        "x": 12,
+        "y": 270,
+        "width": 150,
+        "height": 52,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "change-1",
+        "title": "Habits",
+        "x": 172,
+        "y": 270,
+        "width": 150,
+        "height": 52,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "change-2",
+        "title": "Environment",
+        "x": 332,
+        "y": 270,
+        "width": 150,
+        "height": 52,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "change-3",
+        "title": "Appearance",
+        "x": 492,
+        "y": 270,
+        "width": 150,
+        "height": 52,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-in-0",
+        "x": 83,
+        "y": 142,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-out-0",
+        "x": 83,
+        "y": 206,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-in-1",
+        "x": 243,
+        "y": 142,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-out-1",
+        "x": 243,
+        "y": 206,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-in-2",
+        "x": 403,
+        "y": 142,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-out-2",
+        "x": 403,
+        "y": 206,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-in-3",
+        "x": 563,
+        "y": 142,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-out-3",
+        "x": 563,
+        "y": 206,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Changeable characteristics",
+        "x": 12,
+        "y": 330,
+        "width": 630,
+        "style": {
+          "fontSize": 13,
+          "padding": 0
+        }
+      }
+    ]
+  },
+  "edges": [
+    {
+      "from": "phase-0",
+      "to": "continuity-in-0",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#409D8F",
+        "strokeWidth": 1.6,
+        "strokeOpacity": 0.9,
+        "dashed": true
+      }
+    },
+    {
+      "from": "continuity-out-0",
+      "to": "change-0",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "phase-1",
+      "to": "continuity-in-1",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#409D8F",
+        "strokeWidth": 1.6,
+        "strokeOpacity": 0.9,
+        "dashed": true
+      }
+    },
+    {
+      "from": "continuity-out-1",
+      "to": "change-1",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "phase-2",
+      "to": "continuity-in-2",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#409D8F",
+        "strokeWidth": 1.6,
+        "strokeOpacity": 0.9,
+        "dashed": true
+      }
+    },
+    {
+      "from": "continuity-out-2",
+      "to": "change-2",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "phase-3",
+      "to": "continuity-in-3",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#409D8F",
+        "strokeWidth": 1.6,
+        "strokeOpacity": 0.9,
+        "dashed": true
+      }
+    },
+    {
+      "from": "continuity-out-3",
+      "to": "change-3",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    }
+  ]
+}
+```
+
 ## More examples
 
 Sections 3.4–3.6 cover editors, memory and motion. 3.7–3.9 cover state, components and inspection. 3.12–3.14 cover collections, architecture, algorithms and trees. 3.15–3.16 cover free placement, Git-like history and connections. 3.17–3.19 cover eight chart types and embedded images. For integration outside Book, use the `@cvolo/visuals` package README and JSON Schema.
