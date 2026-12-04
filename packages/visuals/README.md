@@ -84,3 +84,24 @@ Use `diagram json` (or `diagram`) and `diagram toml` fences. CLI accepts Markdow
 ## Action nodes
 
 A keyed `node` may reference a declared state action through `action`. Optional `pressed` exposes the current toggle state; use an authored tone to visualize selection. Click, Enter and Space invoke the same validated state transaction as a toolbar button. Set `toolbar: false` on an action to omit its button. Action nodes cannot also be inspection targets. Portable SVG exports contain no action metadata. The List example in section 3.12 uses this for selecting and deselecting a cell and loading its value for replacement.
+
+## Coordinate composition
+
+`canvas` places direct children at local nonnegative `x` and `y` coordinates (top-left). Children retain normal intrinsic sizes and may overlap; later children paint over earlier ones. The canvas is unframed and expands to fit its contents; optional width and height are minimums. It can be nested in ordinary layouts, or contain them. Use ordinary `group` around a canvas for a frame. Coordinates are not accepted outside a canvas.
+
+`rect` has explicit width and height (8–1200 by 8–800); `circle` has width as its diameter (8–800). Both accept normal colors and strokes, stable IDs, inspection or actions, and optional title as an accessible label. For visible text, place a `text` or `node` beside or over the shape. Existing `ellipse` container behavior is unchanged.
+
+```json
+{
+  "body": {
+    "kind": "canvas", "width": 360, "height": 160,
+    "children": [
+      { "kind": "rect", "x": 20, "y": 20, "width": 160, "height": 100, "tone": "read" },
+      { "kind": "circle", "id": "marker", "x": 145, "y": 50, "width": 36, "tone": "owner" },
+      { "kind": "node", "x": 220, "y": 50, "title": "Result" }
+    ]
+  }
+}
+```
+
+Positions, dimensions and styles can use existing expressions. Stable IDs retain the existing move/resize and color transition behavior. Circle size changes use the existing ellipse geometry transition. No arbitrary markup or new execution engine is introduced.

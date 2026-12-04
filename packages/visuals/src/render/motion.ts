@@ -18,7 +18,7 @@ export function parseMotion(value: unknown, body: Element, edges: Edge[]): Motio
   function visit(element: Element) {
     if (element.id) {
       ids.add(element.id);
-      if (['node', 'group', 'ellipse', 'icon', 'code', 'bar'].includes(element.kind) ||
+      if (['node', 'group', 'ellipse', 'icon', 'code', 'bar', 'rect', 'circle'].includes(element.kind) ||
         (['metric', 'text', 'row', 'column', 'cells'].includes(element.kind) &&
           (element.title !== undefined || element.code !== undefined || element.text !== undefined))) {
         visible.add(element.id);

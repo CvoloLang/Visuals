@@ -1577,7 +1577,10 @@
                     "grid",
                     "table",
                     "legend",
-                    "tree"
+                    "tree",
+                    "canvas",
+                    "rect",
+                    "circle"
                   ]
                 },
                 {
@@ -1959,6 +1962,30 @@
                   "$ref": "#/$defs/expression"
                 }
               ]
+            },
+            "x": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1200
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "y": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 800
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
             }
           },
           "required": [
@@ -1976,7 +2003,8 @@
                       "group",
                       "cells",
                       "ellipse",
-                      "grid"
+                      "grid",
+                      "canvas"
                     ]
                   }
                 },
@@ -2020,7 +2048,9 @@
                       "divider",
                       "metric",
                       "icon",
-                      "code"
+                      "code",
+                      "rect",
+                      "circle"
                     ]
                   }
                 },
@@ -2237,7 +2267,10 @@
                       "metric",
                       "ellipse",
                       "icon",
-                      "code"
+                      "code",
+                      "rect",
+                      "circle",
+                      "canvas"
                     ]
                   }
                 },
@@ -2303,7 +2336,10 @@
                       "metric",
                       "ellipse",
                       "icon",
-                      "code"
+                      "code",
+                      "rect",
+                      "circle",
+                      "canvas"
                     ]
                   }
                 },
@@ -2340,7 +2376,10 @@
                       "metric",
                       "ellipse",
                       "icon",
-                      "code"
+                      "code",
+                      "rect",
+                      "circle",
+                      "canvas"
                     ]
                   }
                 },
@@ -2377,7 +2416,10 @@
                       "divider",
                       "metric",
                       "ellipse",
-                      "code"
+                      "code",
+                      "rect",
+                      "circle",
+                      "canvas"
                     ]
                   }
                 },
@@ -2414,7 +2456,10 @@
                       "divider",
                       "metric",
                       "ellipse",
-                      "icon"
+                      "icon",
+                      "rect",
+                      "circle",
+                      "canvas"
                     ]
                   }
                 },
@@ -2617,7 +2662,10 @@
                       "grid",
                       "table",
                       "legend",
-                      "tree"
+                      "tree",
+                      "rect",
+                      "circle",
+                      "canvas"
                     ]
                   }
                 },
@@ -2647,7 +2695,11 @@
                   "kind": {
                     "anyOf": [
                       {
-                        "const": "node"
+                        "enum": [
+                          "node",
+                          "rect",
+                          "circle"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/expression"
@@ -2686,6 +2738,231 @@
                 "required": [
                   "action"
                 ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "rect",
+                      "circle"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "width"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "rect"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "height"
+                ],
+                "properties": {
+                  "height": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 800
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "circle"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 800
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                },
+                "not": {
+                  "required": [
+                    "height"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "canvas"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "title"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "style"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "styleRef"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "link"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "description"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "inspector"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "action"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "pressed"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "gap"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "align"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "tone"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "moved"
+                      ]
+                    }
+                  ]
+                },
+                "properties": {
+                  "children": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/expression"
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 60,
+                        "items": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/$defs/expression"
+                            },
+                            {
+                              "allOf": [
+                                {
+                                  "$ref": "#/$defs/element"
+                                },
+                                {
+                                  "required": [
+                                    "x",
+                                    "y"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
@@ -2831,6 +3108,30 @@
                     "$ref": "#/$defs/element"
                   },
                   "maxItems": 60
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "x": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1200
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "y": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 800
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -3116,6 +3417,30 @@
               },
               "required": [],
               "additionalProperties": false
+            },
+            "x": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1200
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "y": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 800
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
             }
           },
           "required": [
@@ -3313,6 +3638,30 @@
                   },
                   "minItems": 1,
                   "maxItems": 5
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "x": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1200
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "y": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 800
                 },
                 {
                   "$ref": "#/$defs/expression"
@@ -3527,6 +3876,30 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 6
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "x": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1200
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "y": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 800
                 },
                 {
                   "$ref": "#/$defs/expression"

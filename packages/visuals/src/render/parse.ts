@@ -9,7 +9,7 @@ import { parseMotion } from './motion.ts';
 /** Validate the materialized document before any geometry is calculated. */
 const tones = ['neutral', 'owner', 'read', 'write', 'success', 'error'] as const;
 const sides = ['top', 'right', 'bottom', 'left'] as const;
-const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code', 'grid'] as const;
+const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code', 'grid', 'canvas', 'rect', 'circle'] as const;
 const aligns = ['start', 'center', 'end'] as const;
 
 function record(value: unknown, name: string): Record<string, unknown> {
@@ -89,9 +89,9 @@ export function parse(source: string): Diagram {
   const ids = new Set<string>();
   let count = 0;
 
-  function element(value: unknown, depth: number, location: string): Element {
+  function element(value: unknown, depth: number, location: string, parent?: Kind): Element {
     try {
-      return parseElement(value, depth, location);
+      return parseElement(value, depth, location, parent);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
       if (message.startsWith('Diagram at ')) throw cause;
@@ -99,17 +99,32 @@ export function parse(source: string): Diagram {
     }
   }
 
-  function parseElement(value: unknown, depth: number, location: string): Element {
+  function parseElement(value: unknown, depth: number, location: string, parent?: Kind): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation', 'action', 'pressed'], 'element');
+    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation', 'action', 'pressed', 'x', 'y'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
+    const shape = kind === 'rect' || kind === 'circle';
+    const x = number(item.x, 'x', 0, 1200);
+    const y = number(item.y, 'y', 0, 800);
+    if (parent === 'canvas' ? x === undefined || y === undefined : x !== undefined || y !== undefined) {
+      fail('x and y are required only on direct canvas children');
+    }
+    const width = number(item.width, 'width', 8, 1200);
+    const height = number(item.height, 'height', 0, 800);
+    if (shape && (width === undefined || (kind === 'rect' ? height === undefined || height < 8 : height !== undefined || width > 800))) {
+      fail('rect requires width and positive height; circle requires width (diameter) only');
+    }
+    if (shape && (item.code !== undefined || item.text !== undefined)) fail('geometric shapes accept title as an accessible label, not text or code');
+    if (kind === 'canvas' && ['id', 'title', 'text', 'code', 'style', 'link', 'description', 'inspector', 'action', 'pressed', 'gap', 'align', 'tone', 'moved'].some(key => item[key] !== undefined)) {
+      fail('canvas is an unframed coordinate container; add a child for visible content');
+    }
     const action = string(item.action, 'action', 120);
     if (action !== undefined && (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(action) ||
-      kind !== 'node' || !id || item.inspector !== undefined || item.link !== undefined ||
-      item.description !== undefined)) fail('action requires a keyed node without inspection');
+      (kind !== 'node' && !shape) || !id || item.inspector !== undefined || item.link !== undefined ||
+      item.description !== undefined)) fail('action requires a keyed node or shape without inspection');
     if (item.pressed !== undefined && (!action || typeof item.pressed !== 'boolean')) {
       fail('pressed requires an action and a boolean');
     }
@@ -119,8 +134,8 @@ export function parse(source: string): Diagram {
     }
     if (item.moved !== undefined && typeof item.moved !== 'boolean') fail('moved must be boolean');
     if (item.children !== undefined && !Array.isArray(item.children)) fail('children must be an array');
-    const children = (item.children as unknown[] | undefined ?? []).map((child, index) => element(child, depth + 1, location + '.children[' + index + ']'));
-    const container = ['row', 'column', 'group', 'cells', 'ellipse', 'grid'].includes(kind);
+    const children = (item.children as unknown[] | undefined ?? []).map((child, index) => element(child, depth + 1, location + '.children[' + index + ']', kind));
+    const container = ['row', 'column', 'group', 'cells', 'ellipse', 'grid', 'canvas'].includes(kind);
     if (container && !children.length) fail(kind + ' requires children');
     if (!container && children.length) fail(kind + ' cannot contain children');
     if (kind === 'cells' && children.some((child) => child.kind !== 'node')) fail('cells accepts only node children');
@@ -143,7 +158,7 @@ export function parse(source: string): Diagram {
       title: string(item.title, 'title'), code: string(item.code, 'code', 2048), text: string(item.text, 'text'),
       tone: choice(item.tone, tones, 'tone') ?? 'neutral', style: parseStyle(item.style),
       moved: item.moved === true,
-      width: number(item.width, 'width', 8, 1200), height: number(item.height, 'height', 0, 800),
+      width, height, position: x === undefined ? undefined : { x, y: y! },
       gap: number(item.gap, 'gap', 0, 160) ?? (kind === 'cells' ? 0 : 18),
       align: choice(item.align, aligns, 'align') ?? 'center', stretch: item.stretch === true, columns
     };

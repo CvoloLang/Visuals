@@ -65,6 +65,15 @@ export function paint(layout: Layout, theme: Theme, cell = false): string {
   const accent = style.color ?? color(theme, tone);
   const stroke = style.stroke ?? accent;
   const parts: string[] = [];
+  if (kind === 'rect' || kind === 'circle') {
+    const geometry = kind === 'rect'
+      ? '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="' + (style.radius ?? 0) + '"'
+      : '<ellipse cx="' + (r.x + r.w / 2) + '" cy="' + (r.y + r.h / 2) + '" rx="' + r.w / 2 + '" ry="' + r.h / 2 + '"';
+    const markup = geometry + ' fill="' + (style.fill ?? accent) + '" fill-opacity="' + (style.fillOpacity ?? .12) +
+      '" stroke="' + stroke + '" stroke-width="' + (style.strokeWidth ?? 1.5) + '" stroke-opacity="' + (style.strokeOpacity ?? 1) +
+      '"' + (style.dashed ? ' stroke-dasharray="6 4"' : '') + '/>';
+    return visualGroup(markup, theme, element.id ? 'element:' + element.id : undefined, element, element.title ?? element.id ?? kind);
+  }
   if (element.codeBlock) {
     const fontSize = style.fontSize ?? 14;
     const background = '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h +

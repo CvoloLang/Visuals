@@ -3,7 +3,7 @@ import type { parseCodeBlock } from '../code-block.ts';
 import type { VisualIcon } from '../icons.ts';
 
 /** Validated render tree and its measured geometry. No authored expressions remain here. */
-export type Kind = 'row' | 'column' | 'group' | 'node' | 'cells' | 'text' | 'space' | 'memory-layout' | 'bar' | 'divider' | 'metric' | 'ellipse' | 'icon' | 'code' | 'grid';
+export type Kind = 'row' | 'column' | 'group' | 'node' | 'cells' | 'text' | 'space' | 'memory-layout' | 'bar' | 'divider' | 'metric' | 'ellipse' | 'icon' | 'code' | 'grid' | 'canvas' | 'rect' | 'circle';
 export type Tone = 'neutral' | 'owner' | 'read' | 'write' | 'success' | 'error';
 export type Side = 'top' | 'right' | 'bottom' | 'left';
 export type Align = 'start' | 'center' | 'end';
@@ -44,6 +44,8 @@ export type Element = {
   align: Align;
   stretch: boolean;
   columns?: number;
+  /** Local placement is defined only by a direct canvas parent. */
+  position?: Point;
   children: Element[];
 };
 export type Edge = { from: string; to: string; tone: Tone; style: Style; label?: string; arrow: boolean; gap: number; fromSide?: Side; toSide?: Side };

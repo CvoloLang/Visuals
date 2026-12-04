@@ -178,6 +178,12 @@ export function lowerComponents(value: unknown): DocumentObject {
     if (element.kind === 'cardRow' || element.kind === 'chipGrid') return lowerCards(element);
     if (element.kind === 'legend') return lowerLegend(element);
     if (element.kind === 'tree') return lowerTree(element, generatedEdges);
+    if (element.kind === 'canvas' && Array.isArray(element.children)) {
+      return { ...element, children: element.children.map(raw => {
+        const { x, y, ...child } = object(raw, 'canvas child');
+        return { ...visit(child), x, y };
+      }) };
+    }
     if (Array.isArray(element.children)) return { ...element, children: element.children.map(visit) };
     return element;
   }
