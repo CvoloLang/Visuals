@@ -36,11 +36,14 @@ export function parseMotion(value: unknown, body: Element, edges: Edge[]): Motio
     const location = 'motion[' + index + ']';
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail(location + ' must be an object');
     const item = raw as Record<string, unknown>;
-    if (Object.keys(item).some(key => !['kind', 'from', 'to'].includes(key))) fail(location + ': unknown property');
-    const { kind, from, to } = item;
+    if (Object.keys(item).some(key => !['kind', 'from', 'to', 'delay'].includes(key))) fail(location + ': unknown property');
+    const { kind, from, to, delay } = item;
     if (typeof kind !== 'string' || !kinds.includes(kind as typeof kinds[number])) fail(location + ': unknown kind');
     if (!identifier(from) || !identifier(to) || from === to) fail(location + ': expected distinct element identifiers');
 
+    if (delay !== undefined && (kind !== 'flow' || typeof delay !== 'number' || !Number.isInteger(delay) || delay < 0 || delay > 400)) {
+      fail(location + ': delay requires a flow and an integer between 0 and 400 milliseconds');
+    }
     if (kind === 'flow') {
       const pair = from + ':' + to;
       if (edges.filter(edge => edge.from === from && edge.to === to).length !== 1 || flows.has(pair)) {
@@ -61,6 +64,6 @@ export function parseMotion(value: unknown, body: Element, edges: Edge[]): Motio
         targets.add(id);
       }
     }
-    return { kind: kind as MotionEffect['kind'], from, to };
+    return { kind: kind as MotionEffect['kind'], from, to, ...(typeof delay === 'number' ? { delay } : {}) };
   });
 }
