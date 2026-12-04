@@ -7,11 +7,12 @@ import { fail } from './validation.ts';
 import { parseMotion } from './motion.ts';
 import { parseVector, vectorKinds } from './vectors.ts';
 import { parseRaster } from './raster.ts';
+import { layoutMath } from './math.ts';
 
 /** Validate the materialized document before any geometry is calculated. */
 const tones = ['neutral', 'owner', 'read', 'write', 'success', 'error'] as const;
 const sides = ['top', 'right', 'bottom', 'left'] as const;
-const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code', 'grid', 'canvas', 'rect', 'circle', 'image', ...vectorKinds] as const;
+const kinds = ['row', 'column', 'group', 'node', 'cells', 'text', 'space', 'memory-layout', 'bar', 'divider', 'metric', 'ellipse', 'icon', 'code', 'grid', 'canvas', 'rect', 'circle', 'image', 'math', ...vectorKinds] as const;
 const aligns = ['start', 'center', 'end'] as const;
 
 function record(value: unknown, name: string): Record<string, unknown> {
@@ -104,7 +105,7 @@ export function parse(source: string): Diagram {
   function parseElement(value: unknown, depth: number, location: string, parent?: Kind): Element {
     if (++count > 60 || depth > 10) fail('maximum 60 elements and 10 nesting levels');
     const item = record(value, 'element');
-    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation', 'action', 'pressed', 'x', 'y', 'points', 'commands', 'startAngle', 'sweepAngle', 'src', 'alt', 'fit'], 'element');
+    keys(item, ['kind', 'icon', 'language', 'lineNumbers', 'highlightLines', 'codeTokens', 'id', 'link', 'description', 'inspector', 'title', 'code', 'text', 'tone', 'moved', 'width', 'height', 'gap', 'align', 'stretch', 'columns', 'children', 'style', 'segments', 'scale', 'value', 'max', 'orientation', 'action', 'pressed', 'x', 'y', 'points', 'commands', 'startAngle', 'sweepAngle', 'src', 'alt', 'fit', 'latex'], 'element');
     const kind = choice(item.kind, kinds, 'kind');
     if (!kind) fail('element kind is required');
     const id = identifier(item.id, 'id');
@@ -116,6 +117,12 @@ export function parse(source: string): Diagram {
     if (raster && Object.keys(style).some(key => !['color', 'stroke', 'strokeOpacity', 'strokeWidth', 'dashed'].includes(key))) {
       fail('image style accepts border properties only');
     }
+    if (kind !== 'math' && item.latex !== undefined) fail('latex requires kind math');
+    const latex = kind === 'math' ? string(item.latex, 'latex', 512) : undefined;
+    if (kind === 'math' && (!latex || ['code', 'text', 'moved', 'segments', 'value', 'max', 'scale', 'gap', 'stretch'].some(key => item[key] !== undefined))) {
+      fail('math requires latex and accepts no ordinary text or container properties');
+    }
+    const math = latex === undefined ? undefined : layoutMath(latex, style.fontSize ?? 22);
     const shape = kind === 'rect' || kind === 'circle';
     const x = number(item.x, 'x', 0, 1200);
     const y = number(item.y, 'y', 0, 800);
@@ -169,7 +176,7 @@ export function parse(source: string): Diagram {
       title: string(item.title, 'title'), code: string(item.code, 'code', 2048), text: string(item.text, 'text'),
       tone: choice(item.tone, tones, 'tone') ?? 'neutral', style,
       moved: item.moved === true,
-      width, height, vector, raster, position: x === undefined ? undefined : { x, y: y! },
+      width, height, vector, raster, math, latex, position: x === undefined ? undefined : { x, y: y! },
       gap: number(item.gap, 'gap', 0, 160) ?? (kind === 'cells' ? 0 : 18),
       align: choice(item.align, aligns, 'align') ?? 'center', stretch: item.stretch === true, columns
     };
