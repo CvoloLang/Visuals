@@ -163,3 +163,15 @@ test('keyed action nodes expose only validated, enabled state actions', () => {
   assert.throws(() => render(unknown), /unknown node action/);
   assert.doesNotMatch(renderDiagramSvg(JSON.stringify(document)), /data-visual-action|aria-pressed/);
 });
+
+test('numeric playback is bounded and only supported by sliders', () => {
+  const base = control('slider', { min: 0, max: 60, step: .001, default: 0, playbackRate: 1 });
+  assertSchema(base, true, 'time slider');
+  assert.match(renderDiagramFigure(JSON.stringify(base), 'en', 'clock'), /data-range-playback="value" data-rate="1"/);
+  assert.doesNotMatch(renderDiagramSvg(JSON.stringify(base)), /data-range-playback/);
+  for (const [kind, playbackRate] of [['slider',0],['slider',1001],['slider','1'],['number',1]]) {
+    const invalid = control(kind, { min: 0, max: 60, step: .001, default: 0, playbackRate });
+    assertSchema(invalid, false, 'invalid playback rate');
+    assert.throws(() => renderDiagramFigure(JSON.stringify(invalid), 'en', 'invalid-clock'), /Diagram/);
+  }
+});
