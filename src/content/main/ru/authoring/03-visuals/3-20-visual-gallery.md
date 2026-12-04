@@ -3502,6 +3502,858 @@
 }
 ```
 
+## Семейство Фрост
+
+Родословная с общими развилками строится на `canvas` из карточек и структурированных `path`. Линии проходят между рамками, а не через имена. Отдельные карточки доступны в инспекторе.
+
+```diagram
+{
+  "title": "Семейство Фрост",
+  "caption": "Условная родословная из референса. T0 — условное настоящее; линии обозначают семейные отношения, а не направление влияния.",
+  "body": {
+    "kind": "canvas",
+    "width": 620,
+    "height": 344,
+    "children": [
+      {
+        "kind": "path",
+        "id": "founders-branch",
+        "x": 0,
+        "y": 0,
+        "commands": [
+          {
+            "op": "M",
+            "x": 236,
+            "y": 40
+          },
+          {
+            "op": "L",
+            "x": 380,
+            "y": 40
+          },
+          {
+            "op": "M",
+            "x": 308,
+            "y": 40
+          },
+          {
+            "op": "L",
+            "x": 308,
+            "y": 102
+          },
+          {
+            "op": "M",
+            "x": 118,
+            "y": 132
+          },
+          {
+            "op": "L",
+            "x": 118,
+            "y": 102
+          },
+          {
+            "op": "L",
+            "x": 502,
+            "y": 102
+          },
+          {
+            "op": "L",
+            "x": 502,
+            "y": 132
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1.8,
+          "strokeOpacity": 0.85
+        }
+      },
+      {
+        "kind": "path",
+        "id": "henry-branch",
+        "x": 0,
+        "y": 0,
+        "commands": [
+          {
+            "op": "M",
+            "x": 186,
+            "y": 164
+          },
+          {
+            "op": "L",
+            "x": 242,
+            "y": 164
+          },
+          {
+            "op": "M",
+            "x": 214,
+            "y": 164
+          },
+          {
+            "op": "L",
+            "x": 214,
+            "y": 232
+          },
+          {
+            "op": "M",
+            "x": 128,
+            "y": 264
+          },
+          {
+            "op": "L",
+            "x": 128,
+            "y": 232
+          },
+          {
+            "op": "L",
+            "x": 372,
+            "y": 232
+          },
+          {
+            "op": "L",
+            "x": 372,
+            "y": 264
+          }
+        ],
+        "style": {
+          "stroke": "#8191A3",
+          "strokeWidth": 1.8,
+          "strokeOpacity": 0.85
+        }
+      },
+      {
+        "kind": "node",
+        "id": "edmund",
+        "title": "Эдмунд",
+        "text": "T−99",
+        "description": "Первое поколение",
+        "x": 100,
+        "y": 8,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "beatrice",
+        "title": "Беатрис",
+        "text": "T−96",
+        "description": "Первое поколение",
+        "x": 380,
+        "y": 8,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "henry",
+        "title": "Генри",
+        "text": "64 года",
+        "description": "Второе поколение",
+        "x": 50,
+        "y": 132,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "eleanor",
+        "title": "Элеонора",
+        "text": "62 года",
+        "description": "Второе поколение",
+        "x": 242,
+        "y": 132,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "julian",
+        "title": "Джулиан",
+        "text": "60 лет",
+        "description": "Второе поколение",
+        "x": 434,
+        "y": 132,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "nicholas",
+        "title": "Николас",
+        "text": "35 лет",
+        "description": "Третье поколение",
+        "x": 60,
+        "y": 264,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "adelaide",
+        "title": "Аделаида",
+        "text": "31 год",
+        "description": "Третье поколение",
+        "x": 304,
+        "y": 264,
+        "width": 136,
+        "height": 64,
+        "style": {
+          "stroke": "#BA945B",
+          "fill": "#BA945B",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      }
+    ]
+  }
+}
+```
+
+## Взаимная зависимость
+
+Противоположные стрелки идут по разным вертикальным маршрутам благодаря прозрачным портам (`rect`). Подпись остаётся между ними, третья связь выходит из нижней стороны лаборатории.
+
+```diagram
+{
+  "title": "Взаимная зависимость",
+  "caption": "Иллюстративная схема условий из референса: взаимные требования фонда и лаборатории, отдельное ограничение аренды.",
+  "body": {
+    "kind": "canvas",
+    "width": 580,
+    "height": 378,
+    "children": [
+      {
+        "kind": "node",
+        "id": "fund",
+        "title": "Финансирующий фонд",
+        "text": "Требует договор с лабораторией",
+        "x": 90,
+        "y": 10,
+        "width": 400,
+        "height": 76,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "laboratory",
+        "title": "Лаборатория",
+        "text": "Требует финансирование",
+        "x": 90,
+        "y": 158,
+        "width": 400,
+        "height": 76,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "landlord",
+        "title": "Владелец помещения",
+        "text": "Не продлевает аренду на нужный срок",
+        "x": 34,
+        "y": 300,
+        "width": 512,
+        "height": 68,
+        "style": {
+          "stroke": "#BA945B",
+          "fill": "#BA945B",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "fund-out",
+        "x": 138,
+        "y": 78,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "lab-in",
+        "x": 138,
+        "y": 158,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "lab-out",
+        "x": 434,
+        "y": 158,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "fund-in",
+        "x": 434,
+        "y": 78,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Взаимная зависимость",
+        "x": 180,
+        "y": 108,
+        "width": 220,
+        "style": {
+          "fontSize": 13,
+          "padding": 0
+        }
+      }
+    ]
+  },
+  "edges": [
+    {
+      "from": "fund-out",
+      "to": "lab-in",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": true,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "lab-out",
+      "to": "fund-in",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "mode": "straight",
+      "arrow": true,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "laboratory",
+      "to": "landlord",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": true,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    }
+  ]
+}
+```
+
+## Визуальная идентичность на протяжении серии
+
+Несколько независимых карточек связаны с общей широкой панелью через фиксированные порты. Пунктирные линии отделяют стадии от изменяемых характеристик; автоматическая разводка не требуется.
+
+```diagram
+{
+  "title": "Визуальная идентичность на протяжении серии",
+  "caption": "Условная модель преемственности, не утверждённая последовательность будущих событий.",
+  "body": {
+    "kind": "canvas",
+    "width": 654,
+    "height": 354,
+    "children": [
+      {
+        "kind": "node",
+        "id": "phase-0",
+        "title": "Стабильность",
+        "text": "Привычная среда",
+        "x": 12,
+        "y": 10,
+        "width": 150,
+        "height": 72,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "phase-1",
+        "title": "Переход",
+        "text": "Новые места",
+        "x": 172,
+        "y": 10,
+        "width": 150,
+        "height": 72,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "phase-2",
+        "title": "Ограничения",
+        "text": "Иные ресурсы",
+        "x": 332,
+        "y": 10,
+        "width": 150,
+        "height": 72,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "phase-3",
+        "title": "Новая жизнь",
+        "text": "Новые условия",
+        "x": 492,
+        "y": 10,
+        "width": 150,
+        "height": 72,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "continuity",
+        "title": "Преемственность личности",
+        "text": "Вкус · знания · интересы · отношения",
+        "x": 12,
+        "y": 142,
+        "width": 630,
+        "height": 72,
+        "style": {
+          "stroke": "#409D8F",
+          "fill": "#409D8F",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "change-0",
+        "title": "Имущество",
+        "x": 12,
+        "y": 270,
+        "width": 150,
+        "height": 52,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "change-1",
+        "title": "Привычки",
+        "x": 172,
+        "y": 270,
+        "width": 150,
+        "height": 52,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "change-2",
+        "title": "Окружение",
+        "x": 332,
+        "y": 270,
+        "width": 150,
+        "height": 52,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "node",
+        "id": "change-3",
+        "title": "Внешность",
+        "x": 492,
+        "y": 270,
+        "width": 150,
+        "height": 52,
+        "style": {
+          "stroke": "#8191A3",
+          "fill": "#8191A3",
+          "fillOpacity": 0.1,
+          "strokeWidth": 1.5,
+          "radius": 9,
+          "padding": 8,
+          "fontSize": 15
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-in-0",
+        "x": 83,
+        "y": 142,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-out-0",
+        "x": 83,
+        "y": 206,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-in-1",
+        "x": 243,
+        "y": 142,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-out-1",
+        "x": 243,
+        "y": 206,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-in-2",
+        "x": 403,
+        "y": 142,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-out-2",
+        "x": 403,
+        "y": 206,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-in-3",
+        "x": 563,
+        "y": 142,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "rect",
+        "id": "continuity-out-3",
+        "x": 563,
+        "y": 206,
+        "width": 8,
+        "height": 8,
+        "style": {
+          "fillOpacity": 0,
+          "strokeWidth": 0
+        }
+      },
+      {
+        "kind": "text",
+        "text": "Изменяемые характеристики",
+        "x": 12,
+        "y": 330,
+        "width": 630,
+        "style": {
+          "fontSize": 13,
+          "padding": 0
+        }
+      }
+    ]
+  },
+  "edges": [
+    {
+      "from": "phase-0",
+      "to": "continuity-in-0",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#409D8F",
+        "strokeWidth": 1.6,
+        "strokeOpacity": 0.9,
+        "dashed": true
+      }
+    },
+    {
+      "from": "continuity-out-0",
+      "to": "change-0",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "phase-1",
+      "to": "continuity-in-1",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#409D8F",
+        "strokeWidth": 1.6,
+        "strokeOpacity": 0.9,
+        "dashed": true
+      }
+    },
+    {
+      "from": "continuity-out-1",
+      "to": "change-1",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "phase-2",
+      "to": "continuity-in-2",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#409D8F",
+        "strokeWidth": 1.6,
+        "strokeOpacity": 0.9,
+        "dashed": true
+      }
+    },
+    {
+      "from": "continuity-out-2",
+      "to": "change-2",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    },
+    {
+      "from": "phase-3",
+      "to": "continuity-in-3",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#409D8F",
+        "strokeWidth": 1.6,
+        "strokeOpacity": 0.9,
+        "dashed": true
+      }
+    },
+    {
+      "from": "continuity-out-3",
+      "to": "change-3",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "mode": "straight",
+      "arrow": false,
+      "gap": 2,
+      "style": {
+        "stroke": "#8191A3",
+        "strokeWidth": 1.8,
+        "strokeOpacity": 0.85
+      }
+    }
+  ]
+}
+```
+
 ## Где искать другие примеры
 
 Разделы 3.4–3.6: редакторы, память и анимация. 3.7–3.9: состояние, компоненты и инспектор. 3.12–3.14: коллекции, архитектура, алгоритмы и деревья. 3.15–3.16: свободное размещение, Git-подобная история и соединения. 3.17–3.19: восемь типов графиков и встроенные изображения. Для интеграции вне Book используйте README пакета `@cvolo/visuals` и JSON Schema.
