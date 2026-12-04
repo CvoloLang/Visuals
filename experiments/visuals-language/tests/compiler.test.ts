@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compileVisuals } from '../compiler.ts';
+import { exportVisuals } from '../export.ts';
+import { parse } from 'smol-toml';
+import { applyAction, getActions, isActionEnabled } from '../../../packages/visuals/src/state-actions.ts';
 import { renderDiagramSvg, renderDiagramFigure } from '../../../packages/visuals/src/index.ts';
 
 function example(name: string) {
@@ -50,4 +53,35 @@ test('style dimensions are defaults regardless of declaration order', () => {
     assert.equal(model.body.width,180);
     assert.equal(model.body.height,60);
     assert.deepEqual(model.styles.card,{radius:8});
+});
+
+test('counter actions and conditions compile to the existing state engine', () => {
+    const model = example('counter');
+    const source = JSON.stringify(model);
+    const state = {count:0,enabled:true};
+    const increment = getActions(source).find(action => action.id === 'increment')!;
+    assert.equal(isActionEnabled(source,state,increment),true);
+    assert.deepEqual(applyAction(source,state,'increment'),{count:1,enabled:true});
+    assert.equal(isActionEnabled(source,{count:10,enabled:true},increment),false);
+    assert.equal(isActionEnabled(source,{count:0,enabled:false},increment),false);
+    assert.deepEqual(applyAction(source,{count:3,enabled:true},'clear'),{count:0,enabled:true});
+    assert.deepEqual(applyAction(source,state,'change'),{count:0,enabled:false});
+    assert.match(renderDiagramSvg(source,'light',{count:3,enabled:false}),/Paused/);
+    assert.match(renderDiagramSvg(source,'light',{count:3,enabled:true}),/6\.00/);
+});
+
+test('logical operators and ternary expressions short circuit invalid branches', () => {
+    const source = JSON.stringify(compileVisuals('diagram "Guard" { slider n = 0 in 0..2; val safe = n != 0 && 1 / n > 0; text { text = !safe ? "zero" : "positive"; } }'));
+    assert.match(renderDiagramSvg(source),/zero/);
+    assert.match(renderDiagramSvg(source,'light',{n:2}),/positive/);
+});
+
+test('all four examples preserve authored expressions across JSON and TOML export', () => {
+    for (const name of ['network','wave','pendulum','counter']) {
+        const source = readFileSync(new URL('../examples/' + name + '.cvis', import.meta.url),'utf8');
+        const json = exportVisuals(source,'json');
+        const toml = exportVisuals(source,'toml');
+        assert.deepEqual(JSON.parse(JSON.stringify(parse(toml))),JSON.parse(json));
+        assert.match(exportVisuals(source,'svg','dark'),/^<svg /);
+    }
 });
