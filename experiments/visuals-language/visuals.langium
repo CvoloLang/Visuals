@@ -95,6 +95,7 @@ Primary infers Expression:
     {infer NumberLiteral} value=NUMBER |
     {infer StringLiteral} value=STRING |
     {infer BooleanLiteral} value=('true' | 'false') |
+    {infer ObjectLiteral} '{' properties+=Property* '}' |
     {infer ArrayLiteral} '[' (items+=Expression (',' items+=Expression)*)? ']' |
     {infer ReferenceOrCall} name=ID (called?='(' (arguments+=Expression (',' arguments+=Expression)*)? ')')? |
     '(' Expression ')';
