@@ -203,7 +203,7 @@ The `chart` component uses a shared coordinate system. It lowers to ordinary vec
 
 ## Function plot
 
-`linspace` produces 61 equally spaced samples from −6 to 6. `$map` evaluates the function at each X. Change amplitude and frequency with sliders or reset both with the button; the plot is recomputed from the same state. `sin` and `cos` take radians. This is a sampled polyline approximation, not symbolic equation solving. `pow`, `sqrt` and `abs` are also available; results must be finite.
+`linspace` produces 61 equally spaced samples from −6 to 6. `$map` evaluates the function at each X. Change amplitude and frequency with sliders or reset both with the button; the plot is recomputed from the same state. With compatible sample counts the curve interpolates its actual vertices; interrupted changes start from the displayed contour. `sin` and `cos` take radians. This is a sampled polyline approximation, not symbolic equation solving. `pow`, `sqrt` and `abs` are also available; results must be finite.
 
 ```diagram
 {
