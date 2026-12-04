@@ -6429,7 +6429,9 @@ The built-in `timeline` renders intervals on a common numeric axis. Years are il
     "height": 300,
     "xValues": [
       "Book I",
+      "I → II",
       "Book II",
+      "II → III",
       "Book III"
     ],
     "yDomain": [
@@ -6443,7 +6445,9 @@ The built-in `timeline` renders intervals on a common numeric axis. Years are il
         "label": "Victor",
         "values": [
           1,
+          2,
           5,
+          8,
           9
         ],
         "style": {
@@ -6456,7 +6460,9 @@ The built-in `timeline` renders intervals on a common numeric axis. Years are il
         "label": "Dorian",
         "values": [
           9,
+          8,
           5,
+          2,
           1
         ],
         "style": {
