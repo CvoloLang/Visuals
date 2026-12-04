@@ -4,6 +4,7 @@ import type { Connection } from 'vscode-languageserver';
 import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.ts';
 import { compileVisuals } from './compiler.ts';
 import { VisualsSignatureHelpProvider } from './signature.ts';
+import { VisualsSemanticTokenProvider, VisualsInlayHintProvider } from './editor-hints.ts';
 import { VisualsFormatter } from './formatter.ts';
 import { VisualsCompletionProvider } from './completion.ts';
 import { VisualsDefinitionProvider, VisualsHoverProvider, VisualsReferencesProvider, VisualsRenameProvider } from './navigation.ts';
@@ -18,7 +19,9 @@ export function createVisualsServices(connection?: Connection) {
             ReferencesProvider: () => new VisualsReferencesProvider(),
             RenameProvider: () => new VisualsRenameProvider(),
             Formatter: () => new VisualsFormatter(),
-            SignatureHelpProvider: services => new VisualsSignatureHelpProvider(services)
+            SignatureHelpProvider: services => new VisualsSignatureHelpProvider(services),
+            SemanticTokenProvider: services => new VisualsSemanticTokenProvider(services),
+            InlayHintProvider: () => new VisualsInlayHintProvider()
         }
     });
     shared.ServiceRegistry.register(services);
