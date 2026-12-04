@@ -6,7 +6,8 @@
     "generate": "langium generate",
     "test": "npm run generate && tsx --test tests/*.test.ts",
     "compile": "tsx cli.ts",
-    "lsp": "tsx server.ts --stdio"
+    "lsp": "tsx server.ts --stdio",
+    "bundle:browser": "node bundle-browser.mjs"
   },
   "dependencies": {
     "langium": "3.3.1",
@@ -15,6 +16,7 @@
   },
   "devDependencies": {
     "langium-cli": "3.3.0",
-    "tsx": "4.20.6"
+    "tsx": "4.20.6",
+    "esbuild": "0.25.12"
   }
 }
