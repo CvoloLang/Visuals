@@ -2651,8 +2651,8 @@ Circles and separate text labels share a coordinate canvas. Color denotes catego
       {
         "kind": "text",
         "text": "Celine",
-        "x": 404,
-        "y": 262,
+        "x": 350,
+        "y": 255,
         "width": 112,
         "style": {
           "fontSize": 13,
@@ -3093,8 +3093,8 @@ Independent subgraphs share a canvas without artificial intergroup edges. The se
       {
         "kind": "text",
         "text": "Isabel",
-        "x": 184,
-        "y": 146,
+        "x": 122,
+        "y": 151,
         "width": 112,
         "style": {
           "fontSize": 13,
@@ -3168,8 +3168,8 @@ Independent subgraphs share a canvas without artificial intergroup edges. The se
       {
         "kind": "text",
         "text": "Margaret",
-        "x": 434,
-        "y": 112,
+        "x": 364,
+        "y": 149,
         "width": 112,
         "style": {
           "fontSize": 13,
