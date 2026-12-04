@@ -23,7 +23,7 @@ export function propertyContext(tokens: Token[]): Block | undefined {
     let statement: string[] = [];
     for (const { image } of tokens) {
         if (image === '{') {
-            const kind = statement[0] ?? '';
+            const kind = statement.includes('=') ? (statement[0] === 'style' ? 'inline-style' : 'object') : statement[0] ?? '';
             stack.push({kind, variant: kind === 'chart' ? statement[1] : undefined, used:new Set()});
             statement = [];
         } else if (image === '}') {
@@ -46,6 +46,7 @@ export function propertiesFor(block: Block): string[] {
         const fields = Object.keys(variant?.properties ?? {}).filter(key => !['kind','id','chartType','series','x','y'].includes(key));
         return fields.filter(key => !(block.variant === 'bar' || block.variant === 'scatter') || !['showPoints','interpolation'].includes(key));
     }
+    if (block.kind === 'inline-style') return Object.keys(schema.$defs.style.properties);
     if (block.kind === 'series') return ['values','styleRef','style'];
     if (block.kind === 'style') return ['width','height',...Object.keys(schema.$defs.style.properties)];
     if (kinds.has(block.kind)) return [...(elementFields[block.kind] ?? []),'style'];
