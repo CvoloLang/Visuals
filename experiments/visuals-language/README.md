@@ -36,3 +36,7 @@ No reverse DSL generation, browser integration, LSP, user-defined functions, arb
 ## Object expressions and editor completion
 
 Object literals use `{ field = expression; }` and can be nested in arrays and other objects. For example, `style = { fill = "#5893B0"; radius = 4; };`. Duplicate and reserved keys are rejected. The browser Playground connects to the Langium language server for context-sensitive property and expression completion. Use Ctrl+Space to request suggestions. Local lambda parameter completion, navigation and rename are not yet supported.
+
+## Reusable components
+
+Declare `component Name(parameter, ...) { element ... }` and instantiate it using `use Name instance(arguments);`. Parameters bind authored expressions, including runtime control values. Each instance has an independent root ID. See `examples/components.cvis`. Components currently have one anonymous root element, anonymous descendants, no internal connections, nested instances or map expressions with parameter bindings. Expansion is limited to 60 elements. Parameters are untyped; the renderer validates instantiated values. Component-specific symbol navigation and completion are not implemented yet.
