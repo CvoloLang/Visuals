@@ -1,10 +1,10 @@
-import { AstUtils, CstUtils, type AstNode, type LangiumDocument } from 'langium';
+import { AstUtils, CstUtils, GrammarUtils, type AstNode, type LangiumDocument } from 'langium';
 import type { DefinitionParams, HoverParams, LocationLink, Hover } from 'vscode-languageserver';
 
 type SymbolNode = AstNode & { name?: string; called?: boolean; parameter?: string; style?: string; target?: string; body?: AstNode };
 
 function field(node: AstNode, property: string) {
-    return CstUtils.findNodeForProperty(node.$cstNode, property);
+    return GrammarUtils.findNodeForProperty(node.$cstNode, property);
 }
 
 /** Resolve the same namespaces and lambda shadowing rules as the compiler.
@@ -37,6 +37,8 @@ export function resolveSymbol(document: LangiumDocument, offset: number) {
     } else if (node.$type === 'Update' && matches('target')) {
         target = all.find(item => ['Slider','Toggle'].includes(item.$type) && item.name === node.target);
     }
+    if (!target && ['Slider','Toggle','Constant','Style','Element'].includes(node.$type) && matches('name')) target = node;
+    if (!target && node.$type === 'MapExpression' && matches('parameter')) { target = node; property = 'parameter'; }
     if (!target) return undefined;
     const selection = field(target,property);
     if (!selection) return undefined;
