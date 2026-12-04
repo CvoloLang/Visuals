@@ -844,3 +844,27 @@ test('continuous pendulum playback follows elapsed time and keeps rod endpoints 
   verify(await sample());
   await expect(pendulum.locator('[data-diagram-error]')).toBeHidden();
 });
+
+for (const locale of ['en', 'ru']) {
+  test('continuity cards never overlap and ports remain centered in ' + locale, async ({ page }) => {
+    await page.goto('/' + locale + '/main/docs/authoring/03-visuals/3-20-visual-gallery/');
+    await expect(page.locator('article[data-visuals-ready]')).toBeVisible();
+    const diagram = figure(page, 11);
+    const geometry = await diagram.evaluate(node => {
+      const bounds = id => {
+        const rect = node.querySelector('[data-visual-key="element:' + id + '"] rect');
+        const x = Number(rect.getAttribute('x')), width = Number(rect.getAttribute('width'));
+        return { x, width };
+      };
+      return ['phase', 'change'].map((prefix, row) => Array.from({ length: 4 }, (_, i) => ({
+        card: bounds(prefix + '-' + i), port: bounds('continuity-' + (row === 0 ? 'in' : 'out') + '-' + i)
+      })));
+    });
+    for (const row of geometry) {
+      for (const [i, { card, port }] of row.entries()) {
+        if (i > 0) expect(card.x - row[i-1].card.x - row[i-1].card.width).toBeGreaterThanOrEqual(12);
+        expect(card.x + card.width / 2).toBeCloseTo(port.x + port.width / 2, 5);
+      }
+    }
+  });
+}
