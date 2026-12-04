@@ -749,3 +749,37 @@ test('changing donut shares never stretches sectors or retains zero-share ghosts
   await finish(figure);
   await expect(figure.locator('[data-motion-ghost]')).toHaveCount(0);
 });
+
+test('proportional arc movement retains its circular shape and stable transition', async ({ page }) => {
+  await open(page, '3-15-coordinate-geometry');
+  await page.evaluate(async () => {
+    const { replaceVisualSvg } = await import('/packages/visuals/src/motion.ts');
+    const host = document.createElement('div');
+    host.id = 'arc-motion-fixture';
+    host.className = 'book-diagram-scroll';
+    document.body.append(host);
+    const svg = (x, radius) => '<svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">' +
+      '<g data-visual-key="element:arc"><path data-vector-shape="" d="M ' + x + ' 20 A ' + radius + ' ' + radius +
+      ' 0 0 1 ' + (x + radius) + ' ' + (20 + radius) + '" fill="none" stroke="red"/></g></svg>';
+    host.innerHTML = svg(20, 40);
+    replaceVisualSvg(host, svg(100, 60));
+  });
+  const host = page.locator('#arc-motion-fixture');
+  const arc = key(host, 'element:arc');
+  const scale = () => arc.evaluate(node => {
+    const value = getComputedStyle(node).transform;
+    const matrix = new DOMMatrix(value === 'none' ? undefined : value);
+    return [matrix.a, matrix.d];
+  });
+  await seek(host, 0);
+  const initial = await scale();
+  expect(initial[0]).toBeCloseTo(2 / 3, 2);
+  expect(initial[1]).toBeCloseTo(initial[0], 2);
+  await seek(host, 200);
+  const middle = await scale();
+  expect(middle[0]).toBeGreaterThan(initial[0]);
+  expect(middle[0]).toBeLessThan(1);
+  expect(middle[1]).toBeCloseTo(middle[0], 2);
+  await finish(host);
+  expect(await scale()).toEqual([1, 1]);
+});
