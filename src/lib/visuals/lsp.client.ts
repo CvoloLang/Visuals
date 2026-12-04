@@ -1,9 +1,10 @@
 import type * as Monaco from 'monaco-editor';
 
-type Completion = { label: string; detail?: string; insertText?: string; textEdit?: { newText: string; range: { start: { line: number; character: number }; end: { line: number; character: number } } } };
+type Completion = { label: string; detail?: string; kind?: number; sortText?: string; insertText?: string; textEdit?: { newText: string; range: { start: { line: number; character: number }; end: { line: number; character: number } } } };
 
-export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.editor.ITextModel) {
+export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.editor.ITextModel, onStatus: (status: 'connecting' | 'ready' | 'error') => void) {
   const worker = new Worker(new URL('../../../experiments/visuals-language/browser-server.ts', import.meta.url), { type: 'module' });
+  onStatus('connecting');
   let sequence = 0;
   let disposed = false;
   const pending = new Map<number, { resolve: (result: unknown) => void; reject: (error: Error) => void }>();
@@ -37,15 +38,16 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
     for (const entry of pending.values()) entry.reject(new Error('Language server stopped'));
     pending.clear();
   }
-  worker.onerror = stop;
+  worker.onerror = () => { onStatus('error'); stop(); };
   const ready = request('initialize', { processId: null, rootUri: null, capabilities: {}, workspaceFolders: null }).then(() => {
     if (disposed) return;
     notify('initialized', {});
+    onStatus('ready');
     notify('textDocument/didOpen', { textDocument: { uri, languageId: 'visuals', version: model.getVersionId(), text: model.getValue() } });
   });
   // Compilation diagnostics are already displayed by the compiler worker.
   // Avoid duplicate markers from the LSP validation of the same source.
-  void ready.catch(() => {});
+  void ready.catch(() => { if (!disposed) onStatus('error'); });
   const changes = model.onDidChangeContent(event => {
     void ready.then(() => {
       if (disposed) return;
@@ -64,11 +66,12 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
         const word = model.getWordUntilPosition(position);
         const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
         return { suggestions: (Array.isArray(result) ? result : result?.items ?? []).map(item => ({
-          label: item.label, detail: item.detail, kind: monaco.languages.CompletionItemKind.Keyword,
+          label: item.label, detail: item.detail, kind: item.kind === 10 ? monaco.languages.CompletionItemKind.Property : monaco.languages.CompletionItemKind.Keyword,
+          sortText: item.sortText,
           insertText: item.textEdit?.newText ?? item.insertText ?? item.label,
           range: item.textEdit ? new monaco.Range(item.textEdit.range.start.line + 1, item.textEdit.range.start.character + 1, item.textEdit.range.end.line + 1, item.textEdit.range.end.character + 1) : range
         })) };
-      } catch { return { suggestions: [] }; }
+      } catch (cause) { console.error('CVIS completion failed', cause); return { suggestions: [] }; }
     }
   });
   return { dispose() { changes.dispose(); completion.dispose(); stop(); } };
