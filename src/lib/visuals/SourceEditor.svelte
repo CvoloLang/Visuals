@@ -21,6 +21,7 @@
   let viewStates: Partial<Record<PlaygroundFormat, editor.ICodeEditorViewState | null>> = {};
   let activeFormat = $state<PlaygroundFormat>();
   let syncing = false;
+  let lsp: { dispose(): void } | undefined;
 
   onMount(() => {
     let disposed = false;
@@ -70,6 +71,7 @@
       disposed = true;
       themeObserver?.disconnect();
       for (const subscription of subscriptions) subscription.dispose();
+      lsp?.dispose();
       instance?.dispose();
       if (models) for (const model of Object.values(models)) model.dispose();
     };
@@ -113,6 +115,16 @@
       startLineNumber: line, endLineNumber: line, startColumn: column,
       endColumn: Math.min(column + 1, models.cvis.getLineMaxColumn(line))
     }] : []);
+  });
+
+  $effect(() => {
+    if (!loaded || format !== 'cvis' || !models || !markerApi || lsp) return;
+    let cancelled = false;
+    const model = models.cvis, api = markerApi;
+    void import('./lsp.client').then(({ connectVisualsLanguage }) => {
+      if (!cancelled) lsp = connectVisualsLanguage(api, model);
+    }).catch(error => console.error('CVIS language server initialization failed', error));
+    return () => { cancelled = true; };
   });
 
   export function undo() { instance?.trigger('toolbar', 'undo', null); }
