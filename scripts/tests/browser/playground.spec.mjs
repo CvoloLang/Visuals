@@ -207,3 +207,38 @@ test('structure panel explains insertion targets and keeps fields within its sid
   await expect.poll(async () => panel.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
   await expect(page.locator('[data-playground-preview]')).toContainText('Node');
 });
+
+test('CVIS compiles in Monaco and preserves its draft across exports', async ({ page }) => {
+  await page.goto('/visuals/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 30000 });
+  const format = page.locator('#visual-format');
+  const status = page.locator('[data-playground-status]');
+  const preview = page.locator('[data-playground-preview]');
+  await format.selectOption('cvis');
+  await expect(page.locator('[data-editor-ready="true"]')).toHaveAttribute('data-editor-format','cvis');
+  await expect(status).toContainText('Valid diagram', { timeout: 30000 });
+  await expect(preview).toContainText('Harmonic function');
+  await expect(page.locator('[data-playground-builder]')).toBeDisabled();
+  await page.getByRole('combobox',{name:'DSL example'}).selectOption('counter');
+  await expect(preview).toContainText('Interactive counter');
+  await preview.locator('[data-diagram-action="increment"]').click();
+  await expect(preview).toContainText('2.00');
+  const editor = sourceEditor(page);
+  await editor.fill('diagram "Broken" { node { title = missing; } }');
+  await expect(page.locator('[data-playground-error]')).toContainText('Unknown variable missing');
+  await expect(preview).toContainText('Interactive counter');
+  await expect(page.locator('#visual-source .squiggly-error').first()).toBeVisible();
+  const corrected = 'diagram "Edited" { node { title = "Live CVIS"; } }';
+  await editor.fill(corrected);
+  await expect(preview).toContainText('Live CVIS');
+  await expect(status).toContainText('Valid diagram');
+  await expect(page.locator('#visual-source .squiggly-error')).toHaveCount(0);
+  await page.locator('[data-cvis-export="json"]').click();
+  await expect(format).toHaveValue('json');
+  await expect.poll(async () => JSON.parse(await editor.inputValue()).body.title).toBe('Live CVIS');
+  await format.selectOption('cvis');
+  await expect(preview).toContainText('Live CVIS');
+  await page.locator('[data-cvis-export="toml"]').click();
+  await expect(format).toHaveValue('toml');
+  await expect.poll(() => editor.inputValue()).toContain('Live CVIS');
+});
