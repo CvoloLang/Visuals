@@ -45,7 +45,9 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
     pending.clear();
   }
   worker.onerror = event => { onStatus('error',event.message || 'Worker module failed to load'); console.error('CVIS LSP worker:',event); stop(); };
-  const ready = request('initialize', { processId: null, rootUri: null, capabilities: {}, workspaceFolders: null }).then(() => {
+  let semanticLegend: Monaco.languages.SemanticTokensLegend = {tokenTypes:[],tokenModifiers:[]};
+  const ready = request('initialize', { processId: null, rootUri: null, capabilities: {textDocument:{semanticTokens:{requests:{full:true},tokenTypes:['class','comment','enum','enumMember','event','function','interface','keyword','macro','method','modifier','namespace','number','operator','parameter','property','regexp','string','struct','type','typeParameter','variable','decorator'],tokenModifiers:['abstract','async','declaration','defaultLibrary','definition','deprecated','documentation','modification','readonly','static'],formats:['relative']},inlayHint:{}}}, workspaceFolders: null }).then(result => {
+    semanticLegend = (result as {capabilities?:{semanticTokensProvider?:{legend:Monaco.languages.SemanticTokensLegend}}})?.capabilities?.semanticTokensProvider?.legend ?? semanticLegend;
     if (disposed) return;
     notify('initialized', {});
     onStatus('ready');
@@ -165,5 +167,41 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
       }
     }
   });
-  return { dispose() { signature.dispose(); formatter.dispose(); changes.dispose(); completion.dispose(); definition.dispose(); hover.dispose(); references.dispose(); rename.dispose(); stop(); } };
+  // Register after initialize so Monaco obtains the actual server legend.
+  let semantic: Monaco.IDisposable | undefined;
+  void ready.then(() => {
+    if (disposed || !semanticLegend.tokenTypes.length) return;
+    semantic = monaco.languages.registerDocumentSemanticTokensProvider('cvis', {
+      getLegend: () => semanticLegend,
+      async provideDocumentSemanticTokens(current,_previous,token) {
+        if (current !== model) return null;
+        const version = model.getVersionId();
+        try {
+          const result = await request('textDocument/semanticTokens/full',{textDocument:{uri}}) as {data:number[];resultId?:string} | null;
+          if (!result || disposed || token.isCancellationRequested || version !== model.getVersionId()) return null;
+          return {data:Uint32Array.from(result.data),resultId:result.resultId};
+        } catch (cause) {
+          console.error('CVIS semantic tokens failed',cause);
+          return null;
+        }
+      },
+      releaseDocumentSemanticTokens() {}
+    });
+  }).catch(() => {});
+  const inlay = monaco.languages.registerInlayHintsProvider('cvis', {
+    async provideInlayHints(current,range,token) {
+      if (current !== model) return {hints:[],dispose() {}};
+      const version = model.getVersionId();
+      try {
+        await ready;
+        const result = await request('textDocument/inlayHint',{textDocument:{uri},range:{start:{line:range.startLineNumber-1,character:range.startColumn-1},end:{line:range.endLineNumber-1,character:range.endColumn-1}}}) as {position:{line:number;character:number};label:string;kind?:number;paddingRight?:boolean}[] | null;
+        if (disposed || token.isCancellationRequested || version !== model.getVersionId()) return {hints:[],dispose() {}};
+        return {hints:(result ?? []).map(hint=>({position:new monaco.Position(hint.position.line+1,hint.position.character+1),label:hint.label,kind:monaco.languages.InlayHintKind.Parameter,paddingRight:hint.paddingRight})),dispose() {}};
+      } catch (cause) {
+        console.error('CVIS inlay hints failed',cause);
+        return {hints:[],dispose() {}};
+      }
+    }
+  });
+  return { dispose() { semantic?.dispose(); inlay.dispose(); signature.dispose(); formatter.dispose(); changes.dispose(); completion.dispose(); definition.dispose(); hover.dispose(); references.dispose(); rename.dispose(); stop(); } };
 }
