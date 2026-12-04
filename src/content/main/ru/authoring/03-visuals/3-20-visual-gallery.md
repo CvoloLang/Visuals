@@ -6584,7 +6584,7 @@ dyB = { "$op" = "mul", args = [{ "$ref" = "rodB" }, { "$op" = "cos", args = [{ "
 [body]
 kind = "canvas"
 width = 575
-height = 445
+height = 465
 
 [[body.children]]
 kind = "line"
@@ -6712,7 +6712,7 @@ id = "ratio"
 title = "Отношение периодов B/A"
 code = { "$format" = "number", value = { "$op" = "div", args = [{ "$ref" = "periodB" }, { "$ref" = "periodA" }] }, digits = 2 }
 x = 125
-y = 389
+y = 407
 width = 325
 style = { fontSize = 14, valueSize = 22, padding = 0 }
 ```
