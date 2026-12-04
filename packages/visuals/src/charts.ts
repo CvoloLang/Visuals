@@ -70,14 +70,16 @@ function line(x: number, y: number, width: number, height: number, style: Object
 /** Charts are compiled to the same bounded coordinate tree as authored
  * geometry. They use ordinary keyed marks, inspection and SVG export. */
 function lowerCartesianChart(item: ObjectValue): ObjectValue {
-  keys(item, ['kind', 'id', 'chartType', 'width', 'height', 'xValues', 'series', 'yDomain'], 'chart');
+  keys(item, ['kind', 'id', 'chartType', 'width', 'height', 'xValues', 'series', 'yDomain', 'showPoints'], 'chart');
   const id = identifier(item.id, 'chart id', 32);
   const kind = item.chartType as ChartType;
   if (!['line', 'area', 'bar', 'scatter'].includes(kind)) fail('chartType requires line, area, bar or scatter');
   const width = numeric(item.width ?? 600, 'chart width', 360, 1000);
   const height = numeric(item.height ?? 320, 'chart height', 260, 600);
   const xs = item.xValues;
-  if (!Array.isArray(xs) || xs.length < (kind === 'scatter' || kind === 'bar' ? 1 : 2) || xs.length > 24) fail('chart requires 1–24 xValues (at least two for line and area)');
+  const continuous = kind === 'line' || kind === 'area';
+  const limit = continuous && Array.isArray(xs) && typeof xs[0] === 'number' ? 64 : 24;
+  if (!Array.isArray(xs) || xs.length < (continuous ? 2 : 1) || xs.length > limit) fail('chart requires ' + (continuous ? 2 : 1) + '–' + limit + ' xValues');
   const categorical = typeof xs[0] === 'string';
   if (kind === 'scatter' && categorical) fail('scatter requires numeric xValues');
   if (kind === 'bar' && !categorical) fail('bar requires categorical xValues');
@@ -86,6 +88,10 @@ function lowerCartesianChart(item: ObjectValue): ObjectValue {
   if (!categorical && kind !== 'scatter' && values.some((value, index) => index > 0 && Number(value) <= Number(values[index - 1]))) fail('line and area xValues must strictly increase');
   if (!Array.isArray(item.series) || item.series.length < 1 || item.series.length > 4) fail('chart requires 1–4 series');
   if ((kind === 'bar' || kind === 'scatter') && item.series.length * values.length > 24) fail('bar and scatter charts support at most 24 marks');
+  if (item.showPoints !== undefined && (!continuous || typeof item.showPoints !== 'boolean')) fail('showPoints requires a boolean on line or area charts');
+  const pointCount = item.series.length * values.length;
+  const showPoints = continuous && (item.showPoints ?? pointCount <= 24);
+  if (showPoints && pointCount > 24) fail('line and area charts support at most 24 visible point markers');
   const identifiers = new Set<string>();
   const series: Series[] = item.series.map((raw, index) => {
     const entry = object(raw, 'chart series');
@@ -152,6 +158,13 @@ function lowerCartesianChart(item: ObjectValue): ObjectValue {
         title: entry.label, description: entry.values.map((value, i) => xLabels[i] + ': ' + format(value)).join('; ').slice(0, 400),
         points: area ? [{ x: points[0].x, y: y(0) }, ...points, { x: points.at(-1)!.x, y: y(0) }] : points,
         style: { strokeWidth: 2, fillOpacity: .18, ...style } });
+      if (showPoints) {
+        for (const [i, point] of points.entries()) {
+          children.push({ kind: 'circle', id: key + '-' + i, x: left + point.x - 4, y: top + point.y - 4,
+            width: 8, tone: entry.tone, title: entry.label, description: xLabels[i] + ': ' + format(entry.values[i]),
+            style: { fill: style.stroke ?? style.color ?? style.fill, fillOpacity: 1, strokeWidth: 0 } });
+        }
+      }
       continue;
     }
     for (const [i, point] of points.entries()) {
