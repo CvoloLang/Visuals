@@ -7,7 +7,7 @@ export type MathBox = { width: number; ascent: number; descent: number; glyphs: 
 
 const symbols: Record<string, string> = {
   alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', theta: 'θ', lambda: 'λ',
-  mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω',
+  mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', psi: 'ψ', omega: 'ω',
   Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Omega: 'Ω',
   cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', approx: '≈', le: '≤', leq: '≤',
   ge: '≥', geq: '≥', ne: '≠', neq: '≠', infty: '∞', partial: '∂', nabla: '∇',
