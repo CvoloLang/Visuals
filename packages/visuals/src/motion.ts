@@ -503,6 +503,6 @@ export function replaceVisualSvg(host: HTMLElement, markup: string) {
     animate(motion, marker, frames, () => {
       marker.remove();
       motion.ghosts.delete(marker);
-    }, 420, { delay: timing.duration, easing: 'linear' });
+    }, 420, { delay: effect.delay ?? timing.duration, easing: 'linear' });
   }
 }
