@@ -98,3 +98,23 @@ test('duplicate and reserved object fields are rejected', () => {
         assert.throws(() => compileVisuals('diagram "Bad" { node { style = { '+fields+' }; } }'),/Duplicate or reserved property/);
     }
 });
+
+test('component instances preserve runtime arguments and independent IDs', () => {
+    const model = example('components');
+    assert.deepEqual(model.body.children.map(child => child.id),['original','doubled','squared']);
+    assert.deepEqual(model.body.children.map(child => child.title),['Original','Double','Square']);
+    const source = JSON.stringify(model);
+    assert.match(renderDiagramSvg(source),/16\.00/);
+    assert.match(renderDiagramSvg(source,'light',{count:5}),/25\.00/);
+});
+
+test('component expansion rejects invalid declarations and instances', () => {
+    for (const [body,error] of [
+        ['component Card(x,x) { node; } use Card item(1,2);', /Duplicate component parameter/],
+        ['component Card(x) { node; } use Card item();', /expects 1 arguments/],
+        ['use Missing item();', /Unknown component/],
+        ['component Card() { node internal; } use Card item();', /Named elements/],
+        ['component Card() { column { use Card recursive(); } } use Card item();', /nested component instances/],
+        ['component Card() { node; } row { use Card item(); use Card item(); }', /Duplicate element/]
+    ] as const) assert.throws(() => compileVisuals('diagram "Test" { '+body+' }'),error);
+});
