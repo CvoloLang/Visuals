@@ -1,0 +1,42 @@
+diagram "Interactive counter"
+{
+    slider count = 0 in 0..10;
+    toggle enabled = true;
+
+    val doubled = count * 2;
+
+    action increment "Add one" when enabled && count < 10
+    {
+        count += 1;
+    }
+
+    action clear "Reset"
+    {
+        reset count;
+    }
+
+    action change "Toggle"
+    {
+        toggle enabled;
+    }
+
+    column
+    {
+        metric
+        {
+            title = "Double";
+            code = formatNumber(doubled, 2);
+        }
+
+        text
+        {
+            text = enabled ? "Active" : "Paused";
+        }
+
+        node increase
+        {
+            title = "Add";
+            action = "increment";
+        }
+    }
+}
