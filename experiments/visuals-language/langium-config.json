@@ -8,7 +8,7 @@
         ".cvis"
       ],
       "textMate": {
-        "out": "generated/visuals.tmLanguage.json"
+        "out": "syntaxes/visuals.tmLanguage.json"
       }
     }
   ],
