@@ -12,6 +12,8 @@ test('network compiles named styles and anchored connections', () => {
     const model = example('network');
     assert.equal(model.edges.length, 2);
     assert.equal(model.body.children[0].styleRef, 'card');
+    assert.equal(model.body.children[0].width, 140);
+    assert.equal(model.styles.card.width, undefined);
     assert.equal(model.edges[0].fromSide, 'right');
     assert.match(renderDiagramSvg(JSON.stringify(model)), /Client/);
 });
@@ -41,4 +43,11 @@ test('compiler rejects malformed syntax and unknown or duplicate declarations', 
         'diagram "bad" { node { width = ; } }',
         'diagram "bad" { node { width = 0; } }'
     ]) assert.throws(() => compileVisuals(source));
+});
+
+test('style dimensions are defaults regardless of declaration order', () => {
+    const model = compileVisuals('diagram "Test" { node : card { width = 180; title = "A"; } style card { width = 140; height = 60; radius = 8; } }');
+    assert.equal(model.body.width,180);
+    assert.equal(model.body.height,60);
+    assert.deepEqual(model.styles.card,{radius:8});
 });
