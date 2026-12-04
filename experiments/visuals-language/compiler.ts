@@ -34,16 +34,23 @@ export function compileVisuals(source: string): Model {
     const controls = new Set<string>(), constants = new Set<string>(), styles = new Set<string>(), ids = new Set<string>(), actions = new Set<string>();
     const model: Model = { title: root.title };
     const edges: Model[] = [];
+    const components = new Map<string, Ast>();
+    let expanded = 0;
     const styleDimensions = new Map<string, Model>();
     for (const member of root.members as Ast[]) {
+        if (member.$type === 'Component') {
+            if (components.has(member.name)) fail(member,'Duplicate component ' + member.name);
+            if (new Set(member.parameters).size !== member.parameters.length) fail(member,'Duplicate component parameter');
+            components.set(member.name,member);
+        }
         const target = (member.$type === 'Slider' || member.$type === 'Toggle') ? controls : member.$type === 'Constant' ? constants : member.$type === 'Style' ? styles : member.$type === 'Action' ? actions : undefined;
         if (!target) continue;
         if (target.has(member.name) || ((target === controls || target === constants) && (controls.has(member.name) || constants.has(member.name)))) fail(member,'Duplicate declaration ' + member.name);
         target.add(member.name);
     }
 
-    function expr(node: Ast, locals = new Set<string>()): any {
-        const next = (value: Ast) => expr(value, locals);
+    function expr(node: Ast, locals = new Set<string>(), bindings = new Map<string, unknown>()): any {
+        const next = (value: Ast) => expr(value, locals, bindings);
         switch (node.$type) {
             case 'NumberLiteral': case 'StringLiteral': return node.value;
             case 'BooleanLiteral': return node.value === 'true';
@@ -63,7 +70,9 @@ export function compileVisuals(source: string): Model {
             case 'LogicalNot': return op('not',next(node.operand));
             case 'ConditionalExpression': return { $if:next(node.condition), then:next(node.yes), else:next(node.no) };
             case 'Negation': return node.operand.$type === 'NumberLiteral' ? -node.operand.value : op('sub',0,next(node.operand));
-            case 'MapExpression': return { $map:next(node.source), as:node.parameter, template:expr(node.body,new Set([...locals,node.parameter])) };
+            case 'MapExpression':
+                if (bindings.size) fail(node,'Map expressions inside components are not supported yet');
+                return { $map:next(node.source), as:node.parameter, template:expr(node.body,new Set([...locals,node.parameter]),bindings) };
             case 'ReferenceOrCall':
                 if (node.called && node.name === 'concat') return { $concat:node.arguments.map(next) };
                 if (node.called && node.name === 'formatNumber') {
@@ -78,16 +87,18 @@ export function compileVisuals(source: string): Model {
                 }
                 if (calls.has(node.name) && node.called) return op(node.name,...node.arguments.map(next));
                 if (node.called) fail(node,'Unknown function ' + node.name);
-                if (locals.has(node.name) || controls.has(node.name)) return { $var:node.name };
+                if (locals.has(node.name)) return { $var:node.name };
+                if (bindings.has(node.name)) return bindings.get(node.name);
+                if (controls.has(node.name)) return { $var:node.name };
                 if (constants.has(node.name)) return { $ref:node.name };
                 return fail(node,'Unknown variable ' + node.name);
             default: return fail(node,'Unsupported expression ' + node.$type);
         }
     }
-    function properties(items: Ast[], target: Model) {
+    function properties(items: Ast[], target: Model, bindings = new Map<string, unknown>()) {
         for (const p of items) {
             if (Object.hasOwn(target,p.name) || ['__proto__','constructor','prototype'].includes(p.name)) fail(p,'Duplicate or reserved property ' + p.name);
-            target[p.name] = expr(p.value);
+            target[p.name] = expr(p.value,new Set(),bindings);
         }
     }
     // DSL styles can supply dimensions, but the renderer's named styles
@@ -112,11 +123,14 @@ export function compileVisuals(source: string): Model {
         properties(node.properties,edge);
         edges.push(edge);
     }
-    function element(node: Ast, parent?: string): Model {
+    function element(node: Ast, parent?: string, bindings = new Map<string, unknown>(), instanceId?: string): Model {
+        if (++expanded > 60) fail(node,'Component expansion exceeds 60 elements');
         const result: Model = { kind:node.kind };
-        if (node.name) {
-            if (ids.has(node.name)) fail(node,'Duplicate element ' + node.name);
-            ids.add(node.name); result.id = node.name;
+        if (instanceId && node.name) fail(node,'Component root must not declare an ID; use the instance name');
+        const id = instanceId ?? node.name;
+        if (id) {
+            if (ids.has(id)) fail(node,'Duplicate element ' + id);
+            ids.add(id); result.id = id;
         }
         if (node.style) {
             if (!styles.has(node.style)) fail(node,'Unknown style ' + node.style);
@@ -124,7 +138,7 @@ export function compileVisuals(source: string): Model {
         }
         if (node.variant) result.chartType = node.variant;
         if (node.label !== undefined) result[node.kind === 'math' ? 'latex' : node.kind === 'text' ? 'text' : 'title'] = node.label;
-        const args = node.arguments.map((arg: Ast) => expr(arg));
+        const args = node.arguments.map((arg: Ast) => expr(arg,new Set(),bindings));
         if (args.length) {
             if (args.length !== 2) fail(node,'Expected two coordinates or canvas dimensions');
             if (parent === 'canvas') [result.x,result.y] = args;
@@ -133,12 +147,13 @@ export function compileVisuals(source: string): Model {
         }
         const children: Model[] = [], series: Model[] = [];
         for (const item of node.members as Ast[]) {
-            if (item.$type === 'Property') properties([item],result);
-            else if (item.$type === 'Element') children.push(element(item,node.kind));
+            if (item.$type === 'Property') properties([item],result,bindings);
+            else if (item.$type === 'Element') children.push(element(item,node.kind,bindings));
+            else if (item.$type === 'Instance') children.push(instance(item,node.kind,bindings));
             else if (item.$type === 'Connection') connection(item);
             else if (item.$type === 'Series') {
                 const entry = { id:'s'+series.length, label:item.label };
-                properties(item.properties,entry); series.push(entry);
+                properties(item.properties,entry,bindings); series.push(entry);
             }
         }
         if (node.style) {
@@ -151,6 +166,30 @@ export function compileVisuals(source: string): Model {
         if (Array.isArray(result.points)) result.points = result.points.map((point: any) => Array.isArray(point) && point.length === 2 ? {x:point[0],y:point[1]} : point);
         return result;
     }
+    // Initially components are anonymous subtrees: only the instance root
+    // receives a public ID. Internal named nodes and edges require a later
+    // explicit scoping contract rather than silently sharing global IDs.
+    function validateComponent(node: Ast) {
+        if (node.name && node.$type === 'Element') fail(node,'Named elements inside components are not supported');
+        for (const item of node.members ?? []) {
+            if (item.$type === 'Connection' || item.$type === 'Instance') fail(item,'Internal connections and nested component instances are not supported');
+            if (item.$type === 'Property' && item.name === 'id') fail(item,'Component IDs are assigned by the instance');
+            if (item.$type === 'Element') validateComponent(item);
+        }
+    }
+    for (const component of components.values()) validateComponent(component.body);
+
+    function instance(node: Ast, parent?: string, outer = new Map<string, unknown>()): Model {
+        const component = components.get(node.component);
+        if (!component) return fail(node,'Unknown component ' + node.component);
+        if (component.parameters.length !== node.arguments.length) fail(node,'Component ' + node.component + ' expects ' + component.parameters.length + ' arguments');
+        const bindings = new Map<string,unknown>();
+        for (let i = 0; i < component.parameters.length; i++) {
+            bindings.set(component.parameters[i],expr(node.arguments[i],new Set(),outer));
+        }
+        return element(component.body,parent,bindings,node.name);
+    }
+
     for (const member of root.members as Ast[]) {
         switch (member.$type) {
             case 'Slider': {
@@ -173,7 +212,10 @@ export function compileVisuals(source: string): Model {
                 (model.actions ??= []).push(action); break;
             }
             case 'Constant': (model.data ??= Object.create(null))[member.name] = expr(member.value); break;
-            case 'Style': break;
+            case 'Style': case 'Component': break;
+            case 'Instance':
+                if (model.body) fail(member,'Only one root element is allowed');
+                model.body = instance(member); break;
             case 'Element':
                 if (model.body) fail(member,'Only one root element is allowed');
                 model.body = element(member); break;
