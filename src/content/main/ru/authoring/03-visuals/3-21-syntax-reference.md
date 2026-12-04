@@ -183,7 +183,7 @@ latex = 'u_d = \sqrt{u_A^2 + u_B^2}'
 style = { fontSize = 24 }
 ```
 
-Поддерживается ограниченное математическое подмножество TeX: группы {}, степени ^, индексы _, frac, sqrt, греческие буквы (alpha, beta, gamma, delta, epsilon, theta, lambda, mu, pi, rho, sigma, tau, phi, omega и некоторые заглавные), cdot/times/div/pm/mp, approx/le/leq/ge/geq/ne/neq, infty/partial/nabla, sum/prod/int, sin/cos/tan/log/ln/exp, стрелки rightarrow/leftarrow/to, базовые разделители. left/right принимают только ()[]|. и не масштабируют скобки. Это не полный TeX/KaTeX/MathJax: нет макросов, окружений, матриц, автоматического TeX-кернинга или вычисления формулы. Неизвестные команды вызывают диагностику. SVG содержит текст и линии; математический шрифт зависит от доступных системных шрифтов.
+Поддерживается ограниченное математическое подмножество TeX: группы {}, степени ^, индексы _, frac, sqrt, греческие буквы (alpha, beta, gamma, delta, epsilon, theta, lambda, mu, nu, xi, pi, rho, sigma, tau, phi, psi, omega и некоторые заглавные), cdot/times/div/pm/mp, approx/le/leq/ge/geq/ne/neq, infty/partial/nabla, sum/prod/int, sin/cos/tan/log/ln/exp, стрелки rightarrow/leftarrow/to, базовые разделители. left/right принимают только ()[]|. и не масштабируют скобки. Это не полный TeX/KaTeX/MathJax: нет макросов, окружений, матриц, автоматического TeX-кернинга или вычисления формулы. Неизвестные команды вызывают диагностику. SVG содержит текст и линии; математический шрифт зависит от доступных системных шрифтов.
 
 Проверьте рендеринг в разделе 3.22 — [галерея математических формул](./3-22-math-gallery.md). Там есть живое поле ввода LaTeX, не требующее Monaco, и сложные примеры для визуальной проверки.
 
