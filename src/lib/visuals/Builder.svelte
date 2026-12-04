@@ -28,12 +28,15 @@
   function apply(edit: (document: Record<string, unknown>) => ElementPath | void) {
     error = '';
     try {
-      let nextPath: ElementPath | void = undefined;
-      const next = editDocument(source, format, document => { nextPath = edit(document); });
+      let nextPath = selected;
+      const next = editDocument(source, format, document => {
+        const updated = edit(document);
+        if (updated) nextPath = updated;
+      });
       // Check the exact same authored model before replacing any draft.
       renderDiagramFigure(JSON.stringify(parseDiagramDocument(next, format)), locale, 'builder');
       onChange(next);
-      if (nextPath) selected = nextPath;
+      selected = nextPath;
     } catch (cause) {
       error = cause instanceof Error ? cause.message : String(cause);
     }
