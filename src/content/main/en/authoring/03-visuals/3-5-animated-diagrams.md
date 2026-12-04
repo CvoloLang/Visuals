@@ -289,3 +289,22 @@ Nodes and segments can share a `link` group and a `description`. Matching links 
   }
 }
 ```
+
+
+## Continuous time
+
+For a physical model or computed motion, use a numeric `slider` with `playbackRate`. The rate is measured in control units per second (0.001–1000). The browser derives elapsed time from `requestAnimationFrame`, not from the count of rendered frames. A figure with such a control displays its computed state directly, without an additional transition.
+
+```toml
+[[controls]]
+kind = "slider"
+id = "time"
+label = "Time, s"
+min = 0
+max = 60
+step = 0.001
+default = 0
+playbackRate = 1
+```
+
+This is a control declaration fragment, not a standalone diagram. Playback starts only on user action and stops at the maximum; manual seeking or an action stops it. SVG contains a snapshot of the current state. The complete two-pendulum model and reusable TOML templates are in the gallery (3.20). Authors supply the equation of motion: the engine does not solve differential equations or simulate collisions.
