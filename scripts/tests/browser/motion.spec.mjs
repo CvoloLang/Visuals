@@ -628,6 +628,9 @@ test('horizontal vector paths retain identity and move through intermediate fram
   });
   const before = await position();
   const original = await path.getAttribute('d');
+  const exportSvg = async () => decodeURIComponent((await figure.locator('[data-diagram-export="light"]').getAttribute('href')).split(',')[1]);
+  const exportedY = svg => Number(svg.match(/<path data-vector-shape="" d="M [\d.]+ ([\d.]+) L /)[1]);
+  const originalExportY = exportedY(await exportSvg());
   await figure.locator('[data-diagram-step="1"]').click();
   await expect(path).not.toHaveAttribute('d', original);
   expect(await position()).toBeCloseTo(before, 0);
@@ -640,8 +643,9 @@ test('horizontal vector paths retain identity and move through intermediate fram
   await marker.focus();
   await marker.press('Enter');
   await expect(marker).toHaveAttribute('aria-pressed', 'true');
-  const exported = await figure.locator('[data-diagram-export="light"]').getAttribute('href');
-  const svg = decodeURIComponent(exported.split(',')[1]);
+  const svg = await exportSvg();
   expect(svg).not.toContain('data-visual-inspect');
-  expect(svg).toContain(await path.getAttribute('d'));
+  // Portable SVG includes its own title, so compare displacement within
+  // that viewport instead of comparing absolute embedded coordinates.
+  expect(exportedY(svg) - originalExportY).toBe(100);
 });
