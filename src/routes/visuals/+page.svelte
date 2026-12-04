@@ -153,7 +153,7 @@
       <h1 class="whitespace-nowrap font-semibold">{ru ? 'Редактор схем' : 'Visuals Playground'}</h1>
     </div>
     <div class="toolbar-group">
-      <button type="button" class="tool" data-playground-builder aria-pressed={showBuilder} onclick={() => showBuilder = !showBuilder} title={ru ? 'Конструктор' : 'Builder'}><PanelLeft class="size-4" /><span>{ru ? 'Конструктор' : 'Builder'}</span></button>
+      <button type="button" class="tool" data-playground-builder aria-pressed={showBuilder} onclick={() => showBuilder = !showBuilder} title={ru ? 'Структура' : 'Structure'}><PanelLeft class="size-4" /><span>{ru ? 'Структура' : 'Structure'}</span></button>
       <span class="toolbar-divider"></span>
       <button type="button" class="tool icon-tool" data-playground-undo onclick={() => sourceEditor?.undo()} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 class="size-4" /></button>
       <button type="button" class="tool icon-tool" data-playground-redo onclick={() => sourceEditor?.redo()} aria-label="Redo" title="Redo"><Redo2 class="size-4" /></button>
@@ -167,7 +167,7 @@
   <div class="workspace-panes" class:with-builder={showBuilder} style:--editor-split={split + 'fr'} style:--preview-split={(100 - split) + 'fr'}>
     {#if showBuilder}
       <aside class="builder-pane">
-        <div class="pane-heading"><PanelLeft class="size-4 text-zinc-500" />{ru ? 'Конструктор' : 'Builder'}</div>
+        <div class="pane-heading"><PanelLeft class="size-4 text-zinc-500" />{ru ? 'Структура' : 'Structure'}</div>
         <div class="builder-scroll">
           {#key format}
             <Builder source={drafts[format]} {format} {locale} onChange={value => replaceDraft(format, value)} />
@@ -224,13 +224,13 @@
   .icon-tool { padding: 7px; }
   .workspace-select { color: inherit; background: var(--work-panel); border: 1px solid var(--work-border); border-radius: 5px; padding: 4px 6px; font-size: 12px; }
   .workspace-panes { display: grid; grid-template-columns: minmax(0, var(--editor-split)) 6px minmax(0, var(--preview-split)); flex: 1; min-height: 0; min-width: 0; }
-  .workspace-panes.with-builder { grid-template-columns: 278px minmax(0, var(--editor-split)) 6px minmax(0, var(--preview-split)); }
+  .workspace-panes.with-builder { grid-template-columns: clamp(280px, 22vw, 360px) minmax(0, var(--editor-split)) 6px minmax(0, var(--preview-split)); }
   .editor-pane, .preview-pane, .builder-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--work-panel); overflow: hidden; }
   .builder-pane { border-right: 1px solid var(--work-border); }
   .pane-heading { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 5px 12px; border-bottom: 1px solid var(--work-border); font-size: 13px; font-weight: 500; flex-shrink: 0; }
   .editor-toolbar { justify-content: space-between; flex-wrap: wrap; }
   .builder-scroll, .preview-scroll { flex: 1; min-height: 0; overflow: auto; }
-  .builder-scroll { padding: 10px; }
+  .builder-scroll { padding: 0; }
   .preview-scroll { padding: 16px; background: var(--work-bg); }
   .preview-scroll :global(.book-diagram) { max-width: 100%; }
   .pane-message { margin: 0; padding: 8px 12px; border-top: 1px solid var(--work-border); font-size: 12px; }
