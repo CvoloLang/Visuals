@@ -1,6 +1,7 @@
 import { DefaultCompletionProvider, type LangiumServices } from 'langium/lsp';
 import type { LangiumDocument } from 'langium';
 import { CompletionItemKind, type CompletionParams, type CompletionList, type CancellationToken } from 'vscode-languageserver';
+import { builtinHelp, propertyHelp, helpMarkdown } from './help.ts';
 import schema from '../../packages/visuals/diagram.schema.json';
 
 const kinds = new Set(['canvas','row','column','group','grid','node','text','metric','math','rect','circle','line','chart']);
@@ -13,7 +14,7 @@ const elementFields: Record<string,string[]> = {
 };
 
 type Token = { image: string; startOffset: number };
-const functions = ['sin','cos','sqrt','abs','pow','min','max','linspace','sum','length','at','slice','concat','formatNumber'];
+const functions = Object.keys(builtinHelp);
 type Block = { kind: string; variant?: string; used: Set<string> };
 
 /** Use Langium's lexer, not textual brace matching: comments and strings
@@ -53,13 +54,6 @@ export function propertiesFor(block: Block): string[] {
     return [];
 }
 
-const details: Record<string,string> = {
-    width:'Width in diagram units', height:'Height in diagram units', gap:'Spacing between children',
-    xValues:'Horizontal-axis samples or categories', yDomain:'Fixed vertical-axis range [min, max]',
-    showPoints:'Show markers on line or area charts', interpolation:'linear or smooth',
-    latex:'LaTeX formula source', values:'Series samples', style:'Local visual properties',
-    title:'Visible title', text:'Visible text'
-};
 
 export class VisualsCompletionProvider extends DefaultCompletionProvider {
     constructor(private readonly services: LangiumServices) { super(services); }
@@ -77,7 +71,8 @@ export class VisualsCompletionProvider extends DefaultCompletionProvider {
         const range = {start:document.textDocument.positionAt(start),end:document.textDocument.positionAt(end)};
         const names = block ? propertiesFor(block).filter(name => !block.used.has(name) && name.startsWith(prefix)) : [];
         const items: import('vscode-languageserver').CompletionItem[] = names.map(name => ({
-            label:name, kind:CompletionItemKind.Property, detail:details[name] ?? 'Visuals property',
+            label:name, kind:CompletionItemKind.Property, detail:propertyHelp[name] ?? 'Visuals property',
+            documentation:propertyHelp[name] ? {kind:'markdown',value:helpMarkdown(name,propertyHelp[name])} : undefined,
             textEdit:{range,newText:name}, sortText:'0'+name
         }));
         // Only add expression symbols after an assignment or expression operator.
@@ -91,7 +86,7 @@ export class VisualsCompletionProvider extends DefaultCompletionProvider {
             for (const name of functions) symbols.set(name,{kind:CompletionItemKind.Function,detail:'Visuals built-in function'});
             for (const [name,info] of symbols) {
                 if (!name.startsWith(prefix)) continue;
-                items.push({label:name,kind:info.kind,detail:info.detail,textEdit:{range,newText:name},sortText:'0'+name});
+                items.push({label:name,kind:info.kind,detail:info.detail,documentation:info.kind === CompletionItemKind.Function ? {kind:'markdown',value:helpMarkdown(builtinHelp[name].signature,builtinHelp[name].description)} : undefined,textEdit:{range,newText:name},sortText:'0'+name});
                 names.push(name);
             }
         }
