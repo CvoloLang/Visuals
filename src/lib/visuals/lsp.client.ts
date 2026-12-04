@@ -131,5 +131,15 @@ export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.edit
       }
     }
   });
-  return { dispose() { changes.dispose(); completion.dispose(); definition.dispose(); hover.dispose(); references.dispose(); rename.dispose(); stop(); } };
+  const formatter = monaco.languages.registerDocumentFormattingEditProvider('cvis', {
+    async provideDocumentFormattingEdits(current,options,token) {
+      if (current !== model) return [];
+      const version = model.getVersionId();
+      await ready;
+      const result = await request('textDocument/formatting',{textDocument:{uri},options}) as {range:LspRange;newText:string}[] | null;
+      if (disposed || token.isCancellationRequested || version !== model.getVersionId()) return [];
+      return (result ?? []).map(edit => ({range:asRange(edit.range),text:edit.newText}));
+    }
+  });
+  return { dispose() { formatter.dispose(); changes.dispose(); completion.dispose(); definition.dispose(); hover.dispose(); references.dispose(); rename.dispose(); stop(); } };
 }
