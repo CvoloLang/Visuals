@@ -169,3 +169,31 @@ test('sampled functions react to scalar state and actions, with bounded finite r
   }
   assert.doesNotMatch(renderDiagramSvg(source, 'light', next), /NaN|Infinity/);
 });
+
+test('smooth charts retain original samples and do not overshoot adjacent values', () => {
+  for (const type of ['line', 'area']) {
+    const doc = chart(type, [0, 1, 4, 10], [0, 8, 2, 6], { yDomain: [0, 10], interpolation: 'smooth' });
+    assert.equal(validate(doc), true, JSON.stringify(validate.errors));
+    const shape = materialize(doc).children.find(child => child.id === 'sample-first');
+    const linear = materialize(chart(type, [0, 1, 4, 10], [0, 8, 2, 6], { yDomain: [0, 10] })).children.find(child => child.id === 'sample-first');
+    const points = type === 'area' ? shape.points.slice(1, -1) : shape.points;
+    const originals = type === 'area' ? linear.points.slice(1, -1) : linear.points;
+    assert.ok(points.length > originals.length);
+    assert.ok(shape.points.length <= 128);
+    for (const original of originals) assert.ok(points.some(point => point.x === original.x && point.y === original.y));
+    for (let i = 1; i < originals.length; i++) {
+      const a = originals[i - 1], b = originals[i];
+      for (const point of points.filter(point => point.x >= a.x && point.x <= b.x)) {
+        assert.ok(point.y >= Math.min(a.y, b.y) - 1e-6 && point.y <= Math.max(a.y, b.y) + 1e-6);
+      }
+    }
+    assert.equal(materialize(doc).children.filter(child => child.kind === 'circle').length, 4);
+    assert.doesNotMatch(renderDiagramSvg(JSON.stringify(doc)), /NaN|Infinity/);
+  }
+  const dense = chart('area', Array.from({ length: 64 }, (_, i) => i), Array.from({ length: 64 }, (_, i) => Math.sin(i)), { interpolation: 'smooth' });
+  assert.ok(materialize(dense).children.find(child => child.id === 'sample-first').points.length <= 128);
+  for (const doc of [chart('bar', ['A', 'B'], [1, 2], { interpolation: 'smooth' }), chart('line', [1, 2], [1, 2], { interpolation: 'unknown' })]) {
+    assert.equal(validate(doc), false);
+    assert.throws(() => renderDiagramSvg(JSON.stringify(doc)), /interpolation/);
+  }
+});
