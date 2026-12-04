@@ -3,7 +3,7 @@ import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker.js?worker';
 import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker.js?worker';
 import { shikiToMonaco } from '@shikijs/monaco';
 import { createHighlighter } from 'shiki';
-import grammar from '../../../experiments/visuals-language/syntaxes/visuals.tmLanguage.json';
+import { cvisGrammar } from './cvis-grammar';
 import schema from '../../../packages/visuals/diagram.schema.json';
 
 let initialization: Promise<void> | undefined;
@@ -35,7 +35,7 @@ export function initializeEditor(): Promise<void> {
     });
     const highlighter = await createHighlighter({
       themes: ['github-dark', 'github-light'],
-      langs: ['json', 'toml', { ...grammar, name: 'cvis' }]
+      langs: ['json', 'toml', cvisGrammar]
     });
     // Both Monaco distributions expose the same standalone API. Shiki
     // declares its adapter against monaco-editor-core, not the full bundle.
