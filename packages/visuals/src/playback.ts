@@ -171,3 +171,112 @@ export function enhancePlayback(container: HTMLElement) {
     owner.removeEventListener('visibilitychange', visibility);
   };
 }
+
+
+/** A playable range is a clock, not a list of discrete transitions.
+ * Its value still passes through the ordinary input validation pipeline.
+ * The time base is monotonic and skipped frames do not slow the model. */
+export function enhanceRangePlayback(container: HTMLElement) {
+  type Player = { button: HTMLButtonElement; input: HTMLInputElement; origin: number; started: number;
+    last: number; rate: number; automatic: boolean; frame?: number };
+  const owner = container.ownerDocument;
+  const view = owner.defaultView;
+  if (!view) return () => {};
+  const players = new Map<HTMLButtonElement, Player>();
+
+  function available(player: Player) {
+    return !owner.hidden && container.contains(player.button) && container.contains(player.input) &&
+      !player.input.disabled && !player.button.disabled &&
+      !player.button.closest('[hidden], [inert]');
+  }
+
+  function pressed(button: HTMLButtonElement, playing: boolean) {
+    button.setAttribute('aria-pressed', String(playing));
+    button.textContent = (playing ? button.dataset.pauseLabel : button.dataset.playLabel) ?? '';
+  }
+
+  function stop(player: Player) {
+    if (player.frame !== undefined) view!.cancelAnimationFrame(player.frame);
+    player.frame = undefined;
+    players.delete(player.button);
+    pressed(player.button, false);
+  }
+
+  function move(player: Player, value: number) {
+    // A native range snaps to its declared step and bounds. Use the
+    // resulting numeric value so even decimal steps remain valid.
+    player.input.value = String(value);
+    const next = player.input.valueAsNumber;
+    if (next === player.last) return;
+    player.last = next;
+    player.automatic = true;
+    try {
+      player.input.dispatchEvent(new Event('input', { bubbles: true }));
+    } finally {
+      player.automatic = false;
+    }
+    // State validation can restore the previous input value.
+    if (player.input.valueAsNumber !== next) stop(player);
+  }
+
+  function tick(player: Player, now: number) {
+    if (!available(player) || player.input.valueAsNumber !== player.last) {
+      stop(player);
+      return;
+    }
+    const end = Number(player.input.max);
+    const next = Math.min(end, player.origin + Math.max(0, now - player.started) * player.rate / 1000);
+    move(player, next);
+    if (!players.has(player.button)) return;
+    if (next >= end || player.last >= end) stop(player);
+    else player.frame = view!.requestAnimationFrame(time => tick(player, time));
+  }
+
+  function click(event: MouseEvent) {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('button[data-range-playback]');
+    if (!button) {
+      const action = event.target.closest('[data-diagram-action], [data-visual-action]');
+      const figure = action?.closest('[data-diagram-source]');
+      if (figure) for (const player of players.values()) if (figure.contains(player.button)) stop(player);
+      return;
+    }
+    const current = players.get(button);
+    if (current) { stop(current); return; }
+    const input = button.closest('[data-diagram-control-slot]')?.querySelector<HTMLInputElement>('input[type="range"][data-diagram-control]');
+    const rate = Number(button.dataset.rate);
+    if (!input || input.dataset.diagramControl !== button.dataset.rangePlayback || !Number.isFinite(rate) || rate <= 0) return;
+    const player: Player = { button, input, origin: input.valueAsNumber, started: view!.performance.now(),
+      last: input.valueAsNumber, rate, automatic: false };
+    if (!available(player)) return;
+    players.set(button, player);
+    if (player.origin >= Number(input.max)) {
+      player.origin = Number(input.min);
+      move(player, player.origin);
+    }
+    if (!players.has(button)) return;
+    pressed(button, true);
+    player.frame = view!.requestAnimationFrame(time => tick(player, time));
+  }
+
+  function input(event: Event) {
+    for (const player of players.values()) {
+      if (event.target === player.input && !player.automatic) stop(player);
+    }
+  }
+
+  function visibility() { if (owner.hidden) for (const player of players.values()) stop(player); }
+  function reconcile() { for (const player of players.values()) if (!available(player)) stop(player); }
+  const observer = new MutationObserver(reconcile);
+  observer.observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'inert', 'disabled'] });
+  container.addEventListener('click', click);
+  container.addEventListener('input', input);
+  owner.addEventListener('visibilitychange', visibility);
+  return () => {
+    observer.disconnect();
+    for (const player of players.values()) stop(player);
+    container.removeEventListener('click', click);
+    container.removeEventListener('input', input);
+    owner.removeEventListener('visibilitychange', visibility);
+  };
+}
