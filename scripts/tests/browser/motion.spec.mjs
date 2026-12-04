@@ -783,3 +783,71 @@ test('proportional arc movement retains its circular shape and stable transition
   await finish(host);
   expect(await scale()).toEqual([1, 1]);
 });
+
+test('function plot interpolates actual samples and continues from an interrupted curve', async ({ page }) => {
+  await open(page, '3-17-cartesian-charts');
+  await page.clock.install();
+  const figure = diagram(page, 4);
+  const series = key(figure, 'element:function-plot-wave');
+  const path = series.locator('path');
+  const control = figure.locator('input[data-diagram-control="amplitude"]');
+  const coords = async () => (await path.getAttribute('d')).replace(/[MLZ]/g, ' ').trim().split(/\s+/).map(Number);
+  const original = await coords();
+  await control.fill('2');
+  await page.clock.runFor(160);
+  const middle = await coords();
+  expect(middle).toHaveLength(original.length);
+  expect(await series.evaluate(node => getComputedStyle(node).transform)).toBe('none');
+  // All samples, not just the bounds or endpoints, must interpolate.
+  const delta = middle[3] - original[3];
+  expect(Math.abs(delta)).toBeGreaterThan(.1);
+  await page.clock.runFor(450);
+  const final = await coords();
+  expect(Math.abs(final[3] - original[3])).toBeGreaterThan(Math.abs(delta));
+  expect(final[2]).toBeCloseTo(original[2], 4);
+  await control.fill('1');
+  await page.clock.runFor(160);
+  const returning = await coords();
+  expect(returning[3]).toBeGreaterThan(Math.min(final[3], original[3]));
+  expect(returning[3]).toBeLessThan(Math.max(final[3], original[3]));
+  await control.fill('2');
+  await page.clock.runFor(32);
+  const interrupted = await coords();
+  expect(Math.abs(interrupted[3] - returning[3])).toBeLessThan(Math.abs(final[3] - returning[3]));
+  await page.clock.runFor(450);
+  expect(await coords()).toEqual(final);
+  await figure.locator('[data-diagram-action="reset"]').click();
+  await page.clock.runFor(450);
+  expect(await coords()).toEqual(original);
+});
+
+test('sequence pulses follow both directions and restart on manual step changes', async ({ page }) => {
+  await open(page, '3-20-visual-gallery');
+  const figure = diagram(page, 1);
+  const pulse = figure.locator('[data-motion-flow]');
+  await expect(pulse).toHaveCount(0);
+  for (const [step, direction] of [[1, 1], [2, 1], [1, -1]]) {
+    await figure.locator('[data-diagram-step="' + direction + '"]').click();
+    const edge = figure.locator('[data-visual-edge="msg-' + step + '-a:msg-' + step + '-b:0"]');
+    await expect(edge).toHaveAttribute('data-visual-flow-path', /\d/);
+    await expect(pulse).toHaveCount(1);
+    expect(await pulse.evaluate(node => node.getAnimations()[0].effect.getTiming().delay)).toBe(0);
+    const route = (await edge.getAttribute('data-visual-flow-path')).split(' ').map(value => value.split(',').map(Number));
+    const position = () => pulse.evaluate(node => {
+      const matrix = new DOMMatrix(getComputedStyle(node).transform);
+      return [matrix.e, matrix.f];
+    });
+    await seek(figure, 0);
+    expect((await position())[0]).toBeCloseTo(route[0][0], 0);
+    await seek(figure, 210);
+    const middle = await position();
+    expect(middle[0]).toBeCloseTo((route[0][0] + route.at(-1)[0]) / 2, 0);
+    expect(middle[1]).toBeCloseTo(route[0][1], 0);
+  }
+  await finish(figure);
+  await expect(pulse).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await figure.locator('[data-diagram-step="1"]').click();
+  await expect(figure.locator('[data-visual-edge="msg-2-a:msg-2-b:0"]')).toHaveAttribute('data-visual-flow-path', /\d/);
+  await expect(pulse).toHaveCount(0);
+});
