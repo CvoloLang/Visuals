@@ -3,9 +3,10 @@ import type { parseCodeBlock } from '../code-block.ts';
 import type { VisualIcon } from '../icons.ts';
 import type { VectorGeometry } from './vectors.ts';
 import type { Raster } from './raster.ts';
+import type { MathBox } from './math.ts';
 
 /** Validated render tree and its measured geometry. No authored expressions remain here. */
-export type Kind = 'row' | 'column' | 'group' | 'node' | 'cells' | 'text' | 'space' | 'memory-layout' | 'bar' | 'divider' | 'metric' | 'ellipse' | 'icon' | 'code' | 'grid' | 'canvas' | 'rect' | 'circle' | 'line' | 'polyline' | 'polygon' | 'path' | 'arc' | 'image';
+export type Kind = 'row' | 'column' | 'group' | 'node' | 'cells' | 'text' | 'space' | 'memory-layout' | 'bar' | 'divider' | 'metric' | 'ellipse' | 'icon' | 'code' | 'grid' | 'canvas' | 'rect' | 'circle' | 'line' | 'polyline' | 'polygon' | 'path' | 'arc' | 'image' | 'math';
 export type Tone = 'neutral' | 'owner' | 'read' | 'write' | 'success' | 'error';
 export type Side = 'top' | 'right' | 'bottom' | 'left';
 export type Align = 'start' | 'center' | 'end';
@@ -50,6 +51,8 @@ export type Element = {
   position?: Point;
   vector?: VectorGeometry;
   raster?: Raster;
+  math?: MathBox;
+  latex?: string;
   children: Element[];
 };
 export type EdgeMode = 'orthogonal' | 'straight' | 'rounded' | 'bezier';
