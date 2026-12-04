@@ -121,3 +121,23 @@ All use the existing style and expression system and can be inspected or invoke 
 Edges accept optional `mode`: `orthogonal` (default), `rounded`, `straight`, or `bezier`. Orthogonal routing remains unchanged. Rounded edges follow the same obstacle-aware route, with bounded quadratic corners; they retain the original clipped shaft if a text annotation intersects the route. Straight and cubic edges connect the selected ports directly, without obstacle avoidance or annotation clipping. Set `fromSide` and `toSide` when exact attachment is required. These modes can intentionally cross other content; use orthogonal routing when clearance matters.
 
 All modes support existing arrow, gap, color, stroke, dashed and label options. Compatible unlabelled routes interpolate their geometry; changes of command topology or labelled routes use the existing cross-fade. Flow effects sample the curve rather than following its control polygon. Exports remain static.
+
+## Cartesian charts
+
+A `chart` is a composable recipe lowered into a coordinate canvas. Choose `chartType` from `line`, `area`, `bar` or `scatter`. Give the chart a stable `id` (up to 32 characters), `xValues`, and one to four `series`, each with its own stable ID (up to 16 characters), label and equally sized numeric values. All series share the scales. Numeric x values use a linear scale; string categories are evenly spaced. Bar charts require categories and scatter charts require numeric x values. Numeric line/area x values strictly increase. Up to 24 x values; bar/scatter permit at most 24 total marks. The global document limits still apply.
+
+Y bounds are inferred, including zero for area and bar. Optional `yDomain: [min, max]` must contain all values (and zero for bar/area). Constant data has a nondegenerate scale. Negative values retain their sign. Axis labels are thinned when they would overlap. Width and height default to 600 × 320; allowed sizes are 360–1000 × 260–600. Series may use the existing color/stroke/fill style properties or named styles. Data may come from existing expressions. Click a keyed mark or series for its values; export uses the same geometry and no browser code. Generated IDs use the chart and series IDs, plus the point index for bars/scatter; do not reuse them elsewhere.
+
+```json
+{
+  "body": {
+    "kind": "chart", "id": "timing", "chartType": "line",
+    "xValues": [1, 2, 4, 8],
+    "series": [
+      { "id": "baseline", "label": "Baseline", "values": [2, 4, 8, 16] },
+      { "id": "optimized", "label": "Optimized", "values": [1, 2, 3, 5] }
+    ],
+    "yDomain": [0, 20]
+  }
+}
+```

@@ -4706,6 +4706,343 @@
             "items"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "chart"
+            },
+            "id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                  "maxLength": 32
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "chartType": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "line",
+                    "area",
+                    "bar",
+                    "scatter"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 360,
+                  "maximum": 1000
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 260,
+                  "maximum": 600
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "x": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1200
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "y": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 800
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "xValues": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 24,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -1000000000,
+                            "maximum": 1000000000
+                          },
+                          {
+                            "$ref": "#/$defs/expression"
+                          }
+                        ]
+                      },
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 24
+                          },
+                          {
+                            "$ref": "#/$defs/expression"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "series": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                                "maxLength": 16
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "label": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 24
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "values": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 24,
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "minimum": -1000000000,
+                                      "maximum": 1000000000
+                                    },
+                                    {
+                                      "$ref": "#/$defs/expression"
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "style": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "color": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
+                                      },
+                                      {
+                                        "$ref": "#/$defs/expression"
+                                      }
+                                    ]
+                                  },
+                                  "fill": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
+                                      },
+                                      {
+                                        "$ref": "#/$defs/expression"
+                                      }
+                                    ]
+                                  },
+                                  "stroke": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\s\\S])"
+                                      },
+                                      {
+                                        "$ref": "#/$defs/expression"
+                                      }
+                                    ]
+                                  },
+                                  "fillOpacity": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      {
+                                        "$ref": "#/$defs/expression"
+                                      }
+                                    ]
+                                  },
+                                  "strokeOpacity": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      {
+                                        "$ref": "#/$defs/expression"
+                                      }
+                                    ]
+                                  },
+                                  "strokeWidth": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 8
+                                      },
+                                      {
+                                        "$ref": "#/$defs/expression"
+                                      }
+                                    ]
+                                  },
+                                  "dashed": {
+                                    "anyOf": [
+                                      {
+                                        "type": "boolean"
+                                      },
+                                      {
+                                        "$ref": "#/$defs/expression"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          },
+                          "styleRef": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^(?!constructor$|prototype$|__proto__$)[A-Za-z][A-Za-z0-9_-]*$",
+                                "maxLength": 64
+                              },
+                              {
+                                "$ref": "#/$defs/expression"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "values"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            },
+            "yDomain": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -1000000000,
+                        "maximum": 1000000000
+                      },
+                      {
+                        "$ref": "#/$defs/expression"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "chartType",
+            "xValues",
+            "series"
+          ],
+          "additionalProperties": false
         }
       ]
     },
