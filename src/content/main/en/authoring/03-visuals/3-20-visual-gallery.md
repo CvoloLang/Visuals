@@ -3954,7 +3954,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
   "caption": "Conceptual model of continuity, not a confirmed sequence of future events.",
   "body": {
     "kind": "canvas",
-    "width": 654,
+    "width": 906,
     "height": 354,
     "children": [
       {
@@ -3964,7 +3964,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "text": "Familiar setting",
         "x": 12,
         "y": 10,
-        "width": 150,
+        "width": 210,
         "height": 72,
         "style": {
           "stroke": "#8191A3",
@@ -3981,9 +3981,9 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "id": "phase-1",
         "title": "Transition",
         "text": "New places",
-        "x": 172,
+        "x": 236,
         "y": 10,
-        "width": 150,
+        "width": 210,
         "height": 72,
         "style": {
           "stroke": "#8191A3",
@@ -4000,9 +4000,9 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "id": "phase-2",
         "title": "Constraints",
         "text": "Different resources",
-        "x": 332,
+        "x": 460,
         "y": 10,
-        "width": 150,
+        "width": 210,
         "height": 72,
         "style": {
           "stroke": "#8191A3",
@@ -4019,9 +4019,9 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "id": "phase-3",
         "title": "New life",
         "text": "New conditions",
-        "x": 492,
+        "x": 684,
         "y": 10,
-        "width": 150,
+        "width": 210,
         "height": 72,
         "style": {
           "stroke": "#8191A3",
@@ -4040,7 +4040,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "text": "Taste · knowledge · interests · relationships",
         "x": 12,
         "y": 142,
-        "width": 630,
+        "width": 882,
         "height": 72,
         "style": {
           "stroke": "#409D8F",
@@ -4058,7 +4058,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "title": "Property",
         "x": 12,
         "y": 270,
-        "width": 150,
+        "width": 210,
         "height": 52,
         "style": {
           "stroke": "#8191A3",
@@ -4074,9 +4074,9 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "kind": "node",
         "id": "change-1",
         "title": "Habits",
-        "x": 172,
+        "x": 236,
         "y": 270,
-        "width": 150,
+        "width": 210,
         "height": 52,
         "style": {
           "stroke": "#8191A3",
@@ -4092,9 +4092,9 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "kind": "node",
         "id": "change-2",
         "title": "Environment",
-        "x": 332,
+        "x": 460,
         "y": 270,
-        "width": 150,
+        "width": 210,
         "height": 52,
         "style": {
           "stroke": "#8191A3",
@@ -4110,9 +4110,9 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "kind": "node",
         "id": "change-3",
         "title": "Appearance",
-        "x": 492,
+        "x": 684,
         "y": 270,
-        "width": 150,
+        "width": 210,
         "height": 52,
         "style": {
           "stroke": "#8191A3",
@@ -4127,7 +4127,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
       {
         "kind": "rect",
         "id": "continuity-in-0",
-        "x": 83,
+        "x": 113,
         "y": 142,
         "width": 8,
         "height": 8,
@@ -4139,7 +4139,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
       {
         "kind": "rect",
         "id": "continuity-out-0",
-        "x": 83,
+        "x": 113,
         "y": 206,
         "width": 8,
         "height": 8,
@@ -4151,7 +4151,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
       {
         "kind": "rect",
         "id": "continuity-in-1",
-        "x": 243,
+        "x": 337,
         "y": 142,
         "width": 8,
         "height": 8,
@@ -4163,7 +4163,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
       {
         "kind": "rect",
         "id": "continuity-out-1",
-        "x": 243,
+        "x": 337,
         "y": 206,
         "width": 8,
         "height": 8,
@@ -4175,7 +4175,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
       {
         "kind": "rect",
         "id": "continuity-in-2",
-        "x": 403,
+        "x": 561,
         "y": 142,
         "width": 8,
         "height": 8,
@@ -4187,7 +4187,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
       {
         "kind": "rect",
         "id": "continuity-out-2",
-        "x": 403,
+        "x": 561,
         "y": 206,
         "width": 8,
         "height": 8,
@@ -4199,7 +4199,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
       {
         "kind": "rect",
         "id": "continuity-in-3",
-        "x": 563,
+        "x": 785,
         "y": 142,
         "width": 8,
         "height": 8,
@@ -4211,7 +4211,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
       {
         "kind": "rect",
         "id": "continuity-out-3",
-        "x": 563,
+        "x": 785,
         "y": 206,
         "width": 8,
         "height": 8,
@@ -4225,7 +4225,7 @@ Independent cards connect to a wide central panel through fixed ports. Dashed li
         "text": "Changeable characteristics",
         "x": 12,
         "y": 330,
-        "width": 630,
+        "width": 882,
         "style": {
           "fontSize": 13,
           "padding": 0
