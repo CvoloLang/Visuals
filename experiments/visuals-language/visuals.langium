@@ -17,7 +17,7 @@ Style:
     'style' name=ID '{' properties+=Property* '}';
 
 Element:
-    kind=ElementKind (variant=ChartKind)? (name=ID)? (label=STRING)?
+    (kind='chart' variant=ChartKind | kind=ElementKind) (name=ID)? (label=STRING)?
     ('(' arguments+=Expression (',' arguments+=Expression)* ')')?
     (':' style=ID)?
     ('{' members+=ElementMember* '}' | ';');
@@ -29,7 +29,9 @@ Series:
     'series' label=STRING '{' properties+=Property* '}';
 
 Property:
-    name=ID '=' value=Expression ';';
+    name=PropertyName '=' value=Expression ';';
+
+PropertyName returns string: ID | 'width' | 'height' | 'style';
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');
@@ -39,7 +41,7 @@ Endpoint:
 
 ElementKind returns string:
     'canvas' | 'row' | 'column' | 'group' | 'grid' | 'node' | 'text' |
-    'metric' | 'math' | 'rect' | 'circle' | 'line' | 'chart';
+    'metric' | 'math' | 'rect' | 'circle' | 'line';
 
 ChartKind returns string:
     'line' | 'area' | 'bar' | 'scatter' | 'pie' | 'donut' | 'timeline' | 'gantt';
@@ -67,7 +69,7 @@ Primary infers Expression:
     {infer StringLiteral} value=STRING |
     {infer BooleanLiteral} value=('true' | 'false') |
     {infer ArrayLiteral} '[' (items+=Expression (',' items+=Expression)*)? ']' |
-    {infer ReferenceOrCall} name=ID ('(' (arguments+=Expression (',' arguments+=Expression)*)? ')')? |
+    {infer ReferenceOrCall} name=ID (called?='(' (arguments+=Expression (',' arguments+=Expression)*)? ')')? |
     '(' Expression ')';
 
 hidden terminal WS: /\s+/;
