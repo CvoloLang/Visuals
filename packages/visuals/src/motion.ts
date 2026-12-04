@@ -373,9 +373,9 @@ function animateHeight(motion: Motion, host: HTMLElement, from: number) {
   };
 }
 
-export function replaceVisualSvg(host: HTMLElement, markup: string, animate = true) {
+export function replaceVisualSvg(host: HTMLElement, markup: string, animateChanges = true) {
   const old = host.querySelector('svg');
-  const shouldAnimate = animate && old && typeof old.animate === 'function' &&
+  const shouldAnimate = animateChanges && old && typeof old.animate === 'function' &&
     !host.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const oldHeight = shouldAnimate ? parseFloat(getComputedStyle(host).height) : 0;
   const before = shouldAnimate ? snapshots(old) : new Map<string, Snapshot>();
