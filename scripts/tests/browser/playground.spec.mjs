@@ -32,3 +32,40 @@ test('playground renders both formats, keeps interactive controls and reports in
   await source.fill(original);
   await expect(wave).toHaveCount(1);
 });
+
+test('playground converts formats explicitly and rejects lossy conversions', async ({ page }) => {
+  await page.goto('/visuals/');
+  const source = page.locator('#visual-source');
+  const format = page.locator('#visual-format');
+  const status = page.locator('[data-playground-status]');
+  const convert = page.locator('[data-playground-convert]');
+  await expect(status).toContainText('Valid diagram');
+  await source.fill("[body]\nkind = 'math'\nlatex = '\\frac{1}{2}'");
+  await expect(status).toContainText('Valid diagram');
+  await convert.click();
+  await expect(format).toHaveValue('json');
+  expect(JSON.parse(await source.inputValue()).body.latex).toBe('\\frac{1}{2}');
+  await expect(status).toContainText('Valid diagram');
+  await convert.click();
+  await expect(format).toHaveValue('toml');
+  await expect(status).toContainText('Valid diagram');
+  await format.selectOption('json');
+  await source.fill('{"body":{"kind":"node"},"data":{"x":null}}');
+  await convert.click();
+  await expect(format).toHaveValue('json');
+  await expect(page.locator('[data-playground-conversion-error]')).toContainText('cannot represent null');
+});
+
+test('documentation source viewer opens the original TOML in playground', async ({ page }) => {
+  await page.goto('/en/main/docs/authoring/03-visuals/3-20-visual-gallery/');
+  await expect(page.locator('article[data-visuals-ready]')).toBeVisible();
+  const pendulum = page.locator('.book-diagram').nth(19);
+  await pendulum.locator('.book-diagram-menu summary').click();
+  await pendulum.locator('[data-diagram-open-source]').click();
+  await page.getByRole('button', { name: 'Open in playground' }).click();
+  await expect(page).toHaveURL(/\/visuals\/\?lang=en/);
+  await expect(page.locator('#visual-format')).toHaveValue('toml');
+  await expect(page.locator('#visual-source')).toHaveValue(/playbackRate = 1/);
+  await expect(page.locator('[data-playground-status]')).toContainText('Valid diagram');
+  await expect(page.locator('[data-playground-preview] [data-range-playback="time"]')).toBeVisible();
+});
