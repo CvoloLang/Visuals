@@ -1,0 +1,32 @@
+# Visuals DSL experiment
+
+This isolated Langium experiment compiles C-style .cvis files into the existing Visuals authored model. It is not part of the renderer package or the Book browser editor yet.
+
+## Usage
+
+```sh
+npm install
+npm test
+npm run compile -- examples/network.cvis json network.json
+npm run compile -- examples/wave.cvis toml wave.toml
+npm run compile -- examples/pendulum.cvis svg pendulum.svg dark
+npm run compile -- examples/counter.cvis json
+```
+
+Run `npm run generate` before compilation if the generated parser is missing. JSON and TOML retain runtime expressions; SVG exports the default state. Output without a filename goes to stdout. Errors exit nonzero.
+
+## Syntax
+
+- One `diagram "Title" { ... }` declaration, one root element.
+- `style name { ... }` defines named paint properties and optional width/height defaults.
+- `val` defines computed data; `slider` and `toggle` define interactive state.
+- Elements, nested containers, charts, series, math, and directed connections.
+- Arithmetic, comparison, logical operators and ternary expressions. Logical operators short-circuit via the runtime's lazy conditional.
+- Arrays and `values.map(x => expression)`; math calls and `concat`, `formatNumber(value, digits)`.
+- `action name "Label" when condition { ... }` changes controls using assignment, `+=`, `reset` and `toggle`. The when clause is optional. Actions use the existing transactional state engine.
+
+See examples/counter.cvis for an interactive example. Compilation validates the model with the actual figure renderer (default and finite control variants). Continuous values are validated at runtime.
+
+## Limitations
+
+No reverse DSL generation, browser integration, LSP, user-defined functions, arbitrary code execution or complete diagram-model coverage yet. Langium dependencies are isolated in this experiment. The dependency audit from the initial version needs separate remediation.
