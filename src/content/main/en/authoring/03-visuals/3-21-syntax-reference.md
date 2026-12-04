@@ -183,7 +183,7 @@ latex = 'u_d = \sqrt{u_A^2 + u_B^2}'
 style = { fontSize = 24 }
 ```
 
-A bounded TeX math subset is supported: {} groups, ^ superscripts, _ subscripts, frac, sqrt, Greek letters (alpha, beta, gamma, delta, epsilon, theta, lambda, mu, pi, rho, sigma, tau, phi, omega and some uppercase forms), cdot/times/div/pm/mp, approx/le/leq/ge/geq/ne/neq, infty/partial/nabla, sum/prod/int, sin/cos/tan/log/ln/exp, rightarrow/leftarrow/to and basic delimiters. left/right accept only ()[]|. and do not resize delimiters. This is not full TeX/KaTeX/MathJax: no macros, environments, matrices, automatic TeX kerning or formula evaluation. Unknown commands report a diagnostic. SVG contains text and lines; math glyphs depend on available system fonts.
+A bounded TeX math subset is supported: {} groups, ^ superscripts, _ subscripts, frac, sqrt, Greek letters (alpha, beta, gamma, delta, epsilon, theta, lambda, mu, nu, xi, pi, rho, sigma, tau, phi, psi, omega and some uppercase forms), cdot/times/div/pm/mp, approx/le/leq/ge/geq/ne/neq, infty/partial/nabla, sum/prod/int, sin/cos/tan/log/ln/exp, rightarrow/leftarrow/to and basic delimiters. left/right accept only ()[]|. and do not resize delimiters. This is not full TeX/KaTeX/MathJax: no macros, environments, matrices, automatic TeX kerning or formula evaluation. Unknown commands report a diagnostic. SVG contains text and lines; math glyphs depend on available system fonts.
 
 See section 3.22, the [mathematical formula gallery](./3-22-math-gallery.md), for complex visual samples and a live LaTeX input that does not require Monaco.
 
