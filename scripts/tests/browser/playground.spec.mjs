@@ -188,3 +188,22 @@ test('desktop workspace fills the viewport and resizes independent panes', async
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   expect(height).toBeLessThanOrEqual(1001);
 });
+
+test('structure panel explains insertion targets and keeps fields within its sidebar', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/visuals/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible({ timeout: 20000 });
+  await page.locator('#visual-format').selectOption('json');
+  await page.locator('[data-playground-builder]').click();
+  const panel = page.locator('[data-visual-builder]');
+  await expect(panel).toContainText('Code and preview update automatically');
+  await panel.locator('[data-builder-path="0"]').click();
+  await expect(panel).toContainText('Into: Vertical layout');
+  await expect(panel.locator('[data-builder-property="latex"]')).toBeVisible();
+  await panel.locator('[data-builder-kind]').selectOption('node');
+  await panel.locator('[data-builder-add]').click();
+  await expect(panel.locator('[data-builder-path="2"]')).toHaveAttribute('aria-pressed','true');
+  await expect(panel.locator('[data-builder-property="title"]')).toHaveValue('Node');
+  await expect.poll(async () => panel.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(page.locator('[data-playground-preview]')).toContainText('Node');
+});
