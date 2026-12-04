@@ -1,0 +1,16 @@
+{
+  "projectName": "Visuals",
+  "languages": [
+    {
+      "id": "visuals",
+      "grammar": "visuals.langium",
+      "fileExtensions": [
+        ".cvis"
+      ],
+      "textMate": {
+        "out": "generated/visuals.tmLanguage.json"
+      }
+    }
+  ],
+  "out": "generated"
+}
