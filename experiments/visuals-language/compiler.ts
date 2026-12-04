@@ -1,7 +1,7 @@
 import { EmptyFileSystem, inject } from 'langium';
 import { createDefaultCoreModule, createDefaultSharedCoreModule } from 'langium';
 import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.js';
-import { renderDiagramSvg } from '../../packages/visuals/src/index.ts';
+import { renderDiagramFigure } from '../../packages/visuals/src/index.ts';
 
 const shared = inject(createDefaultSharedCoreModule(EmptyFileSystem), VisualsGeneratedSharedModule);
 const services = inject(createDefaultCoreModule({ shared }), VisualsGeneratedModule);
@@ -9,7 +9,7 @@ shared.ServiceRegistry.register(services);
 
 type Ast = { $type: string; [key: string]: any };
 type Model = Record<string, any>;
-const operators: Record<string,string> = { '+':'add','-':'sub','*':'mul','/':'div','%':'mod' };
+const operators: Record<string,string> = { '+':'add','-':'sub','*':'mul','/':'div','%':'mod','==':'eq','!=':'ne','<':'lt','<=':'lte','>':'gt','>=':'gte' };
 const calls = new Set(['sin','cos','sqrt','abs','pow','min','max','linspace','sum','length','at','slice']);
 const op = (name: string, ...args: unknown[]) => ({ $op: name, args });
 function fail(node: Ast, message: string): never {
@@ -23,14 +23,14 @@ export function compileVisuals(source: string): Model {
     const error = parsed.lexerErrors[0] ?? parsed.parserErrors[0];
     if (error) throw new Error(error.message);
     const root = parsed.value as Ast;
-    const controls = new Set<string>(), constants = new Set<string>(), styles = new Set<string>(), ids = new Set<string>();
+    const controls = new Set<string>(), constants = new Set<string>(), styles = new Set<string>(), ids = new Set<string>(), actions = new Set<string>();
     const model: Model = { title: root.title };
     const edges: Model[] = [];
     const styleDimensions = new Map<string, Model>();
     for (const member of root.members as Ast[]) {
-        const target = member.$type === 'Slider' ? controls : member.$type === 'Constant' ? constants : member.$type === 'Style' ? styles : undefined;
+        const target = (member.$type === 'Slider' || member.$type === 'Toggle') ? controls : member.$type === 'Constant' ? constants : member.$type === 'Style' ? styles : member.$type === 'Action' ? actions : undefined;
         if (!target) continue;
-        if (target.has(member.name) || (target !== styles && (controls.has(member.name) || constants.has(member.name)))) fail(member,'Duplicate declaration ' + member.name);
+        if (target.has(member.name) || ((target === controls || target === constants) && (controls.has(member.name) || constants.has(member.name)))) fail(member,'Duplicate declaration ' + member.name);
         target.add(member.name);
     }
 
@@ -40,10 +40,26 @@ export function compileVisuals(source: string): Model {
             case 'NumberLiteral': case 'StringLiteral': return node.value;
             case 'BooleanLiteral': return node.value === 'true';
             case 'ArrayLiteral': return node.items.map(next);
-            case 'Binary': return op(operators[node.operator],next(node.left),next(node.right));
+            case 'Binary':
+                if (node.operator === '&&') return { $if:next(node.left), then:op('and',true,next(node.right)), else:false };
+                if (node.operator === '||') return { $if:next(node.left), then:true, else:op('or',false,next(node.right)) };
+                return op(operators[node.operator],next(node.left),next(node.right));
+            case 'LogicalNot': return op('not',next(node.operand));
+            case 'ConditionalExpression': return { $if:next(node.condition), then:next(node.yes), else:next(node.no) };
             case 'Negation': return node.operand.$type === 'NumberLiteral' ? -node.operand.value : op('sub',0,next(node.operand));
             case 'MapExpression': return { $map:next(node.source), as:node.parameter, template:expr(node.body,new Set([...locals,node.parameter])) };
             case 'ReferenceOrCall':
+                if (node.called && node.name === 'concat') return { $concat:node.arguments.map(next) };
+                if (node.called && node.name === 'formatNumber') {
+                    if (node.arguments.length < 1 || node.arguments.length > 2) fail(node,'formatNumber expects a value and optional literal precision');
+                    const result: Model = { $format:'number',value:next(node.arguments[0]) };
+                    if (node.arguments.length === 2) {
+                        const digits = next(node.arguments[1]);
+                        if (!Number.isInteger(digits) || digits < 0 || digits > 6) fail(node,'Precision must be a literal integer from 0 to 6');
+                        result.digits = digits;
+                    }
+                    return result;
+                }
                 if (calls.has(node.name) && node.called) return op(node.name,...node.arguments.map(next));
                 if (node.called) fail(node,'Unknown function ' + node.name);
                 if (locals.has(node.name) || controls.has(node.name)) return { $var:node.name };
@@ -127,6 +143,19 @@ export function compileVisuals(source: string): Model {
                 if (member.rate) slider.playbackRate = expr(member.rate);
                 (model.controls ??= []).push(slider); break;
             }
+            case 'Toggle':
+                (model.controls ??= []).push({kind:'toggle',id:member.name,label:member.name,default:member.initial === 'true'}); break;
+            case 'Action': {
+                const action: Model = {id:member.name,label:member.label,updates:member.updates.map((update: Ast) => {
+                    if (!controls.has(update.target)) fail(update,'Unknown action target ' + update.target);
+                    if (update.reset) return {target:update.target,op:'reset'};
+                    if (update.flip) return {target:update.target,op:'toggle'};
+                    if (update.increment) return {target:update.target,op:'increment',value:expr(update.increment)};
+                    return {target:update.target,op:'set',value:expr(update.value)};
+                })};
+                if (member.condition) action.enabledWhen = expr(member.condition);
+                (model.actions ??= []).push(action); break;
+            }
             case 'Constant': (model.data ??= Object.create(null))[member.name] = expr(member.value); break;
             case 'Style': break;
             case 'Element':
@@ -138,6 +167,6 @@ export function compileVisuals(source: string): Model {
     if (!model.body) fail(root,'Expected a root element');
     if (edges.length) model.edges = edges;
     // Reuse the renderer's existing validation, rather than duplicating its contracts.
-    renderDiagramSvg(JSON.stringify(model));
+    renderDiagramFigure(JSON.stringify(model),'en','dsl-validation');
     return model;
 }
