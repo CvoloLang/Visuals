@@ -3,13 +3,31 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Declarative technical diagrams and interactive visualizations.",
+  "description": "Framework-independent declarative interactive 2D visualizations.",
   "exports": {
-    ".": "./src/index.ts",
-    "./client": "./src/client.ts",
-    "./styles.css": "./src/diagram.css"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./styles.css": "./dist/diagram.css",
+    "./schema.json": "./diagram.schema.json"
   },
   "engines": {
     "node": ">=22.12"
+  },
+  "files": [
+    "dist",
+    "diagram.schema.json",
+    "README.md",
+    "ARCHITECTURE.md"
+  ],
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "npm run build"
   }
 }

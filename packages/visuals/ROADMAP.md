@@ -4,7 +4,22 @@ Visuals exists to explain systems programming concepts in Book. Version 1.0 must
 
 ## Scope freeze
 
-The existing features are the release scope. Do not add features unless they resolve a specific defect that prevents acceptance of an existing capability. Fix root causes with minimal changes. Do not introduce a general UI framework, rewrite functioning modules, or optimize without measurements. Keep one validated model, renderer and runtime for Book and portable HTML. Preserve existing Markdown compatibility and prohibit author-supplied executable scripts.
+The existing capabilities plus the finite standalone-library extension below are the release scope. Do not add anything outside that scope unless it resolves a specific defect that prevents acceptance. Fix root causes with minimal changes. Do not introduce a general UI framework, rewrite functioning modules, or optimize without measurements. Keep one validated model, renderer and runtime for Book and portable HTML. Preserve existing Markdown compatibility and prohibit author-supplied executable scripts.
+
+## Standalone-library extension (approved December 2026)
+
+Complete these milestones before final release acceptance. Each uses the existing bounded expression engine, validation, SVG layout, styling, interaction and export contracts.
+
+| Milestone | Scope | Completion |
+| --- | --- | --- |
+| A. Distribution | Native ESM, declarations, CSS and schema exports, independent installation test | Build and tarball smoke test pass; no Book runtime dependency |
+| B. Geometry | Coordinate canvas, overlapping placement, rect/circle, line/polyline/polygon, bounded structured paths and arcs | Nested layouts and a branching trajectory example render in both themes and export without scripts |
+| C. Connections | Straight, rounded orthogonal and cubic links; retain automatic orthogonal defaults | Routing, arrow geometry, labels and interrupted transitions verified |
+| D. Data | Shared numeric/category scales; line, area, bar, scatter, pie/donut and interval timelines | Representative charts and chronological examples, validated domains and finite geometry |
+| E. Images | Bounded embedded raster resources, aspect fitting and portable exports | No remote requests or executable SVG injection; image cards work offline |
+| F. Integration | Bilingual gallery, schema and API docs, state/actions and animation acceptance | Demonstrate supported categories without custom scripts or specialized engines |
+
+After F, finish the seven release gates once. Specialized instruments (including gnomons), physics, 3D, arbitrary scripts, a visual editor and a new language remain excluded. No separate future release is assumed.
 
 ## Release gates
 
@@ -12,7 +27,7 @@ Complete each gate once, in order. Reopen a completed gate only for a concrete r
 
 | Gate | Work | Exit criteria | Status |
 | --- | --- | --- | --- |
-| 1. Visual acceptance | Existing authored corpus, actual SVG bounds, internal labels, contiguous memory geometry, representative light/dark and mobile/desktop views | Geometry checks and existing screenshot regressions pass; review reported defects; no known blocking clipping or unintended overlaps | In progress; CI 47076217326 failed |
+| 1. Visual acceptance | Existing authored corpus, actual SVG bounds, internal labels, contiguous memory geometry, representative light/dark and mobile/desktop views | Geometry checks and existing screenshot regressions pass; review reported defects; no known blocking clipping or unintended overlaps | Previously green: CI 47093108624; recheck after extension |
 | 2. Motion | Resize, nested frames, movement, semantic effects, disappearing edges, interruption, reduced motion | Intermediate-frame tests pass in Chromium, Firefox and WebKit; no known stale geometry or discontinuities in supported scenarios | Pending final acceptance |
 | 3. Interaction and portability | Controls, shared state, selection, cell editing, keyboard, playback, viewport, offline HTML, SVG export, teardown | Existing browser and CLI regression suites pass; exported state is correct; no known blocking interaction defects | Pending final acceptance |
 | 4. Performance | Reproducible benchmark, complex valid diagrams, repeated updates, detached DOM cleanup | Record environment, corpus, render times and comparison with baseline; investigate measured material regressions and retained runtime resources; document limits | Pending |
@@ -96,7 +111,7 @@ PNG export is deferred unless documentation actually needs it.
 
 ## Excluded from this release
 
-Playground, compiler/WASM integration, arbitrary Cvolo execution, WYSIWYG/graph editor, additional visualization families, new markup language, arbitrary scripts, 3D/canvas, PNG export, public npm publication and speculative optimizations. These are not promised future work. No version 1.1 is required.
+Playground, compiler/WASM integration, arbitrary Cvolo execution, WYSIWYG/graph editor, visualization families outside the approved extension, new markup language, arbitrary scripts, 3D, HTML Canvas, PNG export, public npm publication and speculative optimizations. These are not promised future work. No version 1.1 is required.
 
 ## Completion
 

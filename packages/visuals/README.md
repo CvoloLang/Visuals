@@ -23,9 +23,21 @@ const html = renderDiagramFigure(source, 'en', 'example');
 
 For interactive figures, include `src/diagram.css` and call `enhanceDiagrams(container)` from `src/client.ts` after mounting. The returned function removes event listeners. Figure IDs must be unique within the document. Use a `.dark` ancestor for dark theme or override the CSS variables.
 
-This is a private source package consumed through local paths, not a published npm distribution. A compiled ESM/declaration build and release workflow can be added when the API stabilizes. No workspace installation or lockfile changes are required.
+## Standalone package
 
-From the Book root, run `npm run diagrams:test` (includes schema parity) or `npx tsc -p packages/visuals/tsconfig.json`. For browser tests, run `npx playwright install chromium` once and then `npm run diagrams:browser`. The committed visual baselines target the Ubuntu 24.04 Chromium CI environment. See [ARCHITECTURE.md](ARCHITECTURE.md) for the test contract and explicit baseline updates.
+The package remains in this repository while the API stabilizes. It builds native ESM and TypeScript declarations, with zero runtime npm dependencies. Book continues to consume the same source files.
+
+From the repository root, run `npm ci`, then `npm run visuals:build` and `npm pack ./packages/visuals`. The resulting archive can be installed in another project using `npm install ./cvolo-visuals-0.1.0.tgz`. The package is private until publication is explicitly approved.
+
+```ts
+import { renderDiagramSvg, renderDiagramFigure } from '@cvolo/visuals';
+import { enhanceDiagrams } from '@cvolo/visuals/client';
+import '@cvolo/visuals/styles.css';
+```
+
+The package also exports `@cvolo/visuals/schema.json` for editor validation. Server code imports only the root API; browser code mounts interactive markup with the client entry. In an application without a bundler, serve the compiled ESM files and link the CSS separately. `npm run visuals:package:test` packs and installs the actual archive in a temporary, independent project and verifies runtime and declaration resolution.
+
+From the Book root, run `npm run diagrams:test` (includes schema parity) or `npx tsc -p packages/visuals/tsconfig.json`. For browser tests, run `npx playwright install chromium firefox webkit` once and then `npm run diagrams:browser`, or select an installed browser using `-- --project=chromium`. The committed visual baselines target the Ubuntu 24.04 Chromium CI environment. See [ARCHITECTURE.md](ARCHITECTURE.md) for the test contract and explicit baseline updates.
 
 `enhanceDiagrams(container, { openSource: (markdown, title) => { /* host viewer */ } })` optionally delegates source viewing to the host application. Without this callback, the package opens its own native dialog. The callback receives the original Markdown fence, independent of the current parameter state.
 
