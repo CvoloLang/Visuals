@@ -5,11 +5,13 @@
   "scripts": {
     "generate": "langium generate",
     "test": "npm run generate && tsx --test tests/*.test.ts",
-    "compile": "tsx cli.ts"
+    "compile": "tsx cli.ts",
+    "lsp": "tsx server.ts --stdio"
   },
   "dependencies": {
     "langium": "3.3.1",
-    "smol-toml": "1.9.1"
+    "smol-toml": "1.9.1",
+    "vscode-languageserver": "9.0.1"
   },
   "devDependencies": {
     "langium-cli": "3.3.0",
