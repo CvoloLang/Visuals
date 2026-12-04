@@ -134,7 +134,8 @@ test('format conversion retains nested templates, expressions and formula escape
     { kind: 'metric', title: 'Sum', code: { $format: 'number', value: { $op: 'sum', args: [{ $ref: 'values' }] } } }
   ] } };
   const toml = convertDiagramDocument(JSON.stringify(doc), 'json', 'toml');
-  assert.deepEqual(parseDiagramDocument(toml, 'toml'), doc);
+  // TOML uses null-prototype records; compare the portable document data.
+  assert.deepEqual(JSON.parse(JSON.stringify(parseDiagramDocument(toml, 'toml'))), doc);
   const json = convertDiagramDocument(toml, 'toml', 'json');
   assert.deepEqual(JSON.parse(json), doc);
   assert.equal(renderDiagramSvg(json), renderDiagramSvg(JSON.stringify(doc)));
