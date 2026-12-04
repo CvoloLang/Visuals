@@ -6,7 +6,7 @@ import type { AstNode } from 'langium';
 export class VisualsFormatter extends AbstractFormatter {
     protected override format(node: AstNode): void {
         const formatter = this.getNodeFormatter(node);
-        if (['Diagram','Style','Element','Series','Action','Connection','ObjectLiteral'].includes(node.$type)) {
+        if (['Diagram','Style','Element','Series','Action','Connection','ObjectLiteral','Component'].includes(node.$type)) {
             const open = formatter.keyword('{');
             const close = formatter.keyword('}');
             open.prepend(Formatting.newLine());
@@ -17,7 +17,7 @@ export class VisualsFormatter extends AbstractFormatter {
         formatter.keywords(';', ',', ')', ']', '.', '..').prepend(Formatting.noSpace());
         formatter.keywords('(', '[' , '.', '..').append(Formatting.noSpace());
         formatter.keyword(',').append(Formatting.oneSpace());
-        if (['Element','ReferenceOrCall','MapExpression'].includes(node.$type)) {
+        if (['Element','ReferenceOrCall','MapExpression','Component','Instance'].includes(node.$type)) {
             formatter.keyword('(').prepend(Formatting.noSpace());
         }
         if (node.$type === 'Binary') {
