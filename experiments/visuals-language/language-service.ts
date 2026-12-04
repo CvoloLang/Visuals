@@ -3,10 +3,13 @@ import { createDefaultModule, createDefaultSharedModule, startLanguageServer } f
 import type { Connection } from 'vscode-languageserver';
 import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.ts';
 import { compileVisuals } from './compiler.ts';
+import { VisualsCompletionProvider } from './completion.ts';
 
 export function startVisualsServer(connection: Connection) {
     const shared = inject(createDefaultSharedModule({ connection, ...EmptyFileSystem }), VisualsGeneratedSharedModule);
-    const services = inject(createDefaultModule({ shared }), VisualsGeneratedModule);
+    const services = inject(createDefaultModule({ shared }), VisualsGeneratedModule, {
+        lsp: { CompletionProvider: services => new VisualsCompletionProvider(services) }
+    });
     shared.ServiceRegistry.register(services);
     services.validation.ValidationRegistry.register({
         Diagram: (node, accept) => {
