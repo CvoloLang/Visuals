@@ -2,6 +2,7 @@ import { escapeXml } from '../markup.ts';
 import { paintCodeBlock } from '../code-block.ts';
 import { paintIcon } from '../icons.ts';
 import { vectorPath } from './vectors.ts';
+import { paintMath } from './math.ts';
 import type { InspectorDetails } from '../inspector-model.ts';
 import type { Align, Layout, Palette, TextLine, Theme, Tone } from './types.ts';
 import { elementPadding, linesHeight, textWidth, verticalMemoryGeometry } from './layout.ts';
@@ -66,6 +67,15 @@ export function paint(layout: Layout, theme: Theme, cell = false): string {
   const accent = style.color ?? color(theme, tone);
   const stroke = style.stroke ?? accent;
   const parts: string[] = [];
+  if (element.math) {
+    const box = element.math, padding = style.padding ?? 4;
+    const x = r.x + (style.textAlign === 'start' ? padding : style.textAlign === 'end' ? r.w - box.width - padding : (r.w - box.width) / 2);
+    const baseline = r.y + (r.h - box.ascent - box.descent) / 2 + box.ascent;
+    const label = element.title ?? element.latex!;
+    const markup = '<g role="img" aria-label="' + escapeXml(label) + '">' +
+      paintMath(box, x, baseline, style.textColor ?? color(theme, 'foreground')) + '</g>';
+    return visualGroup(markup, theme, element.id ? 'element:' + element.id : undefined, element, label);
+  }
   if (element.raster) {
     const { src, alt, fit } = element.raster;
     const aspect = fit === 'stretch' ? 'none' : fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet';
