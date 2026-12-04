@@ -410,3 +410,28 @@ test('List: click and keyboard select a cell for editing, and toggle selection o
   await expect(cell(2)).toHaveAttribute('aria-pressed', 'false');
   await expect(list.locator('[data-diagram-error]')).toBeHidden();
 });
+
+test('Cartesian charts render all four types and retain signed interactive values in export', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openBook(page, '3-17-cartesian-charts');
+  await expect(page.locator('.book-diagram')).toHaveCount(4);
+  await expect(svg(figure(page,0)).locator('[data-visual-key="element:timing-baseline"] path')).toHaveCount(1);
+  await expect(svg(figure(page,1)).locator('[data-visual-key="element:memory-allocated"] path')).toHaveCount(1);
+  await expect(svg(figure(page,3)).locator('[data-visual-key^="element:latency-sample-"] ellipse')).toHaveCount(7);
+  const bars = figure(page,2);
+  const mark = bars.locator('[data-visual-key="element:budget-actual-1"]');
+  const path = mark.locator('path');
+  const initial = await path.getAttribute('d');
+  const control = bars.locator('input[data-diagram-control="write"]');
+  await control.fill('-4');
+  await expect(mark).toHaveAttribute('data-visual-description', 'Write: -4');
+  await expect(path).not.toHaveAttribute('d',initial);
+  await mark.focus();
+  await mark.press('Enter');
+  await expect(mark).toHaveAttribute('aria-pressed','true');
+  const exported = decodeURIComponent((await bars.locator('[data-diagram-export="light"]').getAttribute('href')).split(',')[1]);
+  expect(exported).toContain('Write: -4');
+  expect(exported).not.toContain('data-visual-key');
+  expect(exported).not.toMatch(/NaN|Infinity/);
+  await expect(bars.locator('[data-diagram-error]')).toBeHidden();
+});
