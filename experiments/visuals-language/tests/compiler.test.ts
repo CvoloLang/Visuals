@@ -85,3 +85,16 @@ test('all four examples preserve authored expressions across JSON and TOML expor
         assert.match(exportVisuals(source,'svg','dark'),/^<svg /);
     }
 });
+
+test('object literals support inline styles and nested coordinate expressions', () => {
+    const model = compileVisuals('diagram "Objects" { slider n = 20 in 10..50; canvas(300,200) { rect box(10,10) { width = 80; height = n; style = { fill = "#5893B0"; radius = 4; }; } line edge(0,0) { points = [{ x = 0; y = 0; }, { x = n; y = 50; }]; } } }');
+    assert.deepEqual(model.body.children[0].style,{fill:'#5893B0',radius:4});
+    assert.deepEqual(model.body.children[1].points[1],{x:{$var:'n'},y:50});
+    assert.notEqual(renderDiagramSvg(JSON.stringify(model)),renderDiagramSvg(JSON.stringify(model),'light',{n:40}));
+});
+
+test('duplicate and reserved object fields are rejected', () => {
+    for (const fields of ['fill = "#5893B0"; fill = "#ffffff";','constructor = 1;','__proto__ = 1;']) {
+        assert.throws(() => compileVisuals('diagram "Bad" { node { style = { '+fields+' }; } }'),/Duplicate or reserved property/);
+    }
+});
