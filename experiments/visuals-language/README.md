@@ -32,3 +32,7 @@ See examples/counter.cvis for an interactive example. Compilation validates the 
 ## Limitations
 
 No reverse DSL generation, browser integration, LSP, user-defined functions, arbitrary code execution or complete diagram-model coverage yet. Langium dependencies are isolated in this experiment. The dependency audit from the initial version needs separate remediation.
+
+## Object expressions and editor completion
+
+Object literals use `{ field = expression; }` and can be nested in arrays and other objects. For example, `style = { fill = "#5893B0"; radius = 4; };`. Duplicate and reserved keys are rejected. The browser Playground connects to the Langium language server for context-sensitive property and expression completion. Use Ctrl+Space to request suggestions. Local lambda parameter completion, navigation and rename are not yet supported.
