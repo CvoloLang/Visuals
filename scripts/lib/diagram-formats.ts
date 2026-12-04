@@ -1,4 +1,4 @@
-import { parse } from 'smol-toml';
+import { parse, stringify } from 'smol-toml';
 
 export type DiagramFormat = 'json' | 'toml';
 
@@ -52,4 +52,43 @@ export function parseDiagramDocument(source: string, format: DiagramFormat = 'js
 
 export function normalizeDiagramDocument(source: string, format: DiagramFormat = 'json'): string {
   return JSON.stringify(parseDiagramDocument(source, format));
+}
+
+
+/** Convert authored documents, not materialized state. TOML cannot represent
+ * null; reject conversions that would silently discard or change data. */
+export function convertDiagramDocument(source: string, from: DiagramFormat, to: DiagramFormat): string {
+  const document = parseDiagramDocument(source, from);
+  if (to === 'json') return JSON.stringify(document, null, 2);
+  function rejectNull(value: unknown, path: string): void {
+    if (value === null) throw new Error('Diagram: TOML cannot represent null at ' + path);
+    if (Array.isArray(value)) value.forEach((item, i) => rejectNull(item, path + '[' + i + ']'));
+    else if (value && typeof value === 'object') {
+      for (const [key, child] of Object.entries(value)) rejectNull(child, path + '.' + key);
+    }
+  }
+  function canonical(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(canonical);
+    if (value && typeof value === 'object') return Object.fromEntries(
+      Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, child]) => [key, canonical(child)]));
+    return value;
+  }
+  rejectNull(document, 'root');
+  const result = stringify(document as Parameters<typeof stringify>[0]);
+  const parsed = parseDiagramDocument(result, 'toml');
+  if (JSON.stringify(canonical(parsed)) !== JSON.stringify(canonical(document))) {
+    throw new Error('Diagram: TOML conversion would change document data');
+  }
+  return result;
+}
+
+/** Accept the original Markdown fence emitted by the figure source viewer. */
+export function readDiagramFence(markdown: string): { source: string; format: DiagramFormat } {
+  const lines = markdown.replace(/\r\n/g, '\n').trimEnd().split('\n');
+  const opening = /^\x60{3}(.*)$/.exec(lines[0] ?? '');
+  const format = opening && diagramFenceFormat(opening[1]);
+  if (!format || lines.at(-1) !== '\x60\x60\x60') throw new Error('Diagram: expected a complete diagram fence');
+  const source = lines.slice(1, -1).join('\n');
+  if (source.length > 64000) throw new Error('Diagram: source exceeds 64,000 characters');
+  return { source, format };
 }
