@@ -3,6 +3,7 @@ import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker.js?worker';
 import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker.js?worker';
 import { shikiToMonaco } from '@shikijs/monaco';
 import { createHighlighter } from 'shiki';
+import grammar from '../../../experiments/visuals-language/syntaxes/visuals.tmLanguage.json';
 import schema from '../../../packages/visuals/diagram.schema.json';
 
 let initialization: Promise<void> | undefined;
@@ -26,9 +27,15 @@ export function initializeEditor(): Promise<void> {
       autoClosingPairs: [{ open: '{', close: '}' }, { open: '[', close: ']' }, { open: '"', close: '"' }, { open: "'", close: "'" }],
       surroundingPairs: [{ open: '{', close: '}' }, { open: '[', close: ']' }, { open: '"', close: '"' }, { open: "'", close: "'" }]
     });
+    monaco.languages.register({ id: 'cvis', extensions: ['.cvis'] });
+    monaco.languages.setLanguageConfiguration('cvis', {
+      comments: { lineComment: '//', blockComment: ['/*', '*/'] },
+      brackets: [['{', '}'], ['[', ']'], ['(', ')']],
+      autoClosingPairs: [{ open: '{', close: '}' }, { open: '[', close: ']' }, { open: '(', close: ')' }, { open: '"', close: '"' }]
+    });
     const highlighter = await createHighlighter({
       themes: ['github-dark', 'github-light'],
-      langs: ['json', 'toml']
+      langs: ['json', 'toml', { ...grammar, name: 'cvis' }]
     });
     // Both Monaco distributions expose the same standalone API. Shiki
     // declares its adapter against monaco-editor-core, not the full bundle.
