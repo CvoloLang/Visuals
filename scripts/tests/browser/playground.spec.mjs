@@ -242,3 +242,19 @@ test('CVIS compiles in Monaco and preserves its draft across exports', async ({ 
   await expect(format).toHaveValue('toml');
   await expect.poll(() => editor.inputValue()).toContain('Live CVIS');
 });
+
+test('CVIS LSP offers chart properties and expression symbols', async ({ page }) => {
+  await page.goto('/visuals/');
+  await page.locator('#visual-format').selectOption('cvis');
+  await expect(page.locator('[data-cvis-lsp-status="ready"]')).toBeVisible({ timeout: 30000 });
+  const editor = sourceEditor(page);
+  await editor.fill('diagram "Completion" { slider amplitude = 1 in 0..3; chart line wave { wi');
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Control+Space');
+  await expect(page.locator('.suggest-widget.visible')).toContainText('width');
+  await page.keyboard.press('Escape');
+  await editor.fill('diagram "Completion" { slider amplitude = 1 in 0..3; metric { code = formatNumber(am');
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Control+Space');
+  await expect(page.locator('.suggest-widget.visible')).toContainText('amplitude');
+});
