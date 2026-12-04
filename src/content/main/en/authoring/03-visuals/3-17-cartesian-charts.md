@@ -305,6 +305,10 @@ The `chart` component uses a shared coordinate system. It lowers to ordinary vec
 }
 ```
 
+## Smooth interpolation
+
+Set `interpolation: "smooth"` on `line` or `area` charts to interpolate the original samples with a bounded, shape-preserving cubic contour. The default is `linear`. The smooth curve is sampled into at most 126 vertices (128 including area closure). It passes through the input samples and stays between adjacent values. Markers and inspectors refer to input samples, not intermediate vertices. Compatible contours use the existing vertex animation. See the role transitions and control arc in the gallery (3.20).
+
 ## Contract and limits
 
 - Chart `id` (up to 32 characters) and each series `id` (up to 16) are required; they form stable mark identifiers.
