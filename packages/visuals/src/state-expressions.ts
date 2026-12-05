@@ -1,6 +1,6 @@
 /**
  * Pure, bounded expression operations. No coercion, evaluation of source code,
- * or access to object properties is permitted.
+ * or access to inherited or executable object properties is permitted.
  */
 export type Scalar = string | number | boolean;
 
@@ -97,6 +97,16 @@ export function resolveOperation(operator: unknown, values: unknown[]): unknown 
       arity(values, 2);
       const collection = list(values[0]);
       return collection[integer(values[1], 0, collection.length - 1)];
+    }
+    case 'field': {
+      arity(values, 2);
+      const [record, key] = values;
+      if (!record || typeof record !== 'object' || Array.isArray(record)) fail('field requires an object');
+      if (typeof key !== 'string' || !/^[A-Za-z_][A-Za-z_0-9]*$/.test(key) ||
+          ['constructor', 'prototype', '__proto__'].includes(key)) fail('invalid field name');
+      const descriptor = Object.getOwnPropertyDescriptor(record, key);
+      if (!descriptor || !Object.hasOwn(descriptor, 'value')) fail('missing data field ' + key);
+      return descriptor.value;
     }
     case 'slice': {
       arity(values, 3);

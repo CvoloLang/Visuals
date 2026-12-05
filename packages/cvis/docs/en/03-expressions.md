@@ -26,7 +26,7 @@ From strongest to weakest binding:
 
 | Level | Operators | Association |
 | --- | --- | --- |
-| Postfix | indexing, map | Left to right |
+| Postfix | indexing, field access, map | Left to right |
 | Unary | -, ! | Right to left |
 | Multiplicative | *, /, % | Left to right |
 | Additive | +, - | Left to right |
@@ -57,7 +57,7 @@ Only the selected conditional branch is evaluated. Logical AND and OR also short
 
 ## 3.4. Arrays and indexing
 
-Use brackets for zero-based access. Indexing lowers to the same bounded operation as at. The index must be an integer within the array; negative indices and out-of-bounds indices are errors. Indexing may be chained for nested arrays. It is not general object member access, nor assignment to an array slot.
+Use brackets for zero-based access. Indexing lowers to the same bounded operation as at. The index must be an integer within the array; negative indices and out-of-bounds indices are errors. Indexing may be chained for nested arrays. Indexing is not assignment to an array slot. Use dot notation for read-only access to named object fields; see [Data types](04-data-types.md).
 
 ```cvis
 diagram "Index"

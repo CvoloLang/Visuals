@@ -281,3 +281,17 @@ test('numeric labels can preserve bounded decimal precision without changing leg
   for (const digits of [-1, 7, 1.5, '4', null]) assert.throws(() => format(1, digits), /digits requires/);
   assert.throws(() => evaluateExpression(source, {}, { $format: 'percent', value: 0.5, digits: 2 }), /digits requires/);
 });
+
+
+test('field expressions read only own data properties', async () => {
+  const { evaluateExpression } = await import('../../../packages/visuals/src/index.ts');
+  const read = (record, key) => evaluateExpression('{}', {}, { $op: 'field', args: [record, key] });
+  assert.equal(read({ value: 42 }, 'value'), 42);
+  assert.equal(read({ value: false }, 'value'), false);
+  assert.deepEqual(read({ value: [1, 2] }, 'value'), [1, 2]);
+  for (const key of ['missing', 'constructor', 'prototype', '__proto__', 'toString']) {
+    assert.throws(() => read({ value: 42 }, key), /field/);
+  }
+  for (const value of [null, [], 1, 'text', true]) assert.throws(() => read(value, 'value'), /object/);
+  assert.throws(() => read({ value: 42 }, 1), /field name/);
+});

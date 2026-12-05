@@ -79,3 +79,7 @@ Use `values[index]` for zero-based array access; it has the same bounds checking
 ## Bitwise functions
 
 `bitAnd(a,b,width)`, `bitOr(a,b,width)`, `bitXor(a,b,width)`, `bitNot(value,width)`, `shiftLeft(value,count,width)` and `shiftRight(value,count,width)` use unsigned integer operands fitting the explicit width (1–32 bits). Shifts by the entire width yield zero; left shifts truncate overflow. Invalid operands, widths and shift counts are errors. See [bitwise.cvis](examples/bitwise.cvis).
+
+## Object fields
+
+`record.field` reads an own data field from an object, and can be chained with indexing and map. Missing fields, non-object receivers and reserved names are rejected. No prototype lookup, method invocation or field assignment is supported. This is a read-only data operation, not host-object access.

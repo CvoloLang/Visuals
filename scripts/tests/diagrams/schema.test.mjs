@@ -187,3 +187,13 @@ test('math schema allows literal and computed formulas only on math elements', (
     assert.throws(() => renderDiagramSvg(JSON.stringify({ body })), /Diagram/);
   }
 });
+
+
+test('field expression schema requires two operands and accepts nested records', () => {
+  const document = { body: { kind: 'node', title: { $op: 'field', args: [{ label: 'Value' }, 'label'] } } };
+  assertSchema(document, true, 'field expression');
+  assert.match(renderDiagramSvg(JSON.stringify(document)), /Value/);
+  for (const args of [[], [{ label: 'Value' }], [{ label: 'Value' }, 'label', 1]]) {
+    assertSchema({ body: { kind: 'node', title: { $op: 'field', args } } }, false, 'field arity');
+  }
+});

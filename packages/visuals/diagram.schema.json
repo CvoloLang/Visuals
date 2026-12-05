@@ -589,6 +589,7 @@
                 "not",
                 "length",
                 "at",
+                "field",
                 "slice",
                 "sum",
                 "bitAnd",
@@ -664,6 +665,7 @@
                       "and",
                       "or",
                       "at",
+                      "field",
                       "bitNot",
                       "pow"
                     ]

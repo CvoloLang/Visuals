@@ -104,7 +104,8 @@ Unary infers Expression:
 Postfix infers Expression:
     Primary (
         {infer IndexExpression.source=current} '[' index=Expression ']' |
-        {infer MapExpression.source=current} '.' 'map' '(' (parameter=ID | '(' parameter=ID ',' indexParameter=ID ')') '=>' body=Expression ')'
+        {infer MapExpression.source=current} '.' 'map' '(' (parameter=ID | '(' parameter=ID ',' indexParameter=ID ')') '=>' body=Expression ')' |
+        {infer FieldExpression.source=current} '.' field=PropertyName
     )*;
 
 Primary infers Expression:

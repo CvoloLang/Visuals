@@ -303,3 +303,29 @@ test('map locals shadow component parameters but cannot capture controls or othe
         'list values: number = []; metric { code = formatNumber(sum(values.map(values => values))); }'
     ]) assert.throws(() => compileVisuals('diagram "Bad" { '+body+' }'),/Map variable shadows/);
 });
+
+
+test('object field access composes with indexing, maps and live state', () => {
+    const model = compileVisuals(`diagram "Records" {
+        slider amount = 10 in 0..20;
+        val records = [{ id = "first"; payload = { value = amount; }; }, { id = "second"; payload = { value = 20; }; }];
+        row {
+            children = records.map(record => {
+                kind = "node";
+                id = record.id;
+                title = formatNumber(record.payload.value);
+            });
+        }
+    }`);
+    const source = JSON.stringify(model);
+    assert.equal(evaluateExpression(source,{amount:15},{$op:'field',args:[{$op:'at',args:[{$ref:'records'},0]},'id']}),'first');
+    assert.match(renderDiagramSvg(source,'light',{amount:15}),/>15<\/text>/);
+    const indexed = compileVisuals('diagram "Index" { val records = [{ text = "Hello"; }]; node { title = records[0].text; } }');
+    assert.match(renderDiagramSvg(JSON.stringify(indexed)),/Hello/);
+});
+
+test('field access rejects missing, reserved and non-object members', () => {
+    for (const expression of ['{ x = 1; }.missing','{ x = 1; }.constructor','{ x = 1; }.__proto__','[1,2].length','1.value','{ x = 1; }.toString']) {
+        assert.throws(() => compileVisuals('diagram "Bad" { node { title = concat('+expression+'); } }'),/field|object/i);
+    }
+});

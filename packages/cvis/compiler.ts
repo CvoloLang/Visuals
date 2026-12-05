@@ -70,6 +70,9 @@ export function compileVisuals(source: string): Model {
             case 'LogicalNot': return op('not',next(node.operand));
             case 'ConditionalExpression': return { $if:next(node.condition), then:next(node.yes), else:next(node.no) };
             case 'Negation': return node.operand.$type === 'NumberLiteral' ? -node.operand.value : op('sub',0,next(node.operand));
+            case 'FieldExpression':
+                if (['constructor','prototype','__proto__'].includes(node.field)) fail(node,'Reserved field ' + node.field);
+                return op('field',next(node.source),node.field);
             case 'IndexExpression': return op('at',next(node.source),next(node.index));
             case 'MapExpression': {
                 if (node.indexParameter === node.parameter) fail(node,'Duplicate map parameter');

@@ -5,5 +5,6 @@
 1. [Introduction to CVIS](01-introduction.md)
 2. [Language fundamentals](02-fundamentals.md)
 3. [Expressions](03-expressions.md)
+4. [Data types](04-data-types.md)
 
 The book follows the current source implementation. Additional chapters are added as they are written and verified.
