@@ -23,7 +23,7 @@ try {
   writeFileSync(join(temp, 'smoke.mjs'), `
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { renderDiagramSvg, renderDiagramFigure, getControls, getState, applyAction } from '@cvolo/visuals';
+import { renderDiagramSvg, renderDiagramFigure, getControls, getState, applyAction, styleName, buildDiagramViews } from '@cvolo/visuals';
 import { enhanceDiagrams } from '@cvolo/visuals/client';
 
 const source = JSON.stringify({
@@ -34,6 +34,11 @@ const source = JSON.stringify({
 const state = applyAction(source, getState(getControls(source)), 'next');
 assert.match(renderDiagramSvg(source, 'dark', state), /Count: 2/);
 assert.match(renderDiagramFigure(source, 'en', 'external'), /data-diagram-action="next"/);
+assert.equal(styleName('shared-style', 'styleLibrary'), 'shared-style');
+assert.throws(() => styleName('../outside', 'styleLibrary'), /invalid style name/);
+const views = buildDiagramViews(source, state);
+assert.match(views.embedded.svg('book'), /Count: 2/);
+assert.equal(views.portable.svg('dark'), renderDiagramSvg(source, 'dark', state));
 assert.equal(typeof enhanceDiagrams, 'function');
 assert.match(readFileSync(new URL(import.meta.resolve('@cvolo/visuals/styles.css')), 'utf8'), /book-diagram/);
 assert.ok(JSON.parse(readFileSync(new URL(import.meta.resolve('@cvolo/visuals/schema.json')), 'utf8')).$defs);
@@ -41,11 +46,15 @@ assert.ok(JSON.parse(readFileSync(new URL(import.meta.resolve('@cvolo/visuals/sc
   execFileSync(process.execPath, ['smoke.mjs'], { cwd: temp, stdio: 'inherit' });
   const compiler = fileURLToPath(new URL('../../../node_modules/typescript/bin/tsc', import.meta.url));
   writeFileSync(join(temp, 'smoke.ts'), `
-import { renderDiagramSvg, type State } from '@cvolo/visuals';
+import { renderDiagramSvg, buildDiagramViews, styleName, type State } from '@cvolo/visuals';
 import { enhanceDiagrams } from '@cvolo/visuals/client';
 const state: State = {};
 const svg: string = renderDiagramSvg('{}', 'light', state);
 const mount: typeof enhanceDiagrams = enhanceDiagrams;
+const view: string = buildDiagramViews('{}', state).embedded.svg('book');
+const name: string = styleName('shared', 'styleLibrary');
+void view;
+void name;
 void svg;
 void mount;
 `);
