@@ -15,5 +15,6 @@ export { getSharedScope, projectSharedState } from './shared-state.ts';
 export type { SharedScope } from './shared-state.ts';
 export { prepareCodeHighlights, normalizeCode } from './code-block.ts';
 export type { CodeToken, CodeTokens, CodeHighlighter } from './code-block.ts';
-export { mergeStyleLibrary, resolveNamedStyles, readStyles, validateStyle } from './styles.ts';
+export { mergeStyleLibrary, resolveNamedStyles, readStyles, validateStyle, styleName } from './styles.ts';
 export type { StyleMap } from './styles.ts';
+export { buildDiagramViews } from './render/document.ts';
