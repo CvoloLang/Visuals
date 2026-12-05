@@ -385,3 +385,34 @@ test('collection transformations validate predicates and positions', () => {
         assert.throws(() => compileVisuals('diagram "Bad" { metric { code = formatNumber(length('+expression+')); } }'));
     }
 });
+
+
+test('hidden actions and subtraction assignments preserve existing action contracts', () => {
+    const model = compileVisuals(`diagram "Counter" {
+        slider count = 5 in 0..10;
+        action decrease "Decrease" hidden when count >= 2 { count -= 2; }
+        node "Decrease" { action = "decrease"; code = formatNumber(count); }
+    }`);
+    const source = JSON.stringify(model);
+    assert.equal(model.actions[0].toolbar,false);
+    assert.equal(applyAction(source,{count:5},'decrease').count,3);
+    assert.throws(() => applyAction(source,{count:1},'decrease'),/disabled/);
+    assert.match(renderDiagramFigure(source,'en','counter'),/decrease/);
+});
+
+test('multiple updates observe prior results and roll back on failure', () => {
+    const model = compileVisuals(`diagram "Transaction" {
+        slider count = 5 in 0..10;
+        list values: number = [1] capacity 2;
+        action change "Change" { count -= 2; append values(count); }
+        metric { code = formatNumber(count); }
+    }`);
+    const source = JSON.stringify(model);
+    const initial = {count:5,values:[1]};
+    const next = applyAction(source,initial,'change');
+    assert.equal(next.count,3);
+    assert.deepEqual(next.values,[1,3]);
+    const full = {count:5,values:[1,2]};
+    assert.throws(() => applyAction(source,full,'change'),/length/);
+    assert.deepEqual(full,{count:5,values:[1,2]});
+});

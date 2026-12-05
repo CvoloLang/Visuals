@@ -1,0 +1,37 @@
+diagram "Counter buttons"
+{
+    slider count = 5 in 0..10;
+
+    action decrease "Decrease" hidden when count > 0
+    {
+        count -= 1;
+    }
+
+    action increase "Increase" hidden when count < 10
+    {
+        count += 1;
+    }
+
+    action restore "Reset"
+    {
+        reset count;
+    }
+
+    row
+    {
+        node "Minus"
+        {
+            action = "decrease";
+        }
+
+        metric "Count"
+        {
+            code = formatNumber(count);
+        }
+
+        node "Plus"
+        {
+            action = "increase";
+        }
+    }
+}

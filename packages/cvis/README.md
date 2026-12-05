@@ -91,3 +91,7 @@ Use `control name "Label": kind { ... }` for the full control model, including c
 ## Collection transformations
 
 `values.filter(item => condition)` retains matching entries in order; the optional index parameter follows the same syntax as map. `reverse(values)` and `swap(values, first, second)` return new arrays without mutating the source. See [Collections](docs/en/06-collections.md).
+
+## Action presentation and subtraction
+
+`action decrease "Decrease" hidden when count > 0 { count -= 1; }` hides the action from the toolbar without preventing visual elements from invoking it. `-=` lowers to an increment with a negated numeric expression. See [Actions](docs/en/07-actions.md).

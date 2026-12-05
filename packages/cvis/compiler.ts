@@ -249,9 +249,11 @@ export function compileVisuals(source: string): Model {
                     if (update.remove) return {target:update.target,op:'remove',...(update.index ? {index:expr(update.index)} : {})};
                     if (update.reset) return {target:update.target,op:'reset'};
                     if (update.flip) return {target:update.target,op:'toggle'};
+                    if (update.decrement) return {target:update.target,op:'increment',value:op('sub',0,expr(update.decrement))};
                     if (update.increment) return {target:update.target,op:'increment',value:expr(update.increment)};
                     return {target:update.target,op:'set',value:expr(update.value)};
                 })};
+                if (member.hidden) action.toolbar = false;
                 if (member.condition) action.enabledWhen = expr(member.condition);
                 (model.actions ??= []).push(action); break;
             }

@@ -13,7 +13,7 @@ export class VisualsFormatter extends AbstractFormatter {
             close.prepend(Formatting.newLine());
             formatter.interior(open,close).prepend(Formatting.indent());
         }
-        formatter.keywords('=', '+=', '->', '=>', '==', '!=', '<', '>', '<=', '>=', '&&', '||', '?').surround(Formatting.oneSpace());
+        formatter.keywords('=', '+=', '-=', '->', '=>', '==', '!=', '<', '>', '<=', '>=', '&&', '||', '?').surround(Formatting.oneSpace());
         formatter.keywords(';', ',', ')', ']', '.', '..').prepend(Formatting.noSpace());
         formatter.keywords('(', '[' , '.', '..').append(Formatting.noSpace());
         formatter.keyword(',').append(Formatting.oneSpace());

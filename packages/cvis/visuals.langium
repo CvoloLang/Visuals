@@ -23,11 +23,11 @@ ControlKind returns string:
     'slider' | 'number' | 'toggle' | 'text' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields';
 
 Action:
-    'action' name=ID label=STRING ('when' condition=Expression)?
+    'action' name=ID label=STRING (hidden?='hidden')? ('when' condition=Expression)?
     '{' updates+=Update* '}';
 
 Update:
-    target=ID ('=' value=Expression | '+=' increment=Expression) ';' |
+    target=ID ('=' value=Expression | '+=' increment=Expression | '-=' decrement=Expression) ';' |
     reset?='reset' target=ID ';' |
     flip?='toggle' target=ID ';' |
     append?='append' target=ID '(' value=Expression ')' ';' |
@@ -61,7 +61,7 @@ Series:
 Property:
     name=PropertyName '=' value=Expression ';';
 
-PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'string' | 'boolean' | 'append' | 'remove' | 'control' | 'slider' | 'number' | 'toggle' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields' | ElementKind;
+PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'string' | 'boolean' | 'append' | 'remove' | 'control' | 'hidden' | 'slider' | 'number' | 'toggle' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields' | ElementKind;
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');

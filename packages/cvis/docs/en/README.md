@@ -8,5 +8,6 @@
 4. [Data types](04-data-types.md)
 5. [State](05-state.md)
 6. [Collections](06-collections.md)
+7. [Actions](07-actions.md)
 
 The book follows the current source implementation. Additional chapters are added as they are written and verified.

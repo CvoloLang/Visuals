@@ -74,6 +74,7 @@ export const keywordHelp: Record<string, string> = {
     use:'Instantiates a component with arguments and a unique instance ID.',
     style:'Declares a reusable named visual style.',
     action:'Declares a state update triggered by user interaction.',
+    hidden:'Omits an action from the toolbar; visual elements may still invoke it.',
     when:'Enables an action only when its condition is true.',
     reset:'Restores a control to its initial value.',
     in:'Introduces the minimum and maximum of a slider.',
