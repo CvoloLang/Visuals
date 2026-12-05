@@ -15,7 +15,7 @@ try {
   const engine = JSON.parse(run(['pack','--json','--pack-destination',temp],join(root,'packages/visuals')))[0];
   run(['run','build'],join(root,'packages/cvis'));
   const cvis = JSON.parse(run(['pack','--ignore-scripts','--json','--pack-destination',temp],join(root,'packages/cvis')))[0];
-  for (const path of ['dist/index.js','dist/index.d.ts','dist/lsp.js','browser/compiler.js','browser/language.js','syntaxes/visuals.tmLanguage.json']) {
+  for (const path of ['dist/index.js','dist/index.d.ts','dist/lsp.js','dist/cli.js','browser/compiler.js','browser/language.js','syntaxes/visuals.tmLanguage.json']) {
     assert.ok(cvis.files.some(file=>file.path === path),path);
   }
   writeFileSync(join(temp,'package.json'),JSON.stringify({private:true,type:'module'}));
@@ -41,6 +41,20 @@ for (const path of ['@cvolo/cvis/browser/compiler','@cvolo/cvis/browser/language
 }
 `);
   execFileSync(process.execPath,['smoke.mjs'],{cwd:temp,stdio:'inherit'});
+  assert.equal(installed.bin.cvis,'./dist/cli.js');
+  const cli = join(temp,'node_modules/@cvolo/cvis/dist/cli.js');
+  assert.match(readFileSync(cli,'utf8'),/^#!\/usr\/bin\/env node/);
+  const input = join(temp,'example.cvis');
+  writeFileSync(input,'diagram "CLI" { node "Hello"; }');
+  const invoke = (args, options = {}) => execFileSync(process.execPath,[cli,...args],{cwd:temp,encoding:'utf8',...options});
+  assert.match(invoke(['--help']),/cvis check/);
+  assert.equal(invoke(['check',input]),'');
+  assert.equal(JSON.parse(invoke(['export',input,'json'])).title,'CLI');
+  assert.match(invoke(['export','-','svg'],{input:readFileSync(input,'utf8')}),/Hello/);
+  assert.match(invoke([input,'svg']),/Hello/);
+  const invalid = join(temp,'invalid.cvis');
+  writeFileSync(invalid,'diagram {');
+  assert.throws(()=>invoke(['check',invalid,input],{stdio:['ignore','pipe','pipe']}),error=>error.status===1 && String(error.stderr).includes(invalid));
   writeFileSync(join(temp,'smoke.ts'), `
 import { compileVisuals, exportVisuals, type VisualsModel } from '@cvolo/cvis';
 import { createVisualsServices, startVisualsServer } from '@cvolo/cvis/lsp';

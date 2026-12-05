@@ -119,3 +119,7 @@ Use `series signal "Signal" { values = ...; }`, `slice used "Used" { value = ...
 ## Numeric helpers
 
 `floor`, `ceil`, `round`, `trunc`, `hypot`, `clamp`, `lerp`, `range`, `mean` and `sort` are bounded, pure built-in functions. See [Built-in functions](docs/en/14-functions.md).
+
+## Command-line interface
+
+The built package exposes the `cvis` executable. `cvis check file.cvis` validates without writing output; `cvis export file.cvis svg output.svg dark` exports a static snapshot. The legacy positional syntax remains supported. Use `-` as the input for stdin or output for stdout. See [Tooling](docs/en/15-tooling.md).
