@@ -54,7 +54,7 @@ For local packaging, run `npm ci`, `npm run language:setup`, `npm run check` and
 Install both archives together in a separate application:
 
 ```sh
-npm install ./cvolo-visuals-0.1.0.tgz ./cvolo-cvis-0.1.0.tgz
+npm install ./cvolo-visuals-0.2.0.tgz ./cvolo-cvis-0.2.0.tgz
 ```
 
 The archive distribution does not require npm registry publication. Packages remain private; access to GitHub release assets follows repository permissions. Do not commit authentication tokens or use private asset URLs as unauthenticated package dependencies.

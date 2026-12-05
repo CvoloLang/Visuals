@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.2.0
+
+- CVIS: collection filtering, indexed transforms, field access, numeric and bitwise helpers, explicit controls and hidden actions.
+- Components: nested instances, qualified connection endpoints, named arguments, reusable styles and style inheritance.
+- Visual authoring: named geometry arguments, chart entries, motion declarations and playback controls.
+- Tooling: public compiler and LSP exports, CLI check/export commands, browser workers, scope-aware navigation.
+- Documentation: bilingual 16-chapter book, interactive examples, syntax highlighting, search and Playground integration.
+- Compatibility: JSON and TOML remain supported; CVIS is the default Playground format. Existing model validation remains in force.
+
+This is a pre-1.0 release distributed as two matching GitHub release archives. Install both packages together.
