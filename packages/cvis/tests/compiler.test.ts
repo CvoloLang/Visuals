@@ -428,3 +428,28 @@ test('compact shape dimensions work outside canvas and preserve coordinate seman
     assert.throws(()=>compileVisuals('diagram "Bad" { circle(10,20); }'),/Expected/);
     assert.throws(()=>compileVisuals('diagram "Bad" { rect(80,40) { width = 50; } }'),/Duplicate/);
 });
+
+
+test('named geometry arguments combine explicit position and dimensions', () => {
+    const model = compileVisuals(`diagram "Named geometry" {
+        slider offset = 10 in 0..40;
+        canvas(width: 240, height: 160) {
+            rect box(x: offset, y: 20, width: 80, height: 40);
+            circle dot(x: 120, y: 40, width: 30);
+        }
+    }`);
+    assert.equal(model.body.width,240);
+    assert.deepEqual(model.body.children[0].x,{$var:'offset'});
+    assert.equal(model.body.children[0].height,40);
+    assert.notEqual(renderDiagramSvg(JSON.stringify(model)),renderDiagramSvg(JSON.stringify(model),'light',{offset:30}));
+});
+
+test('named geometry rejects duplicate, mixed and unsupported arguments', () => {
+    for (const body of [
+        'rect(width: 80, width: 40, height: 40);',
+        'rect(width: 80, 40);',
+        'rect(radius: 40);',
+        'rect(width: 80, height: 40) { width = 60; }',
+        'rect(x: 0, y: 0, width: 80, height: 40);'
+    ]) assert.throws(()=>compileVisuals('diagram "Invalid" { '+body+' }'));
+});

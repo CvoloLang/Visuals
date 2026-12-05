@@ -160,6 +160,11 @@ export function compileVisuals(source: string): Model {
                 fail(node,'Expected two coordinates or dimensions (one diameter for a circle)');
             }
         }
+        for (const argument of node.namedArguments ?? []) {
+            if (!['x','y','width','height'].includes(argument.name)) fail(argument,'Unknown geometry argument ' + argument.name);
+            if (Object.hasOwn(result,argument.name)) fail(argument,'Duplicate geometry argument ' + argument.name);
+            result[argument.name] = expr(argument.value,new Set(),bindings);
+        }
         const children: Model[] = [], series: Model[] = [];
         for (const item of node.members as Ast[]) {
             if (item.$type === 'Property') properties([item],result,bindings);

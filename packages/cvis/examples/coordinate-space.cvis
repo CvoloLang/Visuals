@@ -1,0 +1,16 @@
+diagram "Coordinate space"
+{
+    slider offset = 20 in 0..60;
+
+    canvas(width: 300, height: 180)
+    {
+        rect block(x: offset, y: 30, width: 80, height: 48);
+
+        circle marker(x: 210, y: 30, width: 40);
+
+        polyline trace(x: 20, y: 100)
+        {
+            points = [[0, 40], [60, 0], [120, 40], [180, 0]];
+        }
+    }
+}

@@ -83,7 +83,7 @@ diagram "Shapes"
 }
 ```
 
-Inside a canvas the positional pair still means x and y. Specify child dimensions in its block. canvas itself uses two dimensions outside another canvas. A rectangle needs positive dimensions; a circle uses width only. Geometric titles are accessible labels rather than painted content.
+Named geometry arguments allow position and dimensions in one declaration; see [Geometry](09-geometry.md). Inside a canvas the positional pair still means x and y. Specify child dimensions in its block. canvas itself uses two dimensions outside another canvas. A rectangle needs positive dimensions; a circle uses width only. Geometric titles are accessible labels rather than painted content.
 
 ## 8.5. Structured elements
 

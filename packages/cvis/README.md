@@ -99,3 +99,7 @@ Use `control name "Label": kind { ... }` for the full control model, including c
 ## Compact geometry
 
 Outside a canvas, `rect(80,40)` supplies width and height and `circle(40)` supplies a diameter. Direct canvas children retain the existing coordinate convention; specify their dimensions in the property block. See [Visual elements](docs/en/08-elements.md).
+
+## Named geometry arguments
+
+`canvas(width: 240, height: 160)` and `rect box(x: 10, y: 20, width: 80, height: 40)` accept named geometry properties. Positional forms remain valid; do not mix positional and named arguments or repeat properties in the body. See [Geometry](docs/en/09-geometry.md).

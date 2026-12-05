@@ -48,9 +48,12 @@ Instance:
 
 Element:
     (kind='chart' variant=ChartKind | kind=ElementKind) (name=ID)? (label=STRING)?
-    ('(' arguments+=Expression (',' arguments+=Expression)* ')')?
+    ('(' (namedArguments+=NamedArgument (',' namedArguments+=NamedArgument)* | arguments+=Expression (',' arguments+=Expression)*) ')')?
     (':' style=ID)?
     ('{' members+=ElementMember* '}' | ';');
+
+NamedArgument:
+    name=PropertyName ':' value=Expression;
 
 ElementMember:
     Property | Element | Instance | Connection | Series;

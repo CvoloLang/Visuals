@@ -6,7 +6,7 @@ import type { AstNode } from 'langium';
 export class VisualsFormatter extends AbstractFormatter {
     protected override format(node: AstNode): void {
         const formatter = this.getNodeFormatter(node);
-        if (['Diagram','Style','Element','Series','Action','Connection','ObjectLiteral','Component'].includes(node.$type)) {
+        if (['Diagram','Style','Element','Series','Action','Connection','ObjectLiteral','Component','ControlDeclaration'].includes(node.$type)) {
             const open = formatter.keyword('{');
             const close = formatter.keyword('}');
             open.prepend(Formatting.newLine());
@@ -29,7 +29,7 @@ export class VisualsFormatter extends AbstractFormatter {
         if (node.$type === 'Negation' || node.$type === 'LogicalNot') {
             formatter.keywords('-','!').append(Formatting.noSpace());
         }
-        if (['ConditionalExpression','Element','ListControl'].includes(node.$type)) {
+        if (['ConditionalExpression','Element','ListControl','NamedArgument','ControlDeclaration'].includes(node.$type)) {
             formatter.keyword(':').surround(Formatting.oneSpace());
         }
     }

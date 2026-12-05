@@ -10,5 +10,6 @@
 6. [Collections](06-collections.md)
 7. [Actions](07-actions.md)
 8. [Visual elements](08-elements.md)
+9. [Geometry](09-geometry.md)
 
 The book follows the current source implementation. Additional chapters are added as they are written and verified.
