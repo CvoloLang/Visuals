@@ -18,3 +18,12 @@ jobs:
       - run: npm run language:setup
       - run: npm run check
       - run: npm run build
+      - run: npm run playground:build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run playground:test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playground-test-results
+          path: test-results/
+          if-no-files-found: ignore
