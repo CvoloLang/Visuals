@@ -150,7 +150,7 @@ export function compileVisuals(source: string): Model {
 
     function connection(node: Ast, bindings = new Map<string, unknown>(), scope?: string) {
         const qualify = (name: string) => scope ? scope + '.' + name : name;
-        const edge = { from:qualify(node.from.name), to:qualify(node.to.name), fromSide:node.from.side, toSide:node.to.side, arrow:true };
+        const edge = { from:qualify(node.from.parts.join('.')), to:qualify(node.to.parts.join('.')), fromSide:node.from.side, toSide:node.to.side, arrow:true };
         properties(node.properties,edge,bindings);
         edges.push(edge);
     }
@@ -262,12 +262,13 @@ export function compileVisuals(source: string): Model {
         for (const edge of localEdges) {
             for (const endpoint of [edge.from,edge.to]) {
                 let scopeNames = localIds;
-                const parts = endpoint.name.split('.');
+                const parts: string[] = endpoint.parts;
+                const name = parts.join('.');
                 for (let i = 0; i < parts.length; i++) {
                     const target = scopeNames.get(parts[i]);
-                    if (!target) fail(endpoint,'Unknown local element ' + endpoint.name);
+                    if (!target) fail(endpoint,'Unknown local element ' + name);
                     if (i === parts.length - 1) break;
-                    if (target.$type !== 'Instance') fail(endpoint,'Expected component instance in endpoint ' + endpoint.name);
+                    if (target.$type !== 'Instance') fail(endpoint,'Expected component instance in endpoint ' + name);
                     scopeNames = componentNames.get(target.component)!;
                 }
             }

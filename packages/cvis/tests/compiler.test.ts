@@ -601,3 +601,11 @@ test('qualified endpoints reject missing descendants and non-instance path segme
         'component Stage() { row { node a; } } row { use Stage stage(); node b; stage.missing.right -> b.left; }'
     ]) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'));
 });
+
+test('endpoint paths allow whitespace and preserve side keywords', () => {
+    const model = compileVisuals('diagram "Path" { row { node a; node b; a . right -> b . left; } }');
+    assert.equal(model.edges[0].from,'a');
+    assert.equal(model.edges[0].to,'b');
+    assert.equal(model.edges[0].fromSide,'right');
+    assert.equal(model.edges[0].toSide,'left');
+});

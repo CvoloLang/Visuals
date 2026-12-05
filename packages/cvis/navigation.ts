@@ -4,7 +4,7 @@ import type { DefinitionParams, HoverParams, LocationLink, Hover, ReferenceParam
 import { compileVisuals } from './compiler.ts';
 import { builtinHelp, propertyHelp, keywordHelp, helpMarkdown } from './help.ts';
 
-type SymbolNode = AstNode & { name?: string; called?: boolean; parameter?: string; indexParameter?: string; style?: string; target?: string; body?: AstNode; component?: string; parameters?: string[]; baseStyle?: string };
+type SymbolNode = AstNode & { name?: string; called?: boolean; parameter?: string; indexParameter?: string; style?: string; target?: string; body?: AstNode; component?: string; parameters?: string[]; baseStyle?: string; parts?: string[] };
 
 function field(node: AstNode, property: string, index?: number) {
     return GrammarUtils.findNodeForProperty(node.$cstNode, property, index);
@@ -52,17 +52,14 @@ export function resolveSymbol(document: LangiumDocument, offset: number) {
         target = all.find(item => item.$type === 'Style' && item.name === node.style);
     } else if (node.$type === 'Instance' && matches('component')) {
         target = all.find(item => item.$type === 'Component' && item.name === node.component);
-    } else if (node.$type === 'Endpoint' && node.name) {
-        const path = field(node,'name');
-        if (!path || offset < path.offset || offset >= path.end) return undefined;
-        const parts = node.name.split('.');
+    } else if (node.$type === 'Endpoint' && node.parts) {
+        const parts = node.parts;
         let scope = enclosingComponent(node);
-        let segment = 0;
-        for (const match of path.text.matchAll(/[A-Za-z_][A-Za-z_0-9]*/g)) {
-            if (offset >= path.offset + match.index! && offset < path.offset + match.index! + match[0].length) break;
-            segment++;
-        }
-        if (segment >= parts.length) return undefined;
+        const segment = parts.findIndex((_,i) => {
+            const location = field(node,'parts',i);
+            return location && offset >= location.offset && offset < location.end;
+        });
+        if (segment < 0) return undefined;
         for (let i = 0; i <= segment; i++) {
             const next = all.find(item => ['Element','Instance'].includes(item.$type) && item.name === parts[i] && enclosingComponent(item) === scope);
             if (!next) return undefined;
@@ -138,8 +135,8 @@ function occurrences(document: LangiumDocument) {
     const result: NonNullable<ReturnType<typeof resolveSymbol>>[] = [];
     const seen = new Set<number>();
     for (const node of nodes) {
-        for (const [index] of ((node as SymbolNode).parameters ?? []).entries()) {
-            const location = field(node,'parameters',index);
+        for (const [index] of ((node as SymbolNode).parameters ?? (node as SymbolNode).parts ?? []).entries()) {
+            const location = field(node,node.$type === 'Endpoint' ? 'parts' : 'parameters',index);
             if (!location) continue;
             const symbol = resolveSymbol(document,location.offset);
             if (symbol) { seen.add(location.offset); result.push(symbol); }
@@ -147,9 +144,7 @@ function occurrences(document: LangiumDocument) {
         for (const key of ['name','parameter','indexParameter','style','baseStyle','component','target']) {
             const location = field(node,key);
             if (!location || seen.has(location.offset)) continue;
-            const offsets = node.$type === 'Endpoint' && key === 'name'
-                ? [...location.text.matchAll(/[A-Za-z_][A-Za-z_0-9]*/g)].map(match => location.offset + match.index!)
-                : [location.offset];
+            const offsets = [location.offset];
             for (const offset of offsets) {
                 if (seen.has(offset)) continue;
                 const symbol = resolveSymbol(document,offset);

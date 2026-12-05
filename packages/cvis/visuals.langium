@@ -79,10 +79,7 @@ Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');
 
 Endpoint:
-    name=QualifiedName '.' side=Side;
-
-QualifiedName returns string:
-    ID ('.' ID)*;
+    parts+=ID '.' (parts+=ID '.')* side=Side;
 
 ElementKind returns string:
     'canvas' | 'row' | 'column' | 'group' | 'grid' | 'node' | 'text' |
