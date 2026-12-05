@@ -38,7 +38,7 @@
     '[[body.children.series]]', 'id = "value"', 'label = "y"',
     'values = { "$map" = { "$ref" = "samples" }, as = "x", template = { "$op" = "mul", args = [{ "$var" = "a" }, { "$op" = "sin", args = [{ "$var" = "x" }] }] } }'
   ].join('\n');
-  let format = $state<PlaygroundFormat>('toml');
+  let format = $state<PlaygroundFormat>('cvis');
   let drafts = $state<Record<PlaygroundFormat, string>>({ toml, json: JSON.stringify(example, null, 2), cvis: wave });
   let sourceEditor: ReturnType<typeof SourceEditor> | undefined = $state();
   let split = $state(50);
@@ -223,7 +223,7 @@
           <span class="font-mono text-xs">diagram.{format}</span>
         </div>
         <div class="toolbar-group ml-auto">
-          <WorkspaceSelect id="visual-format" label={ru ? 'Формат' : 'Format'} value={format} items={[{value:'toml',label:'TOML'},{value:'json',label:'JSON'},{value:'cvis',label:'CVIS'}]} onChange={value => { if (value === 'toml' || value === 'json' || value === 'cvis') format = value; }} />
+          <WorkspaceSelect id="visual-format" label={ru ? 'Формат' : 'Format'} value={format} items={[{value:'cvis',label:'CVIS'},{value:'json',label:'JSON'},{value:'toml',label:'TOML'}]} onChange={value => { if (value === 'toml' || value === 'json' || value === 'cvis') format = value; }} />
           {#if format === 'cvis'}
             <WorkspaceSelect id="visual-example" label={ru ? 'Пример DSL' : 'DSL example'} value={dslExample} items={Object.keys(dslExamples).map(value => ({value,label:value[0].toUpperCase()+value.slice(1)}))} onChange={value => { dslExample = value; resetExample(); }} />
             <button type="button" class="tool" data-cvis-export="json" onclick={() => convert('json')}>JSON</button>

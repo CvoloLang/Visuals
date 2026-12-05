@@ -9,8 +9,7 @@ test('standalone playground renders, edits and switches languages and themes', a
   await expect(status).toContainText('Valid diagram');
   await expect(preview.locator('svg').first()).toBeVisible();
 
-  await page.locator('#visual-format').click();
-  await page.getByRole('option',{name:'CVIS',exact:true}).click();
+  await expect(page.locator('#visual-format')).toHaveText('CVIS');
   await expect(page.locator('[data-editor-format="cvis"]')).toBeVisible();
   await expect(page.locator('[data-cvis-lsp-status="ready"]')).toBeVisible();
   await expect(status).toContainText('Valid diagram');
@@ -39,7 +38,13 @@ test('format menu supports keyboard navigation and dismissal', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('option',{name:'TOML',exact:true})).not.toBeVisible();
   await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveText('CVIS');
+  await trigger.click();
+  await page.getByRole('option',{name:'TOML',exact:true}).click();
   await expect(trigger).toHaveText('TOML');
+  await expect(page.locator('[data-playground-status]')).toContainText('Valid diagram');
+  await page.reload();
+  await expect(trigger).toHaveText('CVIS');
 });
 
 test('CVIS book highlights source, renders examples and transfers original CVIS to playground', async ({ page }) => {
