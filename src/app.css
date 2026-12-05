@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "../packages/visuals/src/diagram.css";
+@import "@cvolo/visuals/styles.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {

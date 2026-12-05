@@ -16,9 +16,9 @@
     "language:setup": "npm run visuals:build && npm --prefix packages/cvis install --ignore-scripts --no-audit --no-fund",
     "language:test": "npm --prefix packages/cvis test",
     "language:generate": "npm --prefix packages/cvis run build",
-    "dev": "npm run language:generate && svelte-kit sync && vite dev",
+    "dev": "npm run visuals:build && npm run language:generate && svelte-kit sync && vite dev",
     "preview": "vite preview",
-    "playground:build": "npm run language:generate && svelte-kit sync && vite build",
+    "playground:build": "npm run visuals:build && npm run language:generate && svelte-kit sync && vite build",
     "playground:test": "playwright test --config scripts/tests/browser/standalone.config.mjs"
   },
   "devDependencies": {

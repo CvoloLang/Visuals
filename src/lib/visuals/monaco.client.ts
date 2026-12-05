@@ -4,7 +4,7 @@ import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker.js?worker
 import { shikiToMonaco } from '@shikijs/monaco';
 import { createHighlighter } from 'shiki';
 import { cvisGrammar } from './cvis-grammar';
-import schema from '../../../packages/visuals/diagram.schema.json';
+import schema from '@cvolo/visuals/schema.json';
 
 let initialization: Promise<void> | undefined;
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ChevronRight, Box, Layers, Plus, Trash2, Lock, Info, SlidersHorizontal } from '@lucide/svelte';
   import { parseDiagramDocument, type DiagramFormat } from '../../../scripts/lib/diagram-formats.ts';
-  import { renderDiagramFigure } from '../../../packages/visuals/src/index.ts';
+  import { renderDiagramFigure } from '@cvolo/visuals';
   import { appendElement, availableProperties, canAppend, editDocument, elementAt, elementTree,
     numericProperties, palette, removeElement, setElementProperty, type ElementPath, type PaletteKind, type Property } from './builder';
 

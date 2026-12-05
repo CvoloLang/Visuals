@@ -11,8 +11,8 @@
   import pendulum from '../../../packages/cvis/examples/pendulum.cvis?raw';
   import counter from '../../../packages/cvis/examples/counter.cvis?raw';
   import components from '../../../packages/cvis/examples/components.cvis?raw';
-  import { renderDiagramFigure } from '../../../packages/visuals/src/index.ts';
-  import { enhanceDiagrams } from '../../../packages/visuals/src/client.ts';
+  import { renderDiagramFigure } from '@cvolo/visuals';
+  import { enhanceDiagrams } from '@cvolo/visuals/client';
 
   const example = {
     title: 'Interactive formula',
@@ -193,7 +193,7 @@
       <a class="tool" href={'https://github.com/CvoloLang/Visuals/blob/main/src/content/main/' + locale + '/authoring/03-visuals/3-21-syntax-reference.md'} target="_blank" rel="noreferrer"><BookOpen class="size-4" /><span>{ru ? 'Справочник' : 'Reference'}</span></a>
       <a class="tool icon-tool" href="https://github.com/CvoloLang/Visuals" target="_blank" rel="noreferrer" aria-label="GitHub"><Github class="size-4" /></a>
       <button type="button" class="tool icon-tool" onclick={toggleTheme} aria-label={ru ? "Переключить тему" : "Toggle theme"}>{#if dark}<Sun class="size-4" />{:else}<Moon class="size-4" />{/if}</button>
-      <WorkspaceSelect label="Language" value={locale} items={[{value:'en',label:'EN'},{value:'ru',label:'RU'}]} onChange={value => { if (value === 'en' || value === 'ru') locale = value; }} />
+      <WorkspaceSelect id="visual-language" label="Language" value={locale} items={[{value:'en',label:'EN'},{value:'ru',label:'RU'}]} onChange={value => { if (value === 'en' || value === 'ru') locale = value; }} />
     </div>
   </div>
   <div class="workspace-panes" class:with-builder={builderVisible} style:--editor-split={split + 'fr'} style:--preview-split={(100 - split) + 'fr'}>
@@ -218,7 +218,7 @@
         <div class="toolbar-group ml-auto">
           <WorkspaceSelect id="visual-format" label={ru ? 'Формат' : 'Format'} value={format} items={[{value:'toml',label:'TOML'},{value:'json',label:'JSON'},{value:'cvis',label:'CVIS'}]} onChange={value => { if (value === 'toml' || value === 'json' || value === 'cvis') format = value; }} />
           {#if format === 'cvis'}
-            <WorkspaceSelect label={ru ? 'Пример DSL' : 'DSL example'} value={dslExample} items={Object.keys(dslExamples).map(value => ({value,label:value[0].toUpperCase()+value.slice(1)}))} onChange={value => { dslExample = value; resetExample(); }} />
+            <WorkspaceSelect id="visual-example" label={ru ? 'Пример DSL' : 'DSL example'} value={dslExample} items={Object.keys(dslExamples).map(value => ({value,label:value[0].toUpperCase()+value.slice(1)}))} onChange={value => { dslExample = value; resetExample(); }} />
             <button type="button" class="tool" data-cvis-export="json" onclick={() => convert('json')}>JSON</button>
             <button type="button" class="tool" data-cvis-export="toml" onclick={() => convert('toml')}>TOML</button>
           {:else}

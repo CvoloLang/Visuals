@@ -6,6 +6,14 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig({
+  resolve: {
+    alias: [
+      { find: '@cvolo/visuals/client', replacement: root + 'packages/visuals/dist/client.js' },
+      { find: '@cvolo/visuals/styles.css', replacement: root + 'packages/visuals/dist/diagram.css' },
+      { find: '@cvolo/visuals/schema.json', replacement: root + 'packages/visuals/diagram.schema.json' },
+      { find: '@cvolo/visuals', replacement: root + 'packages/visuals/dist/index.js' }
+    ]
+  },
   plugins: [tailwindcss(), sveltekit()],
   optimizeDeps: {
     include: ['shiki', 'monaco-editor', '@shikijs/monaco', '@lucide/svelte', 'bits-ui', 'i18next', 'smol-toml']

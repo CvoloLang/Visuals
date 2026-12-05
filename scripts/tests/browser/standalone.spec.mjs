@@ -14,13 +14,13 @@ test('standalone playground renders, edits and switches languages and themes', a
   await expect(page.locator('[data-editor-format="cvis"]')).toBeVisible();
   await expect(page.locator('[data-cvis-lsp-status="ready"]')).toBeVisible();
   await expect(status).toContainText('Valid diagram');
-  await page.getByRole('combobox', {name:'DSL example'}).click();
+  await page.locator('#visual-example').click();
   await page.getByRole('option',{name:'Components',exact:true}).click();
   await expect(preview).toContainText('Original');
   await page.locator('[data-cvis-export="json"]').click();
   await expect(page.locator('#visual-format')).toHaveText('JSON');
   await expect(status).toContainText('Valid diagram');
-  await page.getByRole('combobox',{name:'Language',exact:true}).click();
+  await page.locator('#visual-language').click();
   await page.getByRole('option',{name:'RU',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Редактор схем'})).toBeVisible();
   const previous = await page.locator('html').evaluate(el=>el.classList.contains('dark'));
