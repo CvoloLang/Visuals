@@ -1,0 +1,22 @@
+diagram "Bitwise operations"
+{
+    slider left = 12 in 0..15;
+    slider right = 10 in 0..15;
+
+    column
+    {
+        row
+        {
+            metric "AND" { code = formatNumber(bitAnd(left, right, 4)); }
+            metric "OR" { code = formatNumber(bitOr(left, right, 4)); }
+            metric "XOR" { code = formatNumber(bitXor(left, right, 4)); }
+        }
+
+        row
+        {
+            metric "NOT" { code = formatNumber(bitNot(left, 4)); }
+            metric "Left shift" { code = formatNumber(shiftLeft(left, 1, 4)); }
+            metric "Right shift" { code = formatNumber(shiftRight(left, 1, 4)); }
+        }
+    }
+}

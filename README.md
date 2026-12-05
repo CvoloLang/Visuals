@@ -6,6 +6,7 @@ Framework-independent declarative interactive 2D visualizations and CVIS, a lang
 
 - [Visuals Engine](packages/visuals/README.md) — render diagrams, charts, geometry, formulas and interactive state to SVG and HTML.
 - [CVIS](packages/cvis/README.md) — compiler, CLI, Langium language server and browser workers.
+- CVIS language book: [English](packages/cvis/docs/en/README.md) · [Русский](packages/cvis/docs/ru/README.md).
 - [Examples](examples/diagrams/README.md) and [CVIS examples](packages/cvis/examples/).
 - [English authoring guide](src/content/main/en/authoring/03-visuals/) and [Russian authoring guide](src/content/main/ru/authoring/03-visuals/).
 

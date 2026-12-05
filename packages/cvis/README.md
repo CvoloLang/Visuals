@@ -2,6 +2,10 @@
 
 CVIS compiles declarative .cvis files into the Visuals authored model. The compiler, language server and browser workers are distributed as @cvolo/cvis.
 
+## Language book
+
+[English](docs/en/README.md) · [Русский](docs/ru/README.md)
+
 ## Usage
 
 From the Visuals repository root run `npm ci` and `npm run language:setup`, then enter `packages/cvis` for the commands below. Use `npm run dev` from the root for the standalone Playground.
@@ -71,3 +75,7 @@ See [queue.cvis](examples/queue.cvis) for a complete example.
 ## Indexed expressions
 
 Use `values[index]` for zero-based array access; it has the same bounds checking as `at(values, index)`. Indexing may be chained. Use `values.map((item, position) => expression)` to access both an item and its zero-based index. The original one-parameter form remains valid. Index-derived IDs identify positions, not persistent item identities; use explicit stable IDs for animations tracking items across reordering.
+
+## Bitwise functions
+
+`bitAnd(a,b,width)`, `bitOr(a,b,width)`, `bitXor(a,b,width)`, `bitNot(value,width)`, `shiftLeft(value,count,width)` and `shiftRight(value,count,width)` use unsigned integer operands fitting the explicit width (1–32 bits). Shifts by the entire width yield zero; left shifts truncate overflow. Invalid operands, widths and shift counts are errors. See [bitwise.cvis](examples/bitwise.cvis).

@@ -42,7 +42,9 @@
     "dist",
     "browser",
     "syntaxes",
-    "README.md"
+    "README.md",
+    "docs",
+    "examples"
   ],
   "types": "./dist/index.d.ts"
 }

@@ -27,7 +27,7 @@ const contextual = [
   },
   {match:'\\b'+identifier+'\\b(?=\\s*=(?!=|>))',name:'variable.other.property.cvis'},
   {match:'\\b'+identifier+'\\b(?=\\s*=>)',name:'variable.parameter.cvis'},
-  {match:'\\b(?:sin|cos|sqrt|abs|pow|min|max|linspace|sum|length|at|slice|concat|formatNumber|map)\\b(?=\\s*\\()',name:'support.function.cvis'},
+  {match:'\\b(?:sin|cos|sqrt|abs|pow|min|max|linspace|sum|length|at|slice|bitAnd|bitOr|bitXor|bitNot|shiftLeft|shiftRight|concat|formatNumber|map)\\b(?=\\s*\\()',name:'support.function.cvis'},
   {match:'\\b'+identifier+'\\b(?=\\s*\\()',name:'entity.name.function.cvis'},
   {match:'\\b(?:true|false)\\b',name:'constant.language.cvis'}
 ];

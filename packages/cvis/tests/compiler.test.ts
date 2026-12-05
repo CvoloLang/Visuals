@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { compileVisuals } from '../compiler.ts';
 import { exportVisuals } from '../export.ts';
 import { parse } from 'smol-toml';
-import { applyAction, getActions, isActionEnabled } from '@cvolo/visuals';
+import { applyAction, getActions, isActionEnabled, evaluateExpression } from '@cvolo/visuals';
 import { renderDiagramSvg, renderDiagramFigure } from '@cvolo/visuals';
 
 function example(name: string) {
@@ -217,4 +217,29 @@ test('indexing composes with maps and rejects duplicate parameters and invalid i
     assert.match(renderDiagramSvg(JSON.stringify(model)),/>3<\/text>/);
     assert.throws(() => compileVisuals('diagram "Bad" { metric { code = formatNumber([1][2]); } }'),/integer between/);
     assert.throws(() => compileVisuals('diagram "Bad" { row { children = [1].map((x,x) => { kind = "node"; }); } }'),/Duplicate map parameter/);
+});
+
+
+test('CVIS exposes unsigned bitwise operations with explicit widths', () => {
+    for (const [expression, expected] of [
+        ['bitAnd(12,10,4)',8],
+        ['bitOr(12,10,4)',14],
+        ['bitXor(12,10,4)',6],
+        ['bitNot(0,32)',4294967295],
+        ['shiftLeft(9,1,4)',2],
+        ['shiftLeft(1,32,32)',0],
+        ['shiftRight(4294967295,31,32)',1],
+        ['shiftRight(15,4,4)',0]
+    ] as const) {
+        const model = compileVisuals('diagram "Bits" { val result = '+expression+'; metric { code = formatNumber(result); } }');
+        assert.equal(evaluateExpression(JSON.stringify(model),{},{$ref:'result'}),expected);
+    }
+});
+
+test('bitwise expressions preserve state dependence and reject invalid operands', () => {
+    const model = compileVisuals('diagram "Bits" { slider mask = 0 in 0..15; metric { code = formatNumber(bitXor(mask,15,4)); } }');
+    assert.match(renderDiagramSvg(JSON.stringify(model),'light',{mask:10}),/>5<\/text>/);
+    for (const expression of ['bitAnd(16,1,4)','bitNot(-1,4)','bitNot(1,0)','shiftLeft(1,5,4)','bitXor(1,2,33)','bitAnd(1,2)']) {
+        assert.throws(() => compileVisuals('diagram "Bad" { metric { code = formatNumber('+expression+'); } }'));
+    }
 });

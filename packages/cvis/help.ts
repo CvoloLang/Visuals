@@ -16,6 +16,12 @@ export const builtinHelp: Record<string, HelpEntry> = {
     length: {signature:'length(value)',description:'Returns the length of an array or string.'},
     at: {signature:'at(values, index)',description:'Returns an array element at a zero-based integer index. Out-of-range indices are errors.'},
     slice: {signature:'slice(values, start, end)',description:'Returns a subarray from start (inclusive) to end (exclusive). Both indices must be within the array bounds.'},
+    bitAnd: {signature:'bitAnd(a, b, width)',description:'Unsigned bitwise AND of two operands fitting in 1–32 bits.'},
+    bitOr: {signature:'bitOr(a, b, width)',description:'Unsigned bitwise OR of two operands fitting in 1–32 bits.'},
+    bitXor: {signature:'bitXor(a, b, width)',description:'Unsigned bitwise XOR of two operands fitting in 1–32 bits.'},
+    bitNot: {signature:'bitNot(value, width)',description:'Complements the low width bits of an unsigned operand; width must be 1–32.'},
+    shiftLeft: {signature:'shiftLeft(value, count, width)',description:'Unsigned left shift, discarding bits outside width. Count ranges from 0 to width.'},
+    shiftRight: {signature:'shiftRight(value, count, width)',description:'Unsigned logical right shift. Count ranges from 0 to width.'},
     concat: {signature:'concat(...)',description:'Concatenates evaluated values into text.'},
     formatNumber: {signature:'formatNumber(value, digits?)',description:'Formats a number as text. Optional precision must be a literal integer from 0 to 6. Example: `formatNumber(3.14159, 2)`.'}
 };
