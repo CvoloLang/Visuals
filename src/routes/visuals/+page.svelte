@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import WorkspaceSelect from '$lib/visuals/WorkspaceSelect.svelte';
   import Builder from '$lib/visuals/Builder.svelte';
   import SourceEditor from '$lib/visuals/SourceEditor.svelte';
   import { Braces, Copy, FileCode, PanelLeft, Redo2, Undo2, ArrowLeftRight, BookOpen, RotateCcw, Moon, Sun, Github } from '@lucide/svelte';
@@ -192,7 +193,7 @@
       <a class="tool" href={'https://github.com/CvoloLang/Visuals/blob/main/src/content/main/' + locale + '/authoring/03-visuals/3-21-syntax-reference.md'} target="_blank" rel="noreferrer"><BookOpen class="size-4" /><span>{ru ? 'Справочник' : 'Reference'}</span></a>
       <a class="tool icon-tool" href="https://github.com/CvoloLang/Visuals" target="_blank" rel="noreferrer" aria-label="GitHub"><Github class="size-4" /></a>
       <button type="button" class="tool icon-tool" onclick={toggleTheme} aria-label={ru ? "Переключить тему" : "Toggle theme"}>{#if dark}<Sun class="size-4" />{:else}<Moon class="size-4" />{/if}</button>
-      <select aria-label="Language" bind:value={locale} class="workspace-select"><option value="en">EN</option><option value="ru">RU</option></select>
+      <WorkspaceSelect label="Language" value={locale} items={[{value:'en',label:'EN'},{value:'ru',label:'RU'}]} onChange={value => { if (value === 'en' || value === 'ru') locale = value; }} />
     </div>
   </div>
   <div class="workspace-panes" class:with-builder={builderVisible} style:--editor-split={split + 'fr'} style:--preview-split={(100 - split) + 'fr'}>
@@ -215,11 +216,9 @@
           <span class="font-mono text-xs">diagram.{format}</span>
         </div>
         <div class="toolbar-group ml-auto">
-          <select id="visual-format" aria-label={ru ? 'Формат' : 'Format'} bind:value={format} class="workspace-select"><option value="toml">TOML</option><option value="json">JSON</option><option value="cvis">CVIS</option></select>
+          <WorkspaceSelect id="visual-format" label={ru ? 'Формат' : 'Format'} value={format} items={[{value:'toml',label:'TOML'},{value:'json',label:'JSON'},{value:'cvis',label:'CVIS'}]} onChange={value => { if (value === 'toml' || value === 'json' || value === 'cvis') format = value; }} />
           {#if format === 'cvis'}
-            <select class="workspace-select" aria-label={ru ? 'Пример DSL' : 'DSL example'} bind:value={dslExample} onchange={resetExample}>
-              <option value="wave">Wave</option><option value="network">Network</option><option value="pendulum">Pendulum</option><option value="counter">Counter</option><option value="components">Components</option>
-            </select>
+            <WorkspaceSelect label={ru ? 'Пример DSL' : 'DSL example'} value={dslExample} items={Object.keys(dslExamples).map(value => ({value,label:value[0].toUpperCase()+value.slice(1)}))} onChange={value => { dslExample = value; resetExample(); }} />
             <button type="button" class="tool" data-cvis-export="json" onclick={() => convert('json')}>JSON</button>
             <button type="button" class="tool" data-cvis-export="toml" onclick={() => convert('toml')}>TOML</button>
           {:else}
@@ -261,10 +260,9 @@
   .toolbar-divider { width: 1px; height: 20px; background: var(--work-border); margin: 0 4px; }
   .tool { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 5px; font-size: 12px; white-space: nowrap; color: inherit; cursor: pointer; }
   .tool:disabled { opacity:.4; cursor:default; }
-  .tool:hover, .workspace-select:hover { background: var(--work-hover); }
+  .tool:hover { background: var(--work-hover); }
   .tool[aria-pressed="true"] { background: var(--work-active); color: inherit; }
   .icon-tool { padding: 7px; }
-  .workspace-select { color: inherit; background: var(--work-panel); border: 1px solid var(--work-border); border-radius: 5px; padding: 4px 6px; font-size: 12px; }
   .workspace-panes { display: grid; grid-template-columns: minmax(0, var(--editor-split)) 6px minmax(0, var(--preview-split)); flex: 1; min-height: 0; min-width: 0; }
   .workspace-panes.with-builder { grid-template-columns: clamp(280px, 22vw, 360px) minmax(0, var(--editor-split)) 6px minmax(0, var(--preview-split)); }
   .editor-pane, .preview-pane, .builder-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--work-panel); overflow: hidden; }
