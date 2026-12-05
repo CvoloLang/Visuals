@@ -329,3 +329,37 @@ test('field access rejects missing, reserved and non-object members', () => {
         assert.throws(() => compileVisuals('diagram "Bad" { node { title = concat('+expression+'); } }'),/field|object/i);
     }
 });
+
+
+test('explicit control declarations expose choice and numeric controls with conditions', () => {
+    const model = compileVisuals(`diagram "Controls" {
+        control mode "Mode": select {
+            options = [{ label = "Basic"; value = "basic"; }, { label = "Advanced"; value = "advanced"; }];
+            default = "basic";
+        }
+        control count "Count": number {
+            min = 0; max = 10; default = 2;
+            visibleWhen = mode == "advanced";
+        }
+        action increment "Increment" when count < 10 { count += 1; }
+        metric { code = concat(mode, ": ", count); }
+    }`);
+    assert.equal(model.controls[0].kind,'select');
+    assert.equal(model.controls[1].label,'Count');
+    assert.deepEqual(model.controls[1].visibleWhen,{$op:'eq',args:[{$var:'mode'},'advanced']});
+    const source = JSON.stringify(model);
+    assert.match(renderDiagramSvg(source),/basic: 2/);
+    assert.match(renderDiagramSvg(source,'light',{mode:'advanced',count:4}),/advanced: 4/);
+    assert.equal(applyAction(source,{mode:'advanced',count:4},'increment').count,5);
+});
+
+test('explicit text and list controls retain engine validation', () => {
+    const model = compileVisuals('diagram "Text" { control message: text { default = "Hello"; maxLength = 20; } node { title = message; } }');
+    assert.match(renderDiagramSvg(JSON.stringify(model)),/Hello/);
+    for (const body of [
+        'control value: number { default = 1; min = 0; max = 5; id = "other"; } node;',
+        'control value: text { default = 123; } node;',
+        'control value: select { options = []; default = "x"; } node;',
+        'control value: toggle { default = true; } val value = 1; node;'
+    ]) assert.throws(() => compileVisuals('diagram "Bad" { '+body+' }'));
+});

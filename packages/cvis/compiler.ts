@@ -43,7 +43,7 @@ export function compileVisuals(source: string): Model {
             if (new Set(member.parameters).size !== member.parameters.length) fail(member,'Duplicate component parameter');
             components.set(member.name,member);
         }
-        const target = (['Slider','Toggle','ListControl'].includes(member.$type)) ? controls : member.$type === 'Constant' ? constants : member.$type === 'Style' ? styles : member.$type === 'Action' ? actions : undefined;
+        const target = (['Slider','Toggle','ListControl','ControlDeclaration'].includes(member.$type)) ? controls : member.$type === 'Constant' ? constants : member.$type === 'Style' ? styles : member.$type === 'Action' ? actions : undefined;
         if (!target) continue;
         if (target.has(member.name) || ((target === controls || target === constants) && (controls.has(member.name) || constants.has(member.name)))) fail(member,'Duplicate declaration ' + member.name);
         target.add(member.name);
@@ -236,6 +236,11 @@ export function compileVisuals(source: string): Model {
                 const list: Model = {kind:'list',id:member.name,label:member.name,itemType:member.itemType,default:expr(member.initial)};
                 if (member.capacity !== undefined) list.maxLength = member.capacity;
                 (model.controls ??= []).push(list); break;
+            }
+            case 'ControlDeclaration': {
+                const control: Model = {kind:member.kind,id:member.name,label:member.label ?? member.name};
+                properties(member.properties,control);
+                (model.controls ??= []).push(control); break;
             }
             case 'Action': {
                 const action: Model = {id:member.name,label:member.label,updates:member.updates.map((update: Ast) => {

@@ -83,3 +83,7 @@ Use `values[index]` for zero-based array access; it has the same bounds checking
 ## Object fields
 
 `record.field` reads an own data field from an object, and can be chained with indexing and map. Missing fields, non-object receivers and reserved names are rejected. No prototype lookup, method invocation or field assignment is supported. This is a read-only data operation, not host-object access.
+
+## Explicit controls
+
+Use `control name "Label": kind { ... }` for the full control model, including choice controls, number and text inputs, collection editors, visibility and enabled conditions. The label is optional and defaults to the identifier. Properties use the renderer's control schema; `kind`, `id` and `label` are supplied by the declaration. See [State](docs/en/05-state.md).

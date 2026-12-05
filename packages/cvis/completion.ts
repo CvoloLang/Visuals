@@ -90,7 +90,7 @@ export class VisualsCompletionProvider extends DefaultCompletionProvider {
             const symbols = new Map<string,{kind:CompletionItemKind;detail:string}>();
             const root = document.parseResult.value as {members?: { $type:string; name?:string }[]};
             for (const member of root.members ?? []) {
-                if (member.name && ['Slider','Toggle','ListControl','Constant'].includes(member.$type)) symbols.set(member.name,{kind:CompletionItemKind.Variable,detail:member.$type === 'Constant' ? 'Computed value' : 'Interactive control'});
+                if (member.name && ['Slider','Toggle','ListControl','ControlDeclaration','Constant'].includes(member.$type)) symbols.set(member.name,{kind:CompletionItemKind.Variable,detail:member.$type === 'Constant' ? 'Computed value' : 'Interactive control'});
             }
             for (const name of functions) symbols.set(name,{kind:CompletionItemKind.Function,detail:'Visuals built-in function'});
             for (const [name,info] of symbols) {

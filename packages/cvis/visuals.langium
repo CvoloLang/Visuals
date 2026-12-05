@@ -4,7 +4,7 @@ entry Diagram:
     'diagram' title=STRING '{' members+=Member* '}';
 
 Member:
-    Slider | Toggle | ListControl | Action | Constant | Style | Component | Instance | Element | Connection;
+    Slider | Toggle | ListControl | ControlDeclaration | Action | Constant | Style | Component | Instance | Element | Connection;
 
 Slider:
     'slider' name=ID '=' initial=Expression 'in' minimum=Expression '..' maximum=Expression
@@ -15,6 +15,12 @@ Toggle:
 
 ListControl:
     'list' name=ID ':' itemType=('number' | 'string' | 'boolean') '=' initial=Expression ('capacity' capacity=NUMBER)? ';';
+
+ControlDeclaration:
+    'control' name=ID (label=STRING)? ':' kind=ControlKind '{' properties+=Property* '}';
+
+ControlKind returns string:
+    'slider' | 'number' | 'toggle' | 'text' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields';
 
 Action:
     'action' name=ID label=STRING ('when' condition=Expression)?
@@ -55,7 +61,7 @@ Series:
 Property:
     name=PropertyName '=' value=Expression ';';
 
-PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'list' | 'number' | 'string' | 'boolean' | 'append' | 'remove' | ElementKind;
+PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'string' | 'boolean' | 'append' | 'remove' | 'control' | 'slider' | 'number' | 'toggle' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields' | ElementKind;
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');

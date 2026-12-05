@@ -32,15 +32,15 @@ export function resolveSymbol(document: LangiumDocument, offset: number) {
                 target = parent; property = parent.parameter === node.name ? 'parameter' : 'indexParameter'; break;
             }
         }
-        target ??= all.find(item => ['Slider','Toggle','ListControl','Constant'].includes(item.$type) && item.name === node.name);
+        target ??= all.find(item => ['Slider','Toggle','ListControl','ControlDeclaration','Constant'].includes(item.$type) && item.name === node.name);
     } else if (node.$type === 'Element' && matches('style')) {
         target = all.find(item => item.$type === 'Style' && item.name === node.style);
     } else if (node.$type === 'Endpoint' && matches('name')) {
         target = all.find(item => item.$type === 'Element' && item.name === node.name);
     } else if (node.$type === 'Update' && matches('target')) {
-        target = all.find(item => ['Slider','Toggle','ListControl'].includes(item.$type) && item.name === node.target);
+        target = all.find(item => ['Slider','Toggle','ListControl','ControlDeclaration'].includes(item.$type) && item.name === node.target);
     }
-    if (!target && ['Slider','Toggle','ListControl','Constant','Style','Element'].includes(node.$type) && matches('name')) target = node;
+    if (!target && ['Slider','Toggle','ListControl','ControlDeclaration','Constant','Style','Element'].includes(node.$type) && matches('name')) target = node;
     if (!target && node.$type === 'MapExpression' && matches('parameter')) { target = node; property = 'parameter'; }
     if (!target && node.$type === 'MapExpression' && matches('indexParameter')) { target = node; property = 'indexParameter'; }
     if (!target) return undefined;
@@ -81,7 +81,7 @@ export class VisualsHoverProvider {
             return undefined;
         }
         const description: Record<string,string> = {
-            Slider:'Numeric interactive control', Toggle:'Boolean interactive control', ListControl:'Typed interactive list', Constant:'Computed diagram value',
+            Slider:'Numeric interactive control', Toggle:'Boolean interactive control', ListControl:'Typed interactive list', ControlDeclaration:'Interactive control', Constant:'Computed diagram value',
             Style:'Named visual style', Element:'Diagram element', MapExpression:'Local map parameter'
         };
         return {contents:{kind:'markdown',value:'**'+symbol.name+'** — '+(description[symbol.target.$type] ?? symbol.target.$type)+'\n\n`'+symbol.selection.text+'`'},range:symbol.origin};
@@ -123,7 +123,7 @@ export class VisualsRenameProvider {
         const symbol = resolveSymbol(document,document.textDocument.offsetAt(params.position));
         // Restrict rename to values and map parameters until string-valued
         // action and element references have a complete semantic model.
-        if (!symbol || !['Slider','Toggle','ListControl','Constant','MapExpression'].includes(symbol.target.$type)) return undefined;
+        if (!symbol || !['Slider','Toggle','ListControl','ControlDeclaration','Constant','MapExpression'].includes(symbol.target.$type)) return undefined;
         return symbol.origin;
     }
 
@@ -138,7 +138,7 @@ export class VisualsRenameProvider {
         // lambda parameters. This prevents capture in either direction.
         if (symbol.target.$type === 'MapExpression' && [symbol.target.parameter,symbol.target.indexParameter].some(parameter => parameter === name && parameter !== symbol.name)) throw new Error('Name would conflict with another value or parameter');
         if (nodes.some(node => node !== symbol.target &&
-            ((['Slider','Toggle','ListControl','Constant'].includes(node.$type) && node.name === name) ||
+            ((['Slider','Toggle','ListControl','ControlDeclaration','Constant'].includes(node.$type) && node.name === name) ||
              (node.$type === 'MapExpression' && (node.parameter === name || node.indexParameter === name))))) throw new Error('Name would conflict with another value or parameter');
         const edits = occurrences(document).filter(item => item.selection.offset === symbol.selection.offset).map(item => ({range:item.origin,newText:name}));
         const text = document.textDocument;
