@@ -114,7 +114,7 @@ test('component expansion rejects invalid declarations and instances', () => {
         ['component Card(x) { node; } use Card item();', /expects 1 arguments/],
         ['use Missing item();', /Unknown component/],
         ['component Card() { node internal; } use Card item();', /Named elements/],
-        ['component Card() { column { use Card recursive(); } } use Card item();', /nested component instances/],
+        ['component Card() { column { use Card recursive(); } } use Card item();', /Recursive component dependency/],
         ['component Card() { node; } row { use Card item(); use Card item(); }', /Duplicate element/]
     ] as const) assert.throws(() => compileVisuals('diagram "Test" { '+body+' }'),error);
 });
@@ -242,4 +242,33 @@ test('bitwise expressions preserve state dependence and reject invalid operands'
     for (const expression of ['bitAnd(16,1,4)','bitNot(-1,4)','bitNot(1,0)','shiftLeft(1,5,4)','bitXor(1,2,33)','bitAnd(1,2)']) {
         assert.throws(() => compileVisuals('diagram "Bad" { metric { code = formatNumber('+expression+'); } }'));
     }
+});
+
+
+test('nested components retain independent qualified IDs and runtime arguments', () => {
+    const model = compileVisuals(`diagram "Nested" {
+        slider count = 2 in 0..10;
+        component Pair(value) {
+            row {
+                use Metric first(value);
+                use Metric second(value * 2);
+            }
+        }
+        component Metric(value) { metric { code = formatNumber(value); } }
+        column { use Pair leftPair(count); use Pair rightPair(count + 1); }
+    }`);
+    assert.deepEqual(model.body.children.map(child => child.id),['leftPair','rightPair']);
+    assert.deepEqual(model.body.children.flatMap(child => child.children.map(nested => nested.id)),
+        ['leftPair.first','leftPair.second','rightPair.first','rightPair.second']);
+    const source = JSON.stringify(model);
+    assert.match(renderDiagramSvg(source,'light',{count:4}),/>10<\/text>/);
+});
+
+test('component graph rejects indirect recursion and invalid unused dependencies', () => {
+    for (const [body,error] of [
+        ['component A() { row { use B child(); } } component B() { row { use A child(); } } node;',/Recursive component dependency/],
+        ['component A() { row { use Missing child(); } } node;',/Unknown component/],
+        ['component A() { row { use B child(); } } component B(value) { node; } node;',/expects 1 arguments/],
+        ['component A() { row { use B child(); use B child(); } } component B() { node; } use A root();',/Duplicate element/]
+    ] as const) assert.throws(() => compileVisuals('diagram "Invalid" { '+body+' }'),error);
 });

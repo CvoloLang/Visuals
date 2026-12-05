@@ -129,7 +129,7 @@ export function compileVisuals(source: string): Model {
         properties(node.properties,edge);
         edges.push(edge);
     }
-    function element(node: Ast, parent?: string, bindings = new Map<string, unknown>(), instanceId?: string): Model {
+    function element(node: Ast, parent?: string, bindings = new Map<string, unknown>(), instanceId?: string, scope?: string): Model {
         if (++expanded > 60) fail(node,'Component expansion exceeds 60 elements');
         const result: Model = { kind:node.kind === 'memoryLayout' ? 'memory-layout' : node.kind };
         if (instanceId && node.name) fail(node,'Component root must not declare an ID; use the instance name');
@@ -154,8 +154,8 @@ export function compileVisuals(source: string): Model {
         const children: Model[] = [], series: Model[] = [];
         for (const item of node.members as Ast[]) {
             if (item.$type === 'Property') properties([item],result,bindings);
-            else if (item.$type === 'Element') children.push(element(item,node.kind,bindings));
-            else if (item.$type === 'Instance') children.push(instance(item,node.kind,bindings));
+            else if (item.$type === 'Element') children.push(element(item,node.kind,bindings,undefined,scope));
+            else if (item.$type === 'Instance') children.push(instance(item,node.kind,bindings,scope));
             else if (item.$type === 'Connection') connection(item);
             else if (item.$type === 'Series') {
                 const entry = { id:'s'+series.length, label:item.label };
@@ -178,20 +178,36 @@ export function compileVisuals(source: string): Model {
         if (Array.isArray(result.points)) result.points = result.points.map((point: any) => Array.isArray(point) && point.length === 2 ? {x:point[0],y:point[1]} : point);
         return result;
     }
-    // Initially components are anonymous subtrees: only the instance root
-    // receives a public ID. Internal named nodes and edges require a later
-    // explicit scoping contract rather than silently sharing global IDs.
-    function validateComponent(node: Ast) {
-        if (node.name && node.$type === 'Element') fail(node,'Named elements inside components are not supported');
-        for (const item of node.members ?? []) {
-            if (item.$type === 'Connection' || item.$type === 'Instance') fail(item,'Internal connections and nested component instances are not supported');
-            if (item.$type === 'Property' && item.name === 'id') fail(item,'Component IDs are assigned by the instance');
-            if (item.$type === 'Element') validateComponent(item);
+    // A nested instance owns a qualified ID in its enclosing instance.
+    // Validate the declaration graph before expansion, including unused components.
+    const validated = new Set<string>();
+    const visiting = new Set<string>();
+    function validateComponent(component: Ast) {
+        if (validated.has(component.name)) return;
+        visiting.add(component.name);
+        function visit(node: Ast) {
+            if (node.name && node.$type === 'Element') fail(node,'Named elements inside components are not supported');
+            for (const item of node.members ?? []) {
+                if (item.$type === 'Connection') fail(item,'Internal connections are not supported');
+                if (item.$type === 'Property' && item.name === 'id') fail(item,'Component IDs are assigned by the instance');
+                if (item.$type === 'Element') visit(item);
+                if (item.$type === 'Instance') {
+                    const nested = components.get(item.component);
+                    if (!nested) fail(item,'Unknown component ' + item.component);
+                    if (nested.parameters.length !== item.arguments.length) fail(item,'Component ' + item.component + ' expects ' + nested.parameters.length + ' arguments');
+                    if (visiting.has(nested.name)) fail(item,'Recursive component dependency: ' + nested.name);
+                    if (visiting.size >= 60) fail(item,'Component dependency depth exceeds 60');
+                    validateComponent(nested);
+                }
+            }
         }
+        visit(component.body);
+        visiting.delete(component.name);
+        validated.add(component.name);
     }
-    for (const component of components.values()) validateComponent(component.body);
+    for (const component of components.values()) validateComponent(component);
 
-    function instance(node: Ast, parent?: string, outer = new Map<string, unknown>()): Model {
+    function instance(node: Ast, parent?: string, outer = new Map<string, unknown>(), scope?: string): Model {
         const component = components.get(node.component);
         if (!component) return fail(node,'Unknown component ' + node.component);
         if (component.parameters.length !== node.arguments.length) fail(node,'Component ' + node.component + ' expects ' + component.parameters.length + ' arguments');
@@ -199,7 +215,8 @@ export function compileVisuals(source: string): Model {
         for (let i = 0; i < component.parameters.length; i++) {
             bindings.set(component.parameters[i],expr(node.arguments[i],new Set(),outer));
         }
-        return element(component.body,parent,bindings,node.name);
+        const id = scope ? scope + '.' + node.name : node.name;
+        return element(component.body,parent,bindings,id,id);
     }
 
     for (const member of root.members as Ast[]) {

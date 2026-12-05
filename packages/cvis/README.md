@@ -42,7 +42,7 @@ Object literals use `{ field = expression; }` and can be nested in arrays and ot
 
 ## Reusable components
 
-Declare `component Name(parameter, ...) { element ... }` and instantiate it using `use Name instance(arguments);`. Parameters bind authored expressions, including runtime control values. Each instance has an independent root ID. See `examples/components.cvis`. Components currently have one anonymous root element, anonymous descendants, no internal connections, nested instances or map expressions with parameter bindings. Expansion is limited to 60 elements. Parameters are untyped; the renderer validates instantiated values. Component-specific symbol navigation and completion are not implemented yet.
+Declare `component Name(parameter, ...) { element ... }` and instantiate it using `use Name instance(arguments);`. Parameters bind authored expressions, including runtime control values. Each instance has an independent root ID. See `examples/components.cvis`. Components currently have one anonymous root element, anonymous ordinary descendants, and nested component instances with qualified IDs such as `outer.inner`. Recursive dependencies are rejected even in unused declarations. Internal connections and map expressions with parameter bindings remain unsupported. Expansion is limited to 60 elements. Parameters are untyped; the renderer validates instantiated values. Component-specific symbol navigation and completion are not implemented yet.
 
 ## Visual elements
 
