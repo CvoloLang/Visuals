@@ -2,8 +2,7 @@
   import { onMount } from 'svelte';
   import Builder from '$lib/visuals/Builder.svelte';
   import SourceEditor from '$lib/visuals/SourceEditor.svelte';
-  import { Braces, Copy, FileCode, PanelLeft, Redo2, Undo2, ArrowLeftRight, BookOpen, RotateCcw } from '@lucide/svelte';
-  import { base } from '$app/paths';
+  import { Braces, Copy, FileCode, PanelLeft, Redo2, Undo2, ArrowLeftRight, BookOpen, RotateCcw, Moon, Sun, Github } from '@lucide/svelte';
   import { convertDiagramDocument, readDiagramFence, type DiagramFormat } from '../../../scripts/lib/diagram-formats.ts';
   import { normalizePlaygroundSource, type PlaygroundFormat } from '$lib/visuals/playground-language';
   import wave from '../../../packages/cvis/examples/wave.cvis?raw';
@@ -56,10 +55,12 @@
   let checking = $state(true);
   let copyStatus = $state('');
   let ready = $state(false);
+  let dark = $state(false);
   let conversionError = $state('');
   let ru = $derived(locale === 'ru');
 
   onMount(() => {
+    dark = document.documentElement.classList.contains('dark');
     if (new URLSearchParams(location.search).get('lang') === 'ru') locale = 'ru';
     try {
       const incoming = sessionStorage.getItem('cvolo-visuals-import');
@@ -105,6 +106,12 @@
     }, 200);
     return () => { cancelled = true; window.clearTimeout(timer); };
   });
+
+  function toggleTheme() {
+    dark = !dark;
+    document.documentElement.classList.toggle('dark', dark);
+    try { localStorage.setItem('cvolo-visuals-theme', dark ? 'dark' : 'light'); } catch {}
+  }
 
   function replaceDraft(syntax: PlaygroundFormat, source: string) {
     drafts[syntax] = source;
@@ -182,7 +189,9 @@
       <button type="button" class="tool" onclick={resetExample}><RotateCcw class="size-4" /><span>{ru ? 'Пример' : 'Example'}</span></button>
     </div>
     <div class="toolbar-group ml-auto">
-      <a class="tool" href={base + '/' + locale + '/main/docs/authoring/03-visuals/3-21-syntax-reference/'}><BookOpen class="size-4" /><span>{ru ? 'Справочник' : 'Reference'}</span></a>
+      <a class="tool" href={'https://github.com/CvoloLang/Visuals/blob/main/src/content/main/' + locale + '/authoring/03-visuals/3-21-syntax-reference.md'} target="_blank" rel="noreferrer"><BookOpen class="size-4" /><span>{ru ? 'Справочник' : 'Reference'}</span></a>
+      <a class="tool icon-tool" href="https://github.com/CvoloLang/Visuals" target="_blank" rel="noreferrer" aria-label="GitHub"><Github class="size-4" /></a>
+      <button type="button" class="tool icon-tool" onclick={toggleTheme} aria-label={ru ? "Переключить тему" : "Toggle theme"}>{#if dark}<Sun class="size-4" />{:else}<Moon class="size-4" />{/if}</button>
       <select aria-label="Language" bind:value={locale} class="workspace-select"><option value="en">EN</option><option value="ru">RU</option></select>
     </div>
   </div>

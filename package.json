@@ -15,7 +15,11 @@
     "visuals:benchmark": "node --experimental-strip-types scripts/benchmark-visuals.mjs",
     "language:setup": "npm --prefix packages/cvis install --ignore-scripts --no-audit --no-fund",
     "language:test": "npm --prefix packages/cvis test",
-    "language:generate": "npm --prefix packages/cvis run generate && npm --prefix packages/cvis run bundle:browser"
+    "language:generate": "npm --prefix packages/cvis run generate && npm --prefix packages/cvis run bundle:browser",
+    "dev": "npm run language:generate && svelte-kit sync && vite dev",
+    "preview": "vite preview",
+    "playground:build": "npm run language:generate && svelte-kit sync && vite build",
+    "playground:test": "playwright test --config scripts/tests/browser/standalone.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

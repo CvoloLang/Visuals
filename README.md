@@ -28,4 +28,14 @@ npm --prefix packages/cvis run compile -- examples/network.cvis json
 
 The renderer can be packed locally with `npm --prefix packages/visuals pack`.
 
-The engine and compiler retain the source layout and filtered commit history from CvoloLang/book. Book-specific browser integration sources are retained during the migration; the standalone browser application is not yet configured. The engine remains dependency-free at runtime. Existing dependency locks and the private package status are retained until the release process is established.
+The engine and compiler retain the source layout and filtered commit history from CvoloLang/book. The standalone Playground uses SvelteKit, Tailwind CSS and Monaco, with the same editor and renderer as Book. The engine remains dependency-free at runtime. Existing dependency locks and the private package status are retained until the release process is established.
+
+## Playground
+
+```sh
+npm ci
+npm run language:setup
+npm run dev
+```
+
+Open the local URL printed by Vite. Use `npm run playground:build` to build the static site and `npm run preview` to serve it locally.
