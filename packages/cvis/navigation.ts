@@ -75,14 +75,14 @@ export class VisualsHoverProvider {
             } else if (node.$type === 'Property' && node.name === text && Object.hasOwn(propertyHelp,text)) {
                 markdown = helpMarkdown(text,propertyHelp[text]);
             } else if (leaf.grammarSource?.$type === 'Keyword' && Object.hasOwn(keywordHelp,text)) {
-                markdown = helpMarkdown(text === 'map' ? 'values.map(item => expression)' : text,keywordHelp[text]);
+                markdown = helpMarkdown(text === 'map' ? 'values.map(item => expression)' : text === 'filter' ? 'values.filter(item => condition)' : text,keywordHelp[text]);
             }
             if (markdown) return {contents:{kind:'markdown',value:markdown},range:leaf.range};
             return undefined;
         }
         const description: Record<string,string> = {
             Slider:'Numeric interactive control', Toggle:'Boolean interactive control', ListControl:'Typed interactive list', ControlDeclaration:'Interactive control', Constant:'Computed diagram value',
-            Style:'Named visual style', Element:'Diagram element', MapExpression:'Local map parameter'
+            Style:'Named visual style', Element:'Diagram element', MapExpression:'Local collection parameter'
         };
         return {contents:{kind:'markdown',value:'**'+symbol.name+'** — '+(description[symbol.target.$type] ?? symbol.target.$type)+'\n\n`'+symbol.selection.text+'`'},range:symbol.origin};
     }

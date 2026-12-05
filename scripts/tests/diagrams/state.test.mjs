@@ -295,3 +295,18 @@ test('field expressions read only own data properties', async () => {
   for (const value of [null, [], 1, 'text', true]) assert.throws(() => read(value, 'value'), /object/);
   assert.throws(() => read({ value: 42 }, 1), /field name/);
 });
+
+
+test('filter preserves entries and source order; reverse and swap return independent arrays', async () => {
+  const { evaluateExpression } = await import('../../../packages/visuals/src/index.ts');
+  const op = (operator, ...args) => ({ $op: operator, args });
+  const evaluate = expression => evaluateExpression('{}', {}, expression);
+  const items = [{id:'a',value:1},{id:'b',value:2},{id:'c',value:3}];
+  assert.deepEqual(evaluate({$filter:items,as:'item',index:'position',template:op('gt',{$var:'position'},0)}),items.slice(1));
+  assert.deepEqual(evaluate(op('reverse',items)),[items[2],items[1],items[0]]);
+  assert.deepEqual(evaluate(op('swap',items,0,2)),[items[2],items[1],items[0]]);
+  assert.deepEqual(items.map(item=>item.id),['a','b','c']);
+  assert.throws(()=>evaluate({$filter:[1],as:'item',template:1}),/boolean/);
+  assert.throws(()=>evaluate({$filter:Array(129).fill(1),as:'item',template:true}),/128/);
+  assert.throws(()=>evaluate(op('swap',[],0,0)),/integer/);
+});

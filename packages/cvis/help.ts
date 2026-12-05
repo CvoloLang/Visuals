@@ -22,6 +22,8 @@ export const builtinHelp: Record<string, HelpEntry> = {
     bitNot: {signature:'bitNot(value, width)',description:'Complements the low width bits of an unsigned operand; width must be 1–32.'},
     shiftLeft: {signature:'shiftLeft(value, count, width)',description:'Unsigned left shift, discarding bits outside width. Count ranges from 0 to width.'},
     shiftRight: {signature:'shiftRight(value, count, width)',description:'Unsigned logical right shift. Count ranges from 0 to width.'},
+    reverse: {signature:'reverse(values)',description:'Returns a new array in reverse order, without mutating the source (at most 128 items).'},
+    swap: {signature:'swap(values, first, second)',description:'Returns a copy with two zero-based array positions exchanged (at most 128 items).'},
     concat: {signature:'concat(...)',description:'Concatenates evaluated values into text.'},
     formatNumber: {signature:'formatNumber(value, digits?)',description:'Formats a number as text. Optional precision must be a literal integer from 0 to 6. Example: `formatNumber(3.14159, 2)`.'}
 };
@@ -111,7 +113,8 @@ export const keywordHelp: Record<string, string> = {
     chipGrid:'Grid of labeled chips.',
     chart:'Displays data using the specified chart variant.',
     series:'Declares a chart data series.',
-    map:'Transforms each array item using a lambda expression.'
+    map:'Transforms each array item using a lambda expression.',
+    filter:'Retains array items whose lambda returns true, preserving their original order.'
 };
 
 export function helpMarkdown(signature: string, description: string): string {

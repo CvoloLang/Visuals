@@ -108,6 +108,22 @@ export function resolveOperation(operator: unknown, values: unknown[]): unknown 
       if (!descriptor || !Object.hasOwn(descriptor, 'value')) fail('missing data field ' + key);
       return descriptor.value;
     }
+    case 'reverse': {
+      arity(values, 1);
+      const collection = list(values[0]);
+      if (collection.length > 128) fail('reverse requires an array of at most 128 items');
+      return [...collection].reverse();
+    }
+    case 'swap': {
+      arity(values, 3);
+      const collection = list(values[0]);
+      if (collection.length > 128) fail('swap requires an array of at most 128 items');
+      const first = integer(values[1], 0, collection.length - 1);
+      const second = integer(values[2], 0, collection.length - 1);
+      const result = [...collection];
+      [result[first], result[second]] = [result[second], result[first]];
+      return result;
+    }
     case 'slice': {
       arity(values, 3);
       const collection = list(values[0]);

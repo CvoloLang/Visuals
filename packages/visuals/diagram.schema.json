@@ -548,6 +548,33 @@
         {
           "type": "object",
           "properties": {
+            "$filter": {
+              "$ref": "#/$defs/value"
+            },
+            "as": {
+              "type": "string",
+              "pattern": "^(?!constructor$|prototype$|__proto__$)[A-Za-z][A-Za-z0-9_-]*$",
+              "maxLength": 120
+            },
+            "index": {
+              "type": "string",
+              "pattern": "^(?!constructor$|prototype$|__proto__$)[A-Za-z][A-Za-z0-9_-]*$",
+              "maxLength": 120
+            },
+            "template": {
+              "$ref": "#/$defs/value"
+            }
+          },
+          "required": [
+            "$filter",
+            "as",
+            "template"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
             "$switch": {
               "type": "string",
               "pattern": "^(?!constructor$|prototype$|__proto__$)[A-Za-z][A-Za-z0-9_-]*$",
@@ -591,6 +618,8 @@
                 "at",
                 "field",
                 "slice",
+                "reverse",
+                "swap",
                 "sum",
                 "bitAnd",
                 "bitOr",
@@ -626,6 +655,7 @@
                     "enum": [
                       "not",
                       "length",
+                      "reverse",
                       "sum",
                       "sin",
                       "cos",
@@ -687,6 +717,7 @@
                   "$op": {
                     "enum": [
                       "slice",
+                      "swap",
                       "bitAnd",
                       "bitOr",
                       "bitXor",

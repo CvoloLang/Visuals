@@ -87,3 +87,7 @@ Use `values[index]` for zero-based array access; it has the same bounds checking
 ## Explicit controls
 
 Use `control name "Label": kind { ... }` for the full control model, including choice controls, number and text inputs, collection editors, visibility and enabled conditions. The label is optional and defaults to the identifier. Properties use the renderer's control schema; `kind`, `id` and `label` are supplied by the declaration. See [State](docs/en/05-state.md).
+
+## Collection transformations
+
+`values.filter(item => condition)` retains matching entries in order; the optional index parameter follows the same syntax as map. `reverse(values)` and `swap(values, first, second)` return new arrays without mutating the source. See [Collections](docs/en/06-collections.md).

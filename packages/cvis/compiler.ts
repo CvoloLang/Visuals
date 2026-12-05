@@ -10,7 +10,7 @@ shared.ServiceRegistry.register(services);
 type Ast = { $type: string; [key: string]: any };
 type Model = Record<string, any>;
 const operators: Record<string,string> = { '+':'add','-':'sub','*':'mul','/':'div','%':'mod','==':'eq','!=':'ne','<':'lt','<=':'lte','>':'gt','>=':'gte' };
-const calls = new Set(['sin','cos','sqrt','abs','pow','min','max','linspace','sum','length','at','slice','bitAnd','bitOr','bitXor','bitNot','shiftLeft','shiftRight']);
+const calls = new Set(['sin','cos','sqrt','abs','pow','min','max','linspace','sum','length','at','slice','reverse','swap','bitAnd','bitOr','bitXor','bitNot','shiftLeft','shiftRight']);
 const op = (name: string, ...args: unknown[]) => ({ $op: name, args });
 function fail(node: Ast, message: string): never {
     const start = node.$cstNode?.range.start;
@@ -78,7 +78,7 @@ export function compileVisuals(source: string): Model {
                 if (node.indexParameter === node.parameter) fail(node,'Duplicate map parameter');
                 const names = [node.parameter,...(node.indexParameter ? [node.indexParameter] : [])];
                 if (names.some(name => controls.has(name) || locals.has(name))) fail(node,'Map variable shadows an existing variable');
-                const result: Model = { $map:next(node.source), as:node.parameter, template:expr(node.body,new Set([...locals,...names]),bindings) };
+                const result: Model = { [node.method === 'filter' ? '$filter' : '$map']:next(node.source), as:node.parameter, template:expr(node.body,new Set([...locals,...names]),bindings) };
                 if (node.indexParameter) result.index = node.indexParameter;
                 return result;
             }

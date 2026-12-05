@@ -363,3 +363,25 @@ test('explicit text and list controls retain engine validation', () => {
         'control value: toggle { default = true; } val value = 1; node;'
     ]) assert.throws(() => compileVisuals('diagram "Bad" { '+body+' }'));
 });
+
+
+test('filter and permutations compose with record fields and retain stable IDs', () => {
+    const model = compileVisuals(`diagram "Records" {
+        slider threshold = 2 in 0..4;
+        val records = [{ id = "first"; value = 1; }, { id = "second"; value = 2; }, { id = "third"; value = 3; }];
+        val selected = reverse(records.filter((item, position) => item.value >= threshold && position > 0));
+        row { children = selected.map(item => { kind = "node"; id = item.id; title = item.id; }); }
+    }`);
+    const source = JSON.stringify(model);
+    assert.deepEqual(evaluateExpression(source,{threshold:2},{$ref:'selected'}),[{id:'third',value:3},{id:'second',value:2}]);
+    assert.deepEqual(evaluateExpression(source,{threshold:4},{$ref:'selected'}),[]);
+    assert.match(renderDiagramSvg(source),/third/);
+    const swapped = compileVisuals('diagram "Swap" { val values = swap([1,2,3],0,2); metric { code = formatNumber(values[0]); } }');
+    assert.deepEqual(evaluateExpression(JSON.stringify(swapped),{},{$ref:'values'}),[3,2,1]);
+});
+
+test('collection transformations validate predicates and positions', () => {
+    for (const expression of ['[1].filter(item => item)','swap([1],0,1)','reverse(1)','[1].filter((item,item) => true)']) {
+        assert.throws(() => compileVisuals('diagram "Bad" { metric { code = formatNumber(length('+expression+')); } }'));
+    }
+});

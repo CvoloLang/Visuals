@@ -1,0 +1,31 @@
+diagram "Filter and reorder"
+{
+    slider threshold = 20 in 0..40 step 10;
+    toggle reversed = false;
+
+    val records = [
+        { id = "alpha"; value = 10; },
+        { id = "beta"; value = 20; },
+        { id = "gamma"; value = 30; }
+    ];
+
+    val selected = records.filter(item => item.value >= threshold);
+    val ordered = reversed ? reverse(selected) : selected;
+
+    column
+    {
+        metric "Count"
+        {
+            code = formatNumber(length(ordered));
+        }
+
+        row
+        {
+            children = length(ordered) == 0 ? [{ kind = "text"; text = "Empty"; }] : ordered.map(item => {
+                kind = "node";
+                id = item.id;
+                title = formatNumber(item.value);
+            });
+        }
+    }
+}

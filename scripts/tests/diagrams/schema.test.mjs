@@ -197,3 +197,14 @@ test('field expression schema requires two operands and accepts nested records',
     assertSchema({ body: { kind: 'node', title: { $op: 'field', args } } }, false, 'field arity');
   }
 });
+
+
+test('collection transformation schema validates required fields and operation arity', () => {
+  const expression = {$filter:[1,2],as:'item',template:{$op:'gt',args:[{$var:'item'},1]}};
+  const document = {body:{kind:'node',title:{$concat:[{$op:'length',args:[expression]}]}}};
+  assertSchema(document,true,'filter');
+  assert.match(renderDiagramSvg(JSON.stringify(document)),/>1<\/text>/);
+  for (const invalid of [{$filter:[1],as:'item'},{$op:'reverse',args:[]},{$op:'swap',args:[[1],0]}]) {
+    assertSchema({body:{kind:'node',title:{$concat:[invalid]}}},false,'invalid collection expression');
+  }
+});

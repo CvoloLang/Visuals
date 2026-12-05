@@ -80,24 +80,29 @@ function expand(value: unknown, context: Context, depth: number, budget: { remai
         if (!Object.hasOwn(item, 'then') || !Object.hasOwn(item, 'else')) fail('conditional requires both branches');
         return boolean(next(item.$if)) ? next(item.then) : next(item.else);
       }
-      case '$map': {
-        allowed(item, ['$map', 'as', 'index', 'template'], 'map');
-        const collection = next(item.$map);
-        if (!Array.isArray(collection) || collection.length > 128) fail('map requires an array of at most 128 items');
-        if (!Object.hasOwn(item, 'template')) fail('map requires a template');
+      case '$map':
+      case '$filter': {
+        const directive = directives[0];
+        const filtering = directive === '$filter';
+        const operation = filtering ? 'filter' : 'map';
+        allowed(item, [directive, 'as', 'index', 'template'], operation);
+        const collection = next(item[directive]);
+        if (!Array.isArray(collection) || collection.length > 128) fail(operation + ' requires an array of at most 128 items');
+        if (!Object.hasOwn(item, 'template')) fail(operation + ' requires a template');
         const itemName = validId(item.as);
         const indexName = item.index === undefined ? undefined : validId(item.index);
         if (indexName === itemName || [itemName, indexName].some(name =>
           name !== undefined && (Object.hasOwn(state, name) || Object.hasOwn(context.locals, name)))) {
           fail('map variable shadows an existing variable');
         }
-        return collection.map((entry, index) => {
+        const transform = (entry: unknown, index: number) => {
           const locals = { ...context.locals, [itemName]: entry };
           if (indexName) locals[indexName] = index;
           // Named data may depend on the local item, so it must not reuse
           // another iteration's cached result. The recursion guard is shared.
           return expand(item.template, { ...context, locals, cache: new Map() }, depth + 1, budget);
-        });
+        };
+        return filtering ? collection.filter((entry, index) => boolean(transform(entry, index))) : collection.map(transform);
       }
       case '$op':
         allowed(item,['$op','args'],'operation');
