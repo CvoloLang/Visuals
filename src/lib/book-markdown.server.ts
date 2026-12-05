@@ -2,6 +2,7 @@ import { marked } from 'marked';
 import { createHighlighter } from 'shiki';
 import { cvisGrammar } from '$lib/visuals/cvis-grammar';
 import { base } from '$app/paths';
+import { headingIds } from './book-headings';
 
 const github = 'https://github.com/CvoloLang/Visuals/blob/main/packages/cvis/';
 const escape = (value: string) => value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -14,16 +15,13 @@ export async function renderBook(markdown: string, lang: string) {
   }));
   const examples: string[] = [], blocks: string[] = [];
   const toc: {id:string;title:string;level:number}[] = [];
-  const ids = new Set<string>();
+  const nextId = headingIds();
   const renderer = new marked.Renderer();
   renderer.heading = function(token) {
     const title = this.parser.parseInline(token.tokens);
     if (token.depth === 1) return '';
     const plain = token.text.replace(/[`*_]/g,'');
-    const stem = plain.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'section';
-    let id = stem, suffix = 2;
-    while (ids.has(id)) id = stem + '-' + suffix++;
-    ids.add(id);
+    const id = nextId(token.text);
     toc.push({id,title:plain,level:token.depth});
     return '<h'+token.depth+' id="'+escape(id)+'">'+title+'</h'+token.depth+'>';
   };

@@ -1,3 +1,4 @@
+import { bookSearchIndex } from '$lib/book-search.server';
 import { renderBook } from '$lib/book-markdown.server';
 import { error } from '@sveltejs/kit';
 import { chapters, type BookLocale } from '$lib/cvis-book';
@@ -12,5 +13,5 @@ export const load: PageServerLoad = async ({ params }) => {
   const all = chapters(lang);
   const index = all.findIndex(chapter => chapter.slug === params.chapter);
   if (index < 0) error(404, 'Chapter not found');
-  return { lang, chapter: { slug: all[index].slug, title: all[index].title }, content: await renderBook(all[index].markdown,lang), index, navigation: all.map(({slug,title}) => ({slug,title})) };
+  return { lang, searchIndex: bookSearchIndex(lang), chapter: { slug: all[index].slug, title: all[index].title }, content: await renderBook(all[index].markdown,lang), index, navigation: all.map(({slug,title}) => ({slug,title})) };
 };

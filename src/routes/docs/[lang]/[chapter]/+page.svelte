@@ -2,7 +2,8 @@
   import { base } from '$app/paths';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { Github, Moon, Sun, Languages, Search, ChevronRight, Menu } from '@lucide/svelte';
+  import { Github, Moon, Sun, Languages, ChevronRight, Menu } from '@lucide/svelte';
+  import BookSearch from '$lib/components/BookSearch.svelte';
   import PageToc from '$lib/components/BookPageToc.svelte';
   import '$lib/book.css';
   import { enhanceDiagrams } from '@cvolo/visuals/client';
@@ -11,10 +12,8 @@
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
-  let search = $state('');
   let host: HTMLElement;
   let ru = $derived(data.lang === 'ru');
-  let filtered = $derived(data.navigation.filter(item => item.title.toLowerCase().includes(search.toLowerCase())));
   let content = $derived(data.content);
   let dark = $state(false);
   let menu = $state(false);
@@ -80,7 +79,7 @@
     <a class="header-book" href={base+'/docs/'+data.lang+'/01-introduction/'}>{ru?'Книга':'Book'}</a>
     <a class="header-book" href={base+'/visuals/?lang='+data.lang}>Playground</a>
     <div class="header-spacer"></div>
-    <label class="header-search"><Search size={15}/><input bind:value={search} placeholder={ru?'Поиск главы':'Search docs'} aria-label={ru?'Поиск главы':'Search chapters'}/></label>
+    <BookSearch index={data.searchIndex} lang={data.lang}/>
     <a class="header-control" href={base+'/docs/'+(ru?'en':'ru')+'/'+data.chapter.slug+'/'} aria-label={ru?'Switch to English':'Переключить на русский'}><Languages size={15}/>{ru?'RU':'EN'}</a>
     <button type="button" class="header-icon" onclick={toggleTheme} aria-label={ru?'Переключить тему':'Toggle theme'}>{#if dark}<Sun size={17}/>{:else}<Moon size={17}/>{/if}</button>
     <a class="header-icon" href="https://github.com/CvoloLang/Visuals" aria-label="GitHub"><Github size={18}/></a>
@@ -92,7 +91,7 @@
     <a class="sidebar-book" href={base+'/docs/'+data.lang+'/01-introduction/'}>{ru?'Книга':'Book'}</a>
     <div class="sidebar-heading">{ru?'Главы':'Chapters'}</div>
     <nav aria-label={ru?'Оглавление':'Contents'}>
-      {#each filtered as item}
+      {#each data.navigation as item}
         <a class:active={item.slug===data.chapter.slug} aria-current={item.slug===data.chapter.slug?'page':undefined} onclick={() => menu=false} href={base+'/docs/'+data.lang+'/'+item.slug+'/'}>{item.title}</a>
       {/each}
     </nav>

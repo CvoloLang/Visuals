@@ -41,3 +41,29 @@ test('format menu supports keyboard navigation and dismissal', async ({ page }) 
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveText('TOML');
 });
+
+test('CVIS book highlights source, renders examples and transfers original CVIS to playground', async ({ page }) => {
+  await page.goto('/docs/en/08-elements/');
+  await expect(page.getByRole('heading',{level:1})).toContainText('Visual elements');
+  await expect(page.locator('.code-frame[data-language="cvis"] .shiki span[style]').first()).toBeVisible();
+  await expect(page.locator('[data-preview-example] svg').first()).toBeVisible();
+  await page.locator('[data-open-example]').first().click();
+  await expect(page).toHaveURL(/\/visuals\//);
+  await expect(page.locator('[data-editor-format="cvis"]')).toBeVisible();
+  await expect(page.locator('[data-playground-status]')).toContainText('Valid diagram');
+  await expect(page.locator('[data-playground-preview]')).toContainText('Owner');
+});
+
+test('book search opens a section and supports keyboard and language navigation', async ({ page }) => {
+  await page.goto('/docs/en/01-introduction/');
+  await page.getByRole('button',{name:'Search docs',exact:true}).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('textbox').fill('lerp');
+  await expect(dialog.locator('.book-search-results a').first()).toBeVisible();
+  await dialog.getByRole('textbox').press('Enter');
+  await expect(dialog).not.toBeVisible();
+  await expect(page).toHaveURL(/\/docs\/en\/14-functions\/#/);
+  await page.getByRole('link',{name:'Переключить на русский'}).click();
+  await expect(page.getByRole('heading',{level:1})).toContainText('Стандартные функции');
+});
