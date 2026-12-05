@@ -125,7 +125,7 @@ export function compileVisuals(source: string): Model {
     }
     function element(node: Ast, parent?: string, bindings = new Map<string, unknown>(), instanceId?: string): Model {
         if (++expanded > 60) fail(node,'Component expansion exceeds 60 elements');
-        const result: Model = { kind:node.kind };
+        const result: Model = { kind:node.kind === 'memoryLayout' ? 'memory-layout' : node.kind };
         if (instanceId && node.name) fail(node,'Component root must not declare an ID; use the instance name');
         const id = instanceId ?? node.name;
         if (id) {
@@ -161,8 +161,14 @@ export function compileVisuals(source: string): Model {
                 if (!Object.hasOwn(result,key)) result[key] = value;
             }
         }
-        if (children.length) result.children = children;
-        if (series.length) result.series = series;
+        if (children.length) {
+            if (Object.hasOwn(result,'children')) fail(node,'Cannot combine children property with nested elements');
+            result.children = children;
+        }
+        if (series.length) {
+            if (Object.hasOwn(result,'series')) fail(node,'Cannot combine series property with series declarations');
+            result.series = series;
+        }
         if (Array.isArray(result.points)) result.points = result.points.map((point: any) => Array.isArray(point) && point.length === 2 ? {x:point[0],y:point[1]} : point);
         return result;
     }

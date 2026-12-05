@@ -50,7 +50,7 @@ Series:
 Property:
     name=PropertyName '=' value=Expression ';';
 
-PropertyName returns string: ID | 'width' | 'height' | 'style' | 'text' | 'action';
+PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | ElementKind;
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');
@@ -60,7 +60,8 @@ Endpoint:
 
 ElementKind returns string:
     'canvas' | 'row' | 'column' | 'group' | 'grid' | 'node' | 'text' |
-    'metric' | 'math' | 'rect' | 'circle' | 'line';
+    'metric' | 'math' | 'rect' | 'circle' | 'line' |
+    'cells' | 'space' | 'memoryLayout' | 'bar' | 'divider' | 'ellipse' | 'icon' | 'code' | 'table' | 'legend' | 'tree' | 'polyline' | 'polygon' | 'path' | 'arc' | 'image' | 'section' | 'stackFlow' | 'cardRow' | 'chipGrid';
 
 ChartKind returns string:
     'line' | 'area' | 'bar' | 'scatter' | 'pie' | 'donut' | 'timeline' | 'gantt';

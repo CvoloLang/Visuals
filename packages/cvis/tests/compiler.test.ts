@@ -118,3 +118,41 @@ test('component expansion rejects invalid declarations and instances', () => {
         ['component Card() { node; } row { use Card item(); use Card item(); }', /Duplicate element/]
     ] as const) assert.throws(() => compileVisuals('diagram "Test" { '+body+' }'),error);
 });
+
+
+test('CVIS exposes existing layout, memory, vector and architecture primitives', () => {
+    const model = compileVisuals(`diagram "Coverage" {
+        column {
+            cells { node "A"; node "B"; }
+            memoryLayout { segments = [{ name = "Value"; bytes = 4; }]; }
+            bar { value = 2; max = 4; }
+            code { code = "int value = 1;"; }
+            legend { items = [{ label = "Value"; tone = "read"; }]; }
+            stackFlow { section "Input"; section "Output"; }
+            canvas(200,150) {
+                polygon shape(10,10) { points = [[0,0],[40,0],[20,30]]; }
+                arc curve(80,20) { width = 40; startAngle = 0; sweepAngle = 90; }
+            }
+        }
+    }`);
+    assert.deepEqual(model.body.children.map(child => child.kind),
+        ['cells','memory-layout','bar','code','legend','stackFlow','canvas']);
+    assert.deepEqual(model.body.children[6].children[0].points,[{x:0,y:0},{x:40,y:0},{x:20,y:30}]);
+    for (const theme of ['light','dark'] as const) {
+        const svg = renderDiagramSvg(JSON.stringify(model),theme);
+        assert.match(svg,/Input/);
+        assert.match(svg,/Output/);
+        assert.doesNotMatch(svg,/NaN|Infinity/);
+    }
+});
+
+test('tree object fields may use element keywords without losing their meaning', () => {
+    const model = compileVisuals('diagram "Tree" { tree { root = { node = { kind = "node"; id = "root"; title = "Root"; }; children = [{ node = { kind = "node"; id = "leaf"; title = "Leaf"; }; }]; }; } }');
+    assert.equal(model.body.root.node.id,'root');
+    assert.match(renderDiagramSvg(JSON.stringify(model)),/Leaf/);
+});
+
+test('mixed structural declarations cannot silently overwrite authored children or series', () => {
+    assert.throws(() => compileVisuals('diagram "Bad" { row { children = []; node; } }'),/Cannot combine children/);
+    assert.throws(() => compileVisuals('diagram "Bad" { chart line sample { series = []; series "A" { values = [1,2]; } } }'),/Cannot combine series/);
+});

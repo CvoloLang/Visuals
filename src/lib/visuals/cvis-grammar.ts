@@ -18,7 +18,7 @@ const contextual = [
     captures: {1:capture('keyword.declaration.cvis'),3:capture('variable.other.definition.cvis')}
   },
   {
-    match: '\\b(canvas|row|column|group|grid|node|text|metric|math|rect|circle|line)(\\s+)(' + identifier + ')\\b',
+    match: '\\b(canvas|row|column|group|grid|node|text|metric|math|rect|circle|line|cells|space|memoryLayout|bar|divider|ellipse|icon|code|table|legend|tree|polyline|polygon|path|arc|image|section|stackFlow|cardRow|chipGrid)(\\s+)(' + identifier + ')\\b',
     captures: {1:capture('support.type.cvis'),3:capture('variable.other.definition.cvis')}
   },
   {

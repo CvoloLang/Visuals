@@ -1,13 +1,12 @@
-# Visuals DSL experiment
+# CVIS language
 
-This isolated Langium experiment compiles C-style .cvis files into the existing Visuals authored model. It is not part of the renderer package or the Book browser editor yet.
+CVIS compiles declarative .cvis files into the Visuals authored model. The compiler, language server and browser workers are distributed as @cvolo/cvis.
 
 ## Usage
 
-Run the commands below from `experiments/visuals-language`. To start the Book Playground from this directory, use `cd ../..` followed by `npm run dev -- --force` (after installing Book dependencies in the root). The experiment itself has no dev server. If migrating from the old TextMate output location, delete only `generated/visuals.tmLanguage.json` once; subsequent generation writes the grammar under `syntaxes/`.
+From the Visuals repository root run `npm ci` and `npm run language:setup`, then enter `packages/cvis` for the commands below. Use `npm run dev` from the root for the standalone Playground.
 
 ```sh
-npm install
 npm test
 npm run compile -- examples/network.cvis json network.json
 npm run compile -- examples/wave.cvis toml wave.toml
@@ -31,12 +30,34 @@ See examples/counter.cvis for an interactive example. Compilation validates the 
 
 ## Limitations
 
-No reverse DSL generation, browser integration, LSP, user-defined functions, arbitrary code execution or complete diagram-model coverage yet. Langium dependencies are isolated in this experiment. The dependency audit from the initial version needs separate remediation.
+No reverse DSL generation, user-defined functions, arbitrary code execution or complete diagram-model coverage yet. Browser integration, LSP, hover, definition, references, value rename, formatting, semantic highlighting and inlay hints are implemented.
 
 ## Object expressions and editor completion
 
-Object literals use `{ field = expression; }` and can be nested in arrays and other objects. For example, `style = { fill = "#5893B0"; radius = 4; };`. Duplicate and reserved keys are rejected. The browser Playground connects to the Langium language server for context-sensitive property and expression completion. Use Ctrl+Space to request suggestions. Local lambda parameter completion, navigation and rename are not yet supported.
+Object literals use `{ field = expression; }` and can be nested in arrays and other objects. For example, `style = { fill = "#5893B0"; radius = 4; };`. Duplicate and reserved keys are rejected. The browser Playground connects to the Langium language server for context-sensitive property and expression completion. Use Ctrl+Space to request suggestions. Local lambda parameter completion is not yet supported; navigation and rename are implemented.
 
 ## Reusable components
 
 Declare `component Name(parameter, ...) { element ... }` and instantiate it using `use Name instance(arguments);`. Parameters bind authored expressions, including runtime control values. Each instance has an independent root ID. See `examples/components.cvis`. Components currently have one anonymous root element, anonymous descendants, no internal connections, nested instances or map expressions with parameter bindings. Expansion is limited to 60 elements. Parameters are untyped; the renderer validates instantiated values. Component-specific symbol navigation and completion are not implemented yet.
+
+## Visual elements
+
+The language accepts the existing Visuals layout, memory, chart, vector, image and architecture components. `memoryLayout` lowers to `memory-layout`; other element names match the authored model. Object properties use the same schema names and validation as JSON. Nested element declarations and an explicit `children` property cannot be mixed in the same element.
+
+```cvis
+diagram "Memory"
+{
+    column
+    {
+        cells
+        {
+            node "A";
+            node "B";
+        }
+        memoryLayout
+        {
+            segments = [{ name = "Value"; bytes = 4; }];
+        }
+    }
+}
+```

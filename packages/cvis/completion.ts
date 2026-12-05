@@ -4,13 +4,19 @@ import { CompletionItemKind, type CompletionParams, type CompletionList, type Ca
 import { builtinHelp, propertyHelp, helpMarkdown } from './help.ts';
 import schema from '@cvolo/visuals/schema.json' with { type: 'json' };
 
-const kinds = new Set(['canvas','row','column','group','grid','node','text','metric','math','rect','circle','line','chart']);
 const elementFields: Record<string,string[]> = {
     canvas:['width','height'], row:['width','height','gap','align'], column:['width','height','gap','align'],
     group:['title','text','width','height','gap','align'], grid:['width','height','gap','columns','align'],
     node:['title','text','code','width','height','tone','action','pressed','description'],
     text:['title','text','width','height'], metric:['title','code','width','height'],
-    math:['latex','title','width','height'], rect:['width','height'], circle:['width'], line:['points']
+    math:['latex','title','width','height'], rect:['width','height'], circle:['width'], line:['points'],
+    cells:['gap','children'], space:['width','height'], memoryLayout:['title','segments','scale','orientation','width','height'],
+    bar:['title','value','max','orientation','width','height'], divider:['width','height'], ellipse:['title','width','height','children'],
+    icon:['icon','width','height','tone'], code:['code','language','lineNumbers','highlightLines','width'],
+    table:['rows','widths','title'], legend:['items','columns','gap','title','align'], tree:['root','levelGap','siblingGap'],
+    polyline:['points'], polygon:['points'], path:['commands'], arc:['width','startAngle','sweepAngle'],
+    image:['src','alt','fit','width','height'], section:['title','subtitle','width','gap','align','tone','children'],
+    stackFlow:['width','gap','children','connector'], cardRow:['items','width','gap'], chipGrid:['items','width','gap','columns']
 };
 
 type Token = { image: string; startOffset: number };
@@ -50,7 +56,10 @@ export function propertiesFor(block: Block): string[] {
     if (block.kind === 'inline-style') return Object.keys(schema.$defs.style.properties);
     if (block.kind === 'series') return ['values','styleRef','style'];
     if (block.kind === 'style') return ['width','height',...Object.keys(schema.$defs.style.properties)];
-    if (kinds.has(block.kind)) return [...(elementFields[block.kind] ?? []),'style'];
+    if (Object.hasOwn(elementFields,block.kind)) {
+        const fields = elementFields[block.kind];
+        return ['legend','tree','stackFlow'].includes(block.kind) ? fields : [...fields,'style'];
+    }
     return [];
 }
 
