@@ -1,4 +1,4 @@
-import generated from '../../../experiments/visuals-language/syntaxes/visuals.tmLanguage.json';
+import generated from '../../../packages/cvis/syntaxes/visuals.tmLanguage.json';
 
 // Keep the generated lexical grammar for strings, comments, numbers and
 // keywords. Contextual patterns take precedence only at identifier boundaries.

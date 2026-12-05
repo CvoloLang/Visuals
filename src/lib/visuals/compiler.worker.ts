@@ -1,4 +1,4 @@
-import { compileVisuals } from '../../../experiments/visuals-language/compiler.ts';
+import { compileVisuals } from '../../../packages/cvis/compiler.ts';
 
 self.addEventListener('message', (event: MessageEvent<{ id: number; source: string }>) => {
   const { id, source } = event.data;

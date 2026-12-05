@@ -3,7 +3,7 @@ import type * as Monaco from 'monaco-editor';
 type Completion = { label: string; detail?: string; documentation?: string | {kind:string;value:string}; kind?: number; sortText?: string; insertText?: string; textEdit?: { newText: string; range: { start: { line: number; character: number }; end: { line: number; character: number } } } };
 
 export function connectVisualsLanguage(monaco: typeof Monaco, model: Monaco.editor.ITextModel, onStatus: (status: 'connecting' | 'ready' | 'error', detail?: string) => void) {
-  const worker = new Worker(new URL('../../../experiments/visuals-language/browser/language.js', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../../../packages/cvis/browser/language.js', import.meta.url), { type: 'module' });
   onStatus('connecting');
   let sequence = 0;
   let disposed = false;

@@ -13,9 +13,9 @@
     "visuals:build": "npm --prefix packages/visuals run build",
     "visuals:package:test": "node scripts/tests/package/visuals-package.mjs",
     "visuals:benchmark": "node --experimental-strip-types scripts/benchmark-visuals.mjs",
-    "language:setup": "npm --prefix experiments/visuals-language install --ignore-scripts --no-audit --no-fund",
-    "language:test": "npm --prefix experiments/visuals-language test",
-    "language:generate": "npm --prefix experiments/visuals-language run generate && npm --prefix experiments/visuals-language run bundle:browser"
+    "language:setup": "npm --prefix packages/cvis install --ignore-scripts --no-audit --no-fund",
+    "language:test": "npm --prefix packages/cvis test",
+    "language:generate": "npm --prefix packages/cvis run generate && npm --prefix packages/cvis run bundle:browser"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
