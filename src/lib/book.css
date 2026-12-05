@@ -15,7 +15,7 @@
   margin-top: 2.2rem;
   margin-bottom: .75rem;
   letter-spacing: -.02em;
-  scroll-margin-top: calc(var(--header-h) + 1.5rem);
+  scroll-margin-top: calc(var(--book-header-h) + 1.5rem);
 }
 .dark .doc-prose h1, .dark .doc-prose h2, .dark .doc-prose h3, .dark .doc-prose h4, .dark .doc-prose h5, .dark .doc-prose h6 { color: rgb(250 250 250); }
 .doc-prose h1 { font-size: 1.9rem; }
@@ -225,9 +225,9 @@ html.dark .code-frame .shiki span { background-color: transparent !important; }
 .dark .doc-prose h6:hover .heading-anchor { color: var(--brand-link); }
 
 
-:root { --header-h: 3.75rem; }
+:root { --book-header-h: 3.75rem; }
 html { scroll-behavior:smooth; }
-.book-header { position:sticky; top:0; z-index:30; height:var(--header-h); border-bottom:1px solid #e4e4e7; background:white; }
+.book-header { position:sticky; top:0; z-index:30; height:var(--book-header-h); border-bottom:1px solid #e4e4e7; background:white; }
 .dark .book-header { background:#09090b; border-color:#27272a; }
 .book-header-inner { max-width:1540px; margin:auto; height:100%; display:flex; align-items:center; gap:1.1rem; padding:0 1.5rem; }
 .book-brand { display:flex; align-items:center; gap:.55rem; font-size:1rem; }
@@ -244,7 +244,7 @@ html { scroll-behavior:smooth; }
 .dark .header-icon,.dark .mobile-menu { color:#a1a1aa; }
 .mobile-menu { display:none; }
 .book-layout { max-width:1540px; margin:auto; display:grid; grid-template-columns:260px minmax(0,1fr) 238px; align-items:start; }
-.book-sidebar { position:sticky; top:var(--header-h); max-height:calc(100dvh - var(--header-h)); overflow-y:auto; padding:1.8rem 1rem; border-right:1px solid #e4e4e7; font-size:.82rem; }
+.book-sidebar { position:sticky; top:var(--book-header-h); max-height:calc(100dvh - var(--book-header-h)); overflow-y:auto; padding:1.8rem 1rem; border-right:1px solid #e4e4e7; font-size:.82rem; }
 .dark .book-sidebar { border-color:#27272a; }
 .sidebar-title { font-weight:650; margin:0 .5rem 1rem; }
 .sidebar-book { display:block; padding:.4rem .65rem; border-radius:.35rem; background:var(--brand-selected); color:var(--brand-link); font-weight:600; }
@@ -261,11 +261,11 @@ html { scroll-behavior:smooth; }
 .book-eyebrow { color:var(--brand-link); font-size:.72rem; font-weight:650; letter-spacing:.12em; margin-bottom:.55rem; }
 .dark .book-eyebrow { color:var(--brand-link); }
 .book-title { font-size:2rem; line-height:1.2; letter-spacing:-.035em; font-weight:750; padding-bottom:1.6rem; border-bottom:1px solid #8883; margin-bottom:2rem; }
-.book-toc { position:sticky; top:calc(var(--header-h) + 1.5rem); padding:0 1rem; min-width:0; }
+.book-toc { position:sticky; top:calc(var(--book-header-h) + 1.5rem); padding:0 1rem; min-width:0; }
 .book-preview { margin:1.25rem 0 2rem; }
 .book-pagination { display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem; border-top:1px solid #8883; padding-top:1.5rem; margin-top:3rem; font-size:.85rem; color:var(--brand-link); }
 @media(max-width:1100px) { .book-layout { grid-template-columns:230px minmax(0,1fr); } .book-toc { display:none; } }
-@media(max-width:700px) { .book-layout { display:block; } .book-header-inner { gap:.65rem; padding:0 .85rem; } .mobile-menu { display:grid; } .header-book,.brand-tag,.header-search { display:none; } .book-sidebar { display:none; } .book-sidebar.menu { display:block; position:fixed; z-index:25; top:var(--header-h); left:0; bottom:0; width:min(300px,90vw); background:white; } .dark .book-sidebar.menu { background:#09090b; } .book-main { padding:1.25rem 1rem 3rem; } }
+@media(max-width:700px) { .book-layout { display:block; } .book-header-inner { gap:.65rem; padding:0 .85rem; } .mobile-menu { display:grid; } .header-book,.brand-tag,.header-search { display:none; } .book-sidebar { display:none; } .book-sidebar.menu { display:block; position:fixed; z-index:25; top:var(--book-header-h); left:0; bottom:0; width:min(300px,90vw); background:white; } .dark .book-sidebar.menu { background:#09090b; } .book-main { padding:1.25rem 1rem 3rem; } }
 
 .book-search-trigger { cursor:pointer; }
 .book-search-trigger:hover { border-color:var(--brand-accent); }

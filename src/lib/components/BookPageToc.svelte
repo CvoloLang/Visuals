@@ -17,7 +17,7 @@
   const primaryId = $derived(activeIds.at(-1) ?? '');
 
   function headerOffset() {
-    const raw = getComputedStyle(document.documentElement).getPropertyValue('--header-h');
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--book-header-h');
     const parsed = Number.parseFloat(raw);
     return Number.isFinite(parsed) ? parsed : 64;
   }
@@ -196,14 +196,14 @@
   });
 </script>
 
-<aside class="sticky top-[calc(var(--header-h)+1.5rem)] text-sm">
+<aside class="sticky top-[calc(var(--book-header-h)+1.5rem)] text-sm">
   {#if toc.length}
     <h2 class="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
       {isRu ? 'На этой странице' : 'On this page'}
     </h2>
     <nav
       bind:this={navRef}
-      class="toc-scroll-clean max-h-[calc(100vh-var(--header-h)-5rem)] overflow-y-auto pr-1"
+      class="toc-scroll-clean max-h-[calc(100vh-var(--book-header-h)-5rem)] overflow-y-auto pr-1"
     >
       <div bind:this={navContentRef} class="relative border-l border-zinc-200 dark:border-zinc-800">
         <span

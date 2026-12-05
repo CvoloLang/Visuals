@@ -260,7 +260,7 @@
 </main>
 
 <style>
-  .workspace { display: flex; flex-direction: column; height: calc(100dvh - var(--header-h)); min-height: 0; width: 100%; color: var(--work-fg); background: var(--work-bg); --work-bg: #f4f4f5; --work-panel: #fff; --work-fg: #27272a; --work-border: #e4e4e7; --work-hover: #e4e4e7; --work-active: var(--brand-selected); }
+  .workspace { display: flex; flex-direction: column; height: 100dvh; min-height: 0; width: 100%; color: var(--work-fg); background: var(--work-bg); --work-bg: #f4f4f5; --work-panel: #fff; --work-fg: #27272a; --work-border: #e4e4e7; --work-hover: #e4e4e7; --work-active: var(--brand-selected); }
   :global(.dark) .workspace { --work-bg: #09090b; --work-panel: var(--brand-code-surface); --work-fg: #e4e4e7; --work-border: #27272a; --work-hover: #27272a; --work-active: var(--brand-selected); }
   .workspace-toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--work-border); background: var(--work-panel); flex-shrink: 0; }
   .toolbar-group { display: flex; align-items: center; gap: 4px; }
@@ -285,7 +285,7 @@
   .splitter:hover, .splitter:focus-visible, .dragging .splitter { background: var(--brand-accent); }
   .dragging { user-select: none; cursor: col-resize; }
   @media (max-width: 900px) {
-    .workspace { height: auto; min-height: calc(100dvh - var(--header-h)); }
+    .workspace { height: auto; min-height: 100dvh; }
     .workspace-panes, .workspace-panes.with-builder { display: flex; flex-direction: column; }
     .editor-pane { height: 65dvh; min-height: 320px; }
     .preview-pane { min-height: 360px; }

@@ -67,3 +67,16 @@ test('book search opens a section and supports keyboard and language navigation'
   await page.getByRole('link',{name:'Переключить на русский'}).click();
   await expect(page.getByRole('heading',{level:1})).toContainText('Стандартные функции');
 });
+
+test('playground fills the viewport after navigating from the book', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/docs/en/08-elements/');
+  await page.getByRole('link',{name:'Playground',exact:true}).click();
+  await expect(page).toHaveURL(/\/visuals\//);
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  const workspace = page.locator('.workspace');
+  await expect.poll(async () => workspace.evaluate(element => Math.abs(element.getBoundingClientRect().bottom - window.innerHeight))).toBeLessThan(2);
+  await expect.poll(async () => workspace.evaluate(element => Math.abs(element.getBoundingClientRect().top))).toBeLessThan(2);
+  await page.reload();
+  await expect.poll(async () => workspace.evaluate(element => Math.abs(element.getBoundingClientRect().bottom - window.innerHeight))).toBeLessThan(2);
+});
