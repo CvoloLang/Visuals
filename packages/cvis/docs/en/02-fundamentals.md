@@ -67,7 +67,7 @@ Object fields cannot be repeated. The compiler rejects constructor, prototype an
 
 Computed values and controls share a namespace; styles, actions and components have separate declaration namespaces. Duplicate declarations within a namespace are rejected. Element IDs identify rendered objects rather than computed values. An element name is not automatically an expression variable.
 
-A component parameter is bound to the supplied expression. A map introduces local parameters in its body. The engine rejects a map parameter that shadows a control or another active map parameter. The current compiler does not support maps inside components with parameter bindings.
+A component parameter is bound to the supplied expression. A map introduces local parameters in its body. The engine rejects a map parameter that shadows a control or another active map parameter. Maps may use component arguments. A map parameter shadows a component parameter of the same name within its body.
 
 ## 2.5. Blocks, properties and instances
 

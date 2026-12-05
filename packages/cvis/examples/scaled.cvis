@@ -1,0 +1,18 @@
+diagram "Scaled values"
+{
+    list values: number = [10, 20, 30];
+    slider factor = 2 in 1..5;
+
+    component Scaled(items, multiplier)
+    {
+        row
+        {
+            children = items.map((item, position) => {
+                kind = "node";
+                title = concat(position, ": ", item * multiplier);
+            });
+        }
+    }
+
+    use Scaled result(values, factor);
+}

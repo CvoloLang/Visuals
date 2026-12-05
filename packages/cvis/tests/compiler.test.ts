@@ -272,3 +272,34 @@ test('component graph rejects indirect recursion and invalid unused dependencies
         ['component A() { row { use B child(); use B child(); } } component B() { node; } use A root();',/Duplicate element/]
     ] as const) assert.throws(() => compileVisuals('diagram "Invalid" { '+body+' }'),error);
 });
+
+
+test('parameterized components map live collections and capture their own arguments', () => {
+    const model = compileVisuals(`diagram "Mapped components" {
+        list values: number = [1,2];
+        slider factor = 2 in 1..5;
+        component Items(items, scale) {
+            row {
+                children = items.map((item, position) => {
+                    kind = "node";
+                    title = concat(position, ": ", item * scale);
+                });
+            }
+        }
+        column { use Items first(values,factor); use Items second(values,factor+1); }
+    }`);
+    const source = JSON.stringify(model);
+    assert.match(renderDiagramSvg(source),/1: 4/);
+    assert.match(renderDiagramSvg(source),/1: 6/);
+    assert.match(renderDiagramSvg(source,'light',{values:[3,4],factor:5}),/1: 24/);
+});
+
+test('map locals shadow component parameters but cannot capture controls or other map locals', () => {
+    const model = compileVisuals('diagram "Scope" { component Card(value) { metric { code = formatNumber(sum([1,2].map(value => value * 2)) + value); } } use Card card(10); }');
+    assert.match(renderDiagramSvg(JSON.stringify(model)),/>16<\/text>/);
+    for (const body of [
+        'slider value = 1 in 0..2; component Card(input) { metric { code = formatNumber(sum([1].map(value => input))); } } use Card card(value);',
+        'metric { code = formatNumber(sum([1].map(item => sum([2].map(item => item))))); }',
+        'list values: number = []; metric { code = formatNumber(sum(values.map(values => values))); }'
+    ]) assert.throws(() => compileVisuals('diagram "Bad" { '+body+' }'),/Map variable shadows/);
+});
