@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { compileVisuals } from '../compiler.ts';
 import { exportVisuals } from '../export.ts';
 import { parse } from 'smol-toml';
-import { applyAction, getActions, isActionEnabled } from '../../../packages/visuals/src/state-actions.ts';
-import { renderDiagramSvg, renderDiagramFigure } from '../../../packages/visuals/src/index.ts';
+import { applyAction, getActions, isActionEnabled } from '@cvolo/visuals';
+import { renderDiagramSvg, renderDiagramFigure } from '@cvolo/visuals';
 
 function example(name: string) {
     return compileVisuals(readFileSync(new URL('../examples/' + name + '.cvis', import.meta.url), 'utf8'));

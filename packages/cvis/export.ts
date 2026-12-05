@@ -1,5 +1,5 @@
 import { parse, stringify } from 'smol-toml';
-import { renderDiagramSvg } from '../../packages/visuals/src/index.ts';
+import { renderDiagramSvg } from '@cvolo/visuals';
 import { compileVisuals } from './compiler.ts';
 
 export type OutputFormat = 'json' | 'toml' | 'svg';

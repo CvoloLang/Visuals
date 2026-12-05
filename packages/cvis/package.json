@@ -7,12 +7,15 @@
     "test": "npm run generate && tsx --test tests/*.test.ts",
     "compile": "tsx cli.ts",
     "lsp": "tsx server.ts --stdio",
-    "bundle:browser": "node bundle-browser.mjs"
+    "bundle:browser": "node bundle-browser.mjs",
+    "build": "npm run generate && node build.mjs && npm run bundle:browser",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "langium": "3.3.1",
     "smol-toml": "1.9.1",
-    "vscode-languageserver": "9.0.1"
+    "vscode-languageserver": "9.0.1",
+    "@cvolo/visuals": "file:../visuals"
   },
   "devDependencies": {
     "langium-cli": "3.3.0",
@@ -20,5 +23,22 @@
     "esbuild": "0.25.12"
   },
   "version": "0.1.0",
-  "description": "Compiler and language server for CVIS interactive diagrams."
+  "description": "Compiler and language server for CVIS interactive diagrams.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./lsp": "./dist/lsp.js",
+    "./browser/compiler": "./browser/compiler.js",
+    "./browser/language": "./browser/language.js",
+    "./grammar.json": "./syntaxes/visuals.tmLanguage.json"
+  },
+  "files": [
+    "dist",
+    "browser",
+    "syntaxes",
+    "README.md"
+  ],
+  "types": "./dist/index.d.ts"
 }

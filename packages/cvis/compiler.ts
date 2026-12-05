@@ -1,7 +1,7 @@
 import { EmptyFileSystem, inject } from 'langium';
 import { createDefaultCoreModule, createDefaultSharedCoreModule } from 'langium';
 import { VisualsGeneratedModule, VisualsGeneratedSharedModule } from './generated/module.ts';
-import { renderDiagramFigure } from '../../packages/visuals/src/index.ts';
+import { renderDiagramFigure } from '@cvolo/visuals';
 
 const shared = inject(createDefaultSharedCoreModule(EmptyFileSystem), VisualsGeneratedSharedModule);
 const services = inject(createDefaultCoreModule({ shared }), VisualsGeneratedModule);

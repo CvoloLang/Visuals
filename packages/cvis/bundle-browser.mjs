@@ -5,7 +5,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 await build({
     absWorkingDir: root,
     entryPoints: {
-        compiler: '../../src/lib/visuals/compiler.worker.ts',
+        compiler: 'compiler.worker.ts',
         language: 'browser-server.ts'
     },
     outdir: 'browser',
