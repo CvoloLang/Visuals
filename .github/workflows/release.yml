@@ -3,6 +3,8 @@ name: Package release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - release/v*
     tags:
       - 'v*'
 
@@ -32,7 +34,7 @@ jobs:
           path: release/
           if-no-files-found: error
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/v')
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -42,6 +44,8 @@ jobs:
         with:
           name: npm-packages
           path: release
-      - run: gh release create "$GITHUB_REF_NAME" release/*.tgz release/SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --prerelease
+      - run: |
+          tag="${GITHUB_REF_NAME#release/}"
+          gh release create "$tag" release/*.tgz release/SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes --prerelease
         env:
           GH_TOKEN: ${{ github.token }}
