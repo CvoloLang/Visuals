@@ -19,7 +19,7 @@ diagram "Counter buttons"
 
     row
     {
-        node "Minus"
+        node minus "Minus"
         {
             action = "decrease";
         }
@@ -29,7 +29,7 @@ diagram "Counter buttons"
             code = formatNumber(count);
         }
 
-        node "Plus"
+        node plus "Plus"
         {
             action = "increase";
         }

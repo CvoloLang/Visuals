@@ -391,7 +391,7 @@ test('hidden actions and subtraction assignments preserve existing action contra
     const model = compileVisuals(`diagram "Counter" {
         slider count = 5 in 0..10;
         action decrease "Decrease" hidden when count >= 2 { count -= 2; }
-        node "Decrease" { action = "decrease"; code = formatNumber(count); }
+        node decreaseButton "Decrease" { action = "decrease"; code = formatNumber(count); }
     }`);
     const source = JSON.stringify(model);
     assert.equal(model.actions[0].toolbar,false);

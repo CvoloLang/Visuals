@@ -71,7 +71,7 @@ The first invocation changes count to 3 and values to [1, 3]. The second invocat
 
 ## 7.5. Visual action triggers
 
-A visual element can reference an action by its string identifier using the action property. The optional hidden modifier removes an action from the toolbar; it does not disable invocation or hide the visual element. The when condition still applies.
+A keyed node or shape without inspection can reference an action by its string identifier using the action property. The optional hidden modifier removes an action from the toolbar; it does not disable invocation or hide the visual element. The when condition still applies.
 
 ```cvis
 diagram "Button"
@@ -83,7 +83,7 @@ diagram "Button"
         count -= 1;
     }
 
-    node "Minus"
+    node minus "Minus"
     {
         action = "decrease";
         code = formatNumber(count);
