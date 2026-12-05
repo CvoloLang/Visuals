@@ -115,3 +115,7 @@ A diagram-level `motion = expression;` declares arrival effects (move, copy, swa
 ## Chart entries
 
 Use `series signal "Signal" { values = ...; }`, `slice used "Used" { value = ...; }`, and `interval task "Task" { start = 0; end = 3; }`. IDs are optional and an optional `: Style` applies named paint. See [Charts](docs/en/13-charts.md).
+
+## Numeric helpers
+
+`floor`, `ceil`, `round`, `trunc`, `hypot`, `clamp`, `lerp`, `range`, `mean` and `sort` are bounded, pure built-in functions. See [Built-in functions](docs/en/14-functions.md).

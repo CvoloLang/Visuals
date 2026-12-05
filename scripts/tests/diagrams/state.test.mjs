@@ -310,3 +310,20 @@ test('filter preserves entries and source order; reverse and swap return indepen
   assert.throws(()=>evaluate({$filter:Array(129).fill(1),as:'item',template:true}),/128/);
   assert.throws(()=>evaluate(op('swap',[],0,0)),/integer/);
 });
+
+
+test('numeric helper contracts and boundaries', async () => {
+  const { evaluateExpression } = await import('../../../packages/visuals/src/index.ts');
+  const op = (operator, ...args) => evaluateExpression('{}', {}, { $op: operator, args });
+  for (const [name,args,expected] of [
+    ['floor',[-1.2],-2],['ceil',[-1.2],-1],['round',[-1.5],-1],['trunc',[-1.9],-1],
+    ['hypot',[3,4],5],['mean',[[2,4,6]],4],['sort',[[3,1,2,1]],[1,1,2,3]],
+    ['range',[-2,2],[-2,-1,0,1]],['range',[2,2],[]],
+    ['clamp',[12,0,10],10],['clamp',[-2,0,10],0],['lerp',[20,100,0.25],40],
+    ['lerp',[100,20,1],20]
+  ]) assert.deepEqual(op(name,...args),expected);
+  for (const [name,args] of [
+    ['range',[0,129]],['range',[3,2]],['range',[0.5,3]],['mean',[[]]],['sort',[[1,'2']]],
+    ['clamp',[0,3,2]],['lerp',[0,1,2]],['floor',['2']],['hypot',[1]]
+  ]) assert.throws(()=>op(name,...args));
+});

@@ -15,5 +15,6 @@
 11. [Styles](11-styles.md)
 12. [Animation](12-animation.md)
 13. [Charts](13-charts.md)
+14. [Built-in functions](14-functions.md)
 
 The book follows the current source implementation. Additional chapters are added as they are written and verified.

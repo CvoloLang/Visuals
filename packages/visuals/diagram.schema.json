@@ -632,7 +632,17 @@
                 "cos",
                 "sqrt",
                 "abs",
-                "pow"
+                "pow",
+                "floor",
+                "ceil",
+                "round",
+                "trunc",
+                "mean",
+                "sort",
+                "range",
+                "hypot",
+                "clamp",
+                "lerp"
               ]
             },
             "args": {
@@ -660,7 +670,13 @@
                       "sin",
                       "cos",
                       "sqrt",
-                      "abs"
+                      "abs",
+                      "floor",
+                      "ceil",
+                      "round",
+                      "trunc",
+                      "mean",
+                      "sort"
                     ]
                   }
                 }
@@ -697,7 +713,9 @@
                       "at",
                       "field",
                       "bitNot",
-                      "pow"
+                      "pow",
+                      "range",
+                      "hypot"
                     ]
                   }
                 }
@@ -723,7 +741,9 @@
                       "bitXor",
                       "shiftLeft",
                       "shiftRight",
-                      "linspace"
+                      "linspace",
+                      "clamp",
+                      "lerp"
                     ]
                   }
                 }

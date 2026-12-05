@@ -10,7 +10,7 @@ shared.ServiceRegistry.register(services);
 type Ast = { $type: string; [key: string]: any };
 type Model = Record<string, any>;
 const operators: Record<string,string> = { '+':'add','-':'sub','*':'mul','/':'div','%':'mod','==':'eq','!=':'ne','<':'lt','<=':'lte','>':'gt','>=':'gte' };
-const calls = new Set(['sin','cos','sqrt','abs','pow','min','max','linspace','sum','length','at','slice','reverse','swap','bitAnd','bitOr','bitXor','bitNot','shiftLeft','shiftRight']);
+const calls = new Set(['sin','cos','sqrt','abs','pow','min','max','linspace','sum','length','at','slice','reverse','swap','bitAnd','bitOr','bitXor','bitNot','shiftLeft','shiftRight','floor','ceil','round','trunc','mean','sort','range','hypot','clamp','lerp']);
 const op = (name: string, ...args: unknown[]) => ({ $op: name, args });
 function fail(node: Ast, message: string): never {
     const start = node.$cstNode?.range.start;

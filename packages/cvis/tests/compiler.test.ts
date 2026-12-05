@@ -561,3 +561,19 @@ test('chart entry declarations reject invalid kinds, duplicate IDs and mixed dat
         'chart gantt plot { interval "A" { start = 0; } }'
     ]) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'));
 });
+
+
+test('numeric helpers compose with computed collections and geometry', () => {
+    const model = compileVisuals(`diagram "Helpers" {
+        slider progress = 50 in 0..100;
+        val sequence = range(0, 5);
+        val ordered = sort([9, 2, 1, 2]);
+        val result = lerp(20, 100, clamp(progress / 100, 0, 1));
+        metric { code = formatNumber(result); }
+    }`);
+    const source = JSON.stringify(model);
+    assert.deepEqual(evaluateExpression(source,{},{$ref:'sequence'}),[0,1,2,3,4]);
+    assert.deepEqual(evaluateExpression(source,{},{$ref:'ordered'}),[1,2,2,9]);
+    assert.equal(evaluateExpression(source,{progress:25},{$ref:'result'}),40);
+    assert.match(renderDiagramSvg(source),/>60<\/text>/);
+});

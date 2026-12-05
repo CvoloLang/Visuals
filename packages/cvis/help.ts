@@ -4,6 +4,16 @@ export interface HelpEntry {
 }
 
 export const builtinHelp: Record<string, HelpEntry> = {
+    floor: {signature:'floor(value)',description:'Rounds toward negative infinity.'},
+    ceil: {signature:'ceil(value)',description:'Rounds toward positive infinity.'},
+    round: {signature:'round(value)',description:'Rounds to the nearest integer; ties toward positive infinity.'},
+    trunc: {signature:'trunc(value)',description:'Truncates toward zero.'},
+    mean: {signature:'mean(values)',description:'Arithmetic mean of 1–128 numeric entries.'},
+    sort: {signature:'sort(values)',description:'Returns an ascending numeric copy of at most 128 entries.'},
+    range: {signature:'range(start, end)',description:'Generates consecutive integers in [start, end), at most 128.'},
+    hypot: {signature:'hypot(x, y)',description:'Returns the Euclidean length of a two-dimensional vector.'},
+    clamp: {signature:'clamp(value, min, max)',description:'Bounds a number to an inclusive interval.'},
+    lerp: {signature:'lerp(start, end, fraction)',description:'Interpolates between two numbers with fraction in 0–1.'},
     sin: {signature:'sin(angle)',description:'Returns the sine of an angle in radians.'},
     cos: {signature:'cos(angle)',description:'Returns the cosine of an angle in radians.'},
     sqrt: {signature:'sqrt(value)',description:'Returns the square root of a nonnegative number.'},

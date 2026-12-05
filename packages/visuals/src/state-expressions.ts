@@ -131,6 +131,45 @@ export function resolveOperation(operator: unknown, values: unknown[]): unknown 
       const end = integer(values[2], start, collection.length);
       return collection.slice(start, end);
     }
+    case 'range': {
+      arity(values, 2);
+      const start = integer(values[0], -Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
+      const end = integer(values[1], start, Number.MAX_SAFE_INTEGER);
+      if (end - start > 128) fail('range requires at most 128 items');
+      return Array.from({ length: end - start }, (_, index) => start + index);
+    }
+    case 'clamp':
+    case 'lerp': {
+      arity(values, 3);
+      const first = number(values[0]), second = number(values[1]), third = number(values[2]);
+      if (operator === 'clamp') {
+        if (second > third) fail('clamp requires increasing or equal bounds');
+        return Math.min(third, Math.max(second, first));
+      }
+      if (third < 0 || third > 1) fail('lerp requires a fraction between 0 and 1');
+      if (third === 0) return first;
+      if (third === 1) return second;
+      return number(first * (1 - third) + second * third);
+    }
+    case 'mean':
+    case 'sort': {
+      arity(values, 1);
+      const collection = list(values[0]);
+      if (collection.length > 128) fail(operator + ' requires at most 128 items');
+      const numbers = collection.map(number);
+      if (operator === 'sort') return numbers.sort((a, b) => a - b);
+      if (!numbers.length) fail('mean requires a nonempty array');
+      return number(numbers.reduce((total, value) => total + value / numbers.length, 0));
+    }
+    case 'floor':
+    case 'ceil':
+    case 'round':
+    case 'trunc': {
+      arity(values, 1);
+      const value = number(values[0]);
+      return number(operator === 'floor' ? Math.floor(value) : operator === 'ceil' ? Math.ceil(value) :
+        operator === 'round' ? Math.round(value) : Math.trunc(value));
+    }
     case 'linspace': {
       arity(values, 3);
       const start = number(values[0]), end = number(values[1]);
@@ -169,6 +208,7 @@ export function resolveOperation(operator: unknown, values: unknown[]): unknown 
     case 'sub': return number(left - right);
     case 'mul': return number(left * right);
     case 'pow': return number(left ** right);
+    case 'hypot': return number(Math.hypot(left, right));
     case 'div': return number(left / right);
     case 'mod': return number(left % right);
     case 'min': return Math.min(left, right);
