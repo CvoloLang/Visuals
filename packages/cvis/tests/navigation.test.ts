@@ -98,3 +98,13 @@ test('indexed map parameters have distinct reference and rename identities', () 
     assert.ok(edits.every(edit => doc.textDocument.getText(edit.range) === 'position'));
     assert.throws(() => provider.rename(doc,{...params,newName:'item'}),/conflict/);
 });
+
+test('component navigation distinguishes parameters and repeated local names', () => {
+    const source = 'diagram "Test" { val amount = 9; component A(amount) { row { node input { code = formatNumber(amount); } node output; input.right -> output.left; } } component B() { row { node input; node output; input.right -> output.left; } } row { use A first(amount); use B second(); first.output.right -> second.input.left; } }';
+    const doc = document(source);
+    assert.equal(resolveSymbol(doc,source.indexOf('amount); }'))?.selection.offset,source.indexOf('amount) {'));
+    assert.equal(resolveSymbol(doc,source.indexOf('A first'))?.selection.offset,source.indexOf('A(amount'));
+    assert.equal(resolveSymbol(doc,source.lastIndexOf('output.right'))?.selection.offset,source.indexOf('output;'));
+    assert.equal(resolveSymbol(doc,source.lastIndexOf('input.left'))?.selection.offset,source.indexOf('input;',source.indexOf('component B')));
+    assert.equal(resolveSymbol(doc,source.indexOf('first.output'))?.selection.offset,source.indexOf('first(amount'));
+});
