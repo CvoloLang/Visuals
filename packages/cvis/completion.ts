@@ -2,7 +2,7 @@ import { DefaultCompletionProvider, type LangiumServices } from 'langium/lsp';
 import type { LangiumDocument } from 'langium';
 import { CompletionItemKind, type CompletionParams, type CompletionList, type CancellationToken } from 'vscode-languageserver';
 import { builtinHelp, propertyHelp, helpMarkdown } from './help.ts';
-import schema from '@cvolo/visuals/schema.json';
+import schema from '@cvolo/visuals/schema.json' with { type: 'json' };
 
 const kinds = new Set(['canvas','row','column','group','grid','node','text','metric','math','rect','circle','line','chart']);
 const elementFields: Record<string,string[]> = {
