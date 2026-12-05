@@ -37,7 +37,7 @@ Series      = "series" [ ID ] STRING [ ":" ID ] "{" { Property } "}" ;
 Slice       = "slice" [ ID ] STRING [ ":" ID ] "{" { Property } "}" ;
 Interval    = "interval" [ ID ] STRING [ ":" ID ] "{" { Property } "}" ;
 Connection  = Endpoint "->" Endpoint (";" | "{" { Property } "}") ;
-Endpoint    = ID "." ("top" | "right" | "bottom" | "left") ;
+Endpoint    = ID { "." ID } "." ("top" | "right" | "bottom" | "left") ;
 Action      = "action" ID STRING [ "hidden" ] [ "when" Expr ]
               "{" { Update } "}" ;
 Update      = ID ("=" | "+=" | "-=") Expr ";"
@@ -69,7 +69,7 @@ Arrays use comma-separated expressions without a trailing comma. Objects use sem
 
 Controls and computed data share a declaration namespace. Styles, components and actions have separate namespaces. Declarations within a namespace must be unique. The compiler collects names before lowering; forward references are supported. Expression references are resolved in the order: active lambda parameters, component argument bindings, controls, computed data. Function calls use the built-in function set instead of ordinary variable resolution.
 
-Lambda parameters cannot duplicate one another or shadow controls or enclosing lambda parameters. Component parameters bind authored expressions evaluated in the caller's lexical context. Visual IDs do not introduce expression variables. The root of a component is anonymous; named descendants and nested instances use qualified instance IDs. Local connection names refer only to the component's own static local names. Explicit ID properties inside ordinary component elements are forbidden. Recursion and invalid local endpoints are rejected.
+Lambda parameters cannot duplicate one another or shadow controls or enclosing lambda parameters. Component parameters bind authored expressions evaluated in the caller's lexical context. Visual IDs do not introduce expression variables. The root of a component is anonymous; named descendants and nested instances use qualified instance IDs. Local connection paths start in the component's static local namespace and may traverse nested instances. Explicit ID properties inside ordinary component elements are forbidden. Recursion and invalid local endpoints are rejected.
 
 ## 16.5. Lowering and evaluation
 

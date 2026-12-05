@@ -51,7 +51,7 @@ An explicit id property on an ordinary element within a component is forbidden. 
 
 An internal connection refers to a named descendant or nested instance in the same component, using its local name and one of the four supported sides. Forward references are allowed. The compiler resolves both endpoints into qualified model identifiers, preserving each instance's independent connections. Connection properties can use component arguments. References to names outside the component or to undeclared local names are rejected even when the component is unused.
 
-The current grammar does not allow qualified paths in endpoint syntax. External connections can target the instance root where its kind supports an ID, but cannot directly address its internal nodes by a dotted path.
+Qualified endpoint paths traverse nested component instances, for example `first.output.right -> second.input.left;`. Each intermediate segment names an instance, not an ordinary layout element. The last segment identifies the target. Paths inside a component are relative to that component; diagram-level paths are relative to the diagram.
 
 ## 10.5. Composition
 

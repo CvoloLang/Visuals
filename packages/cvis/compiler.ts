@@ -35,6 +35,7 @@ export function compileVisuals(source: string): Model {
     const model: Model = { title: root.title };
     const edges: Model[] = [];
     const components = new Map<string, Ast>();
+    const componentNames = new Map<string, Map<string, Ast>>();
     let expanded = 0;
     const styleDimensions = new Map<string, Model>();
     for (const member of root.members as Ast[]) {
@@ -233,12 +234,12 @@ export function compileVisuals(source: string): Model {
         if (validated.has(component.name)) return;
         visiting.add(component.name);
         if (component.body.name) fail(component.body,'Component root must not declare an ID; use the instance name');
-        const localIds = new Set<string>();
+        const localIds = new Map<string, Ast>();
         const localEdges: Ast[] = [];
         function visit(node: Ast) {
             if (node.name) {
                 if (localIds.has(node.name)) fail(node,'Duplicate element ' + node.name);
-                localIds.add(node.name);
+                localIds.set(node.name,node);
             }
             for (const item of node.members ?? []) {
                 if (item.$type === 'Connection') localEdges.push(item);
@@ -246,7 +247,7 @@ export function compileVisuals(source: string): Model {
                 if (item.$type === 'Element') visit(item);
                 if (item.$type === 'Instance') {
                     if (localIds.has(item.name)) fail(item,'Duplicate element ' + item.name);
-                    localIds.add(item.name);
+                    localIds.set(item.name,item);
                     const nested = components.get(item.component);
                     if (!nested) fail(item,'Unknown component ' + item.component);
                     if (nested.parameters.length !== item.arguments.length) fail(item,'Component ' + item.component + ' expects ' + nested.parameters.length + ' arguments');
@@ -257,9 +258,18 @@ export function compileVisuals(source: string): Model {
             }
         }
         visit(component.body);
+        componentNames.set(component.name,localIds);
         for (const edge of localEdges) {
             for (const endpoint of [edge.from,edge.to]) {
-                if (!localIds.has(endpoint.name)) fail(endpoint,'Unknown local element ' + endpoint.name);
+                let scopeNames = localIds;
+                const parts = endpoint.name.split('.');
+                for (let i = 0; i < parts.length; i++) {
+                    const target = scopeNames.get(parts[i]);
+                    if (!target) fail(endpoint,'Unknown local element ' + endpoint.name);
+                    if (i === parts.length - 1) break;
+                    if (target.$type !== 'Instance') fail(endpoint,'Expected component instance in endpoint ' + endpoint.name);
+                    scopeNames = componentNames.get(target.component)!;
+                }
             }
         }
         visiting.delete(component.name);

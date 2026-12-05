@@ -577,3 +577,27 @@ test('numeric helpers compose with computed collections and geometry', () => {
     assert.equal(evaluateExpression(source,{progress:25},{$ref:'result'}),40);
     assert.match(renderDiagramSvg(source),/>60<\/text>/);
 });
+
+test('qualified endpoints connect nested component instances', () => {
+    const model = compileVisuals(`diagram "Pipeline chain" {
+        component Stage() { row { node input "Input"; node output "Output"; input.right -> output.left; } }
+        component Chain() { column { use Stage first(); use Stage second(); first.output.bottom -> second.input.top; } }
+        column {
+            use Chain chainA();
+            use Chain chainB();
+            chainA.second.output.bottom -> chainB.first.input.top;
+        }
+    }`);
+    assert.ok(model.edges.some(edge=>edge.from==='chainA.first.output' && edge.to==='chainA.second.input'));
+    assert.ok(model.edges.some(edge=>edge.from==='chainA.second.output' && edge.to==='chainB.first.input'));
+    assert.equal(model.edges.length,7);
+    assert.match(renderDiagramSvg(JSON.stringify(model)),/Output/);
+});
+
+test('qualified endpoints reject missing descendants and non-instance path segments', () => {
+    for (const body of [
+        'component Stage() { row { node a; } } component Invalid() { row { use Stage stage(); node b; stage.missing.right -> b.left; } } node;',
+        'component Invalid() { row { node a; node b; a.missing.right -> b.left; } } node;',
+        'component Stage() { row { node a; } } row { use Stage stage(); node b; stage.missing.right -> b.left; }'
+    ]) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'));
+});
