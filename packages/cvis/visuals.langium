@@ -59,15 +59,21 @@ NamedArgument:
     name=PropertyName ':' value=Expression;
 
 ElementMember:
-    Property | Element | Instance | Connection | Series;
+    Property | Element | Instance | Connection | Series | Slice | Interval;
 
 Series:
-    'series' label=STRING '{' properties+=Property* '}';
+    'series' (name=ID)? label=STRING (':' style=ID)? '{' properties+=Property* '}';
+
+Slice:
+    'slice' (name=ID)? label=STRING (':' style=ID)? '{' properties+=Property* '}';
+
+Interval:
+    'interval' (name=ID)? label=STRING (':' style=ID)? '{' properties+=Property* '}';
 
 Property:
     name=PropertyName '=' value=Expression ';';
 
-PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'string' | 'boolean' | 'append' | 'remove' | 'control' | 'hidden' | 'motion' | 'slider' | 'number' | 'toggle' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields' | ElementKind;
+PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'string' | 'boolean' | 'append' | 'remove' | 'control' | 'hidden' | 'motion' | 'slice' | 'interval' | 'slider' | 'number' | 'toggle' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields' | ElementKind;
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');
@@ -126,8 +132,10 @@ Primary infers Expression:
     {infer BooleanLiteral} value=('true' | 'false') |
     {infer ObjectLiteral} '{' properties+=Property* '}' |
     {infer ArrayLiteral} '[' (items+=Expression (',' items+=Expression)*)? ']' |
-    {infer ReferenceOrCall} name=ID (called?='(' (arguments+=Expression (',' arguments+=Expression)*)? ')')? |
+    {infer ReferenceOrCall} name=CallableName (called?='(' (arguments+=Expression (',' arguments+=Expression)*)? ')')? |
     '(' Expression ')';
+
+CallableName returns string: ID | 'slice';
 
 hidden terminal WS: /\s+/;
 hidden terminal LINE_COMMENT: /\/\/[^\r\n]*/;

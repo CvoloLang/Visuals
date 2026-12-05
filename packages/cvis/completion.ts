@@ -55,6 +55,8 @@ export function propertiesFor(block: Block): string[] {
     }
     if (block.kind === 'inline-style') return Object.keys(schema.$defs.style.properties);
     if (block.kind === 'series') return ['values','styleRef','style'];
+    if (block.kind === 'slice') return ['value','styleRef','style'];
+    if (block.kind === 'interval') return ['start','end','styleRef','style'];
     if (block.kind === 'style') return ['width','height',...Object.keys(schema.$defs.style.properties)];
     if (Object.hasOwn(elementFields,block.kind)) {
         const fields = elementFields[block.kind];

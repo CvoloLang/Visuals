@@ -540,3 +540,24 @@ test('motion declarations retain validation and reject duplicate declarations', 
         ['motion = [{kind = "move"; from = "a"; to = "b";}]; row { node a; node b; }',/source must leave/]
     ] as const) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'),error);
 });
+
+
+test('chart entries support explicit identities, styles, slices and intervals', () => {
+    const pie = compileVisuals('diagram "Distribution" { slider used = 4 in 1..9; style Used { fill = "#64748b"; } chart donut allocation { slice occupied "Used": Used { value = used; } slice free "Free" { value = 10-used; } } }');
+    assert.deepEqual(pie.body.slices.map(x=>x.id),['occupied','free']);
+    assert.equal(pie.body.slices[0].styleRef,'Used');
+    assert.notEqual(renderDiagramSvg(JSON.stringify(pie)),renderDiagramSvg(JSON.stringify(pie),'light',{used:7}));
+    const gantt = compileVisuals('diagram "Schedule" { chart gantt schedule { interval build "Build" { start = 0; end = 3; } interval testTask "Test" { start = 3; end = 5; } } }');
+    assert.equal(gantt.body.intervals[1].id,'testTask');
+    const line = compileVisuals('diagram "Line" { chart line plot { xValues = [0,1]; series signal "Signal" { values = slice([2,3,4],0,2); } } }');
+    assert.equal(line.body.series[0].id,'signal');
+});
+
+test('chart entry declarations reject invalid kinds, duplicate IDs and mixed data forms', () => {
+    for (const body of [
+        'chart pie plot { series "A" { values = [1]; } }',
+        'chart pie plot { slice a "A" { value = 1; } slice a "B" { value = 2; } }',
+        'chart pie plot { slices = []; slice "A" { value = 1; } }',
+        'chart gantt plot { interval "A" { start = 0; } }'
+    ]) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'));
+});

@@ -111,3 +111,7 @@ Outside a canvas, `rect(80,40)` supplies width and height and `circle(40)` suppl
 ## Motion and playback
 
 A diagram-level `motion = expression;` declares arrival effects (move, copy, swap, reveal, flow). The expression produces an array of model effect objects. Use step controls with playback or sliders with rate for playback. See [Animation](docs/en/12-animation.md). Motion timing and easing remain engine-defined; no arbitrary keyframe scripting is provided.
+
+## Chart entries
+
+Use `series signal "Signal" { values = ...; }`, `slice used "Used" { value = ...; }`, and `interval task "Task" { start = 0; end = 3; }`. IDs are optional and an optional `: Style` applies named paint. See [Charts](docs/en/13-charts.md).

@@ -6,7 +6,7 @@ import type { AstNode } from 'langium';
 export class VisualsFormatter extends AbstractFormatter {
     protected override format(node: AstNode): void {
         const formatter = this.getNodeFormatter(node);
-        if (['Diagram','Style','Element','Series','Action','Connection','ObjectLiteral','Component','ControlDeclaration'].includes(node.$type)) {
+        if (['Diagram','Style','Element','Series','Slice','Interval','Action','Connection','ObjectLiteral','Component','ControlDeclaration'].includes(node.$type)) {
             const open = formatter.keyword('{');
             const close = formatter.keyword('}');
             open.prepend(Formatting.newLine());

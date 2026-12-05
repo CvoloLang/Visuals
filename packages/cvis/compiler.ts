@@ -186,15 +186,26 @@ export function compileVisuals(source: string): Model {
             if (Object.hasOwn(result,argument.name)) fail(argument,'Duplicate geometry argument ' + argument.name);
             result[argument.name] = expr(argument.value,new Set(),bindings);
         }
-        const children: Model[] = [], series: Model[] = [];
+        const children: Model[] = [], series: Model[] = [], slices: Model[] = [], intervals: Model[] = [];
         for (const item of node.members as Ast[]) {
             if (item.$type === 'Property') properties([item],result,bindings);
             else if (item.$type === 'Element') children.push(element(item,node.kind,bindings,undefined,scope));
             else if (item.$type === 'Instance') children.push(instance(item,node.kind,bindings,scope));
             else if (item.$type === 'Connection') connection(item,bindings,scope);
-            else if (item.$type === 'Series') {
-                const entry = { id:'s'+series.length, label:item.label };
-                properties(item.properties,entry,bindings); series.push(entry);
+            else if (['Series','Slice','Interval'].includes(item.$type)) {
+                const [key, entries, prefix] = item.$type === 'Series' ? ['series',series,'s'] as const :
+                    item.$type === 'Slice' ? ['slices',slices,'p'] as const : ['intervals',intervals,'i'] as const;
+                if (node.kind !== 'chart' || !(key === 'series' ? ['line','area','bar','scatter'] : key === 'slices' ? ['pie','donut'] : ['timeline','gantt']).includes(node.variant)) {
+                    fail(item,'Invalid ' + key + ' declaration for element kind');
+                }
+                const entry: Model = { id:item.name ?? prefix+entries.length, label:item.label };
+                if (item.style) {
+                    if (!styles.has(item.style)) fail(item,'Unknown style ' + item.style);
+                    entry.styleRef = item.style;
+                }
+                properties(item.properties,entry,bindings);
+                if (entries.some(existing => existing.id === entry.id)) fail(item,'Duplicate chart entry ' + entry.id);
+                entries.push(entry);
             }
         }
         if (node.style) {
@@ -206,9 +217,10 @@ export function compileVisuals(source: string): Model {
             if (Object.hasOwn(result,'children')) fail(node,'Cannot combine children property with nested elements');
             result.children = children;
         }
-        if (series.length) {
-            if (Object.hasOwn(result,'series')) fail(node,'Cannot combine series property with series declarations');
-            result.series = series;
+        for (const [key,entries] of [['series',series],['slices',slices],['intervals',intervals]] as const) {
+            if (!entries.length) continue;
+            if (Object.hasOwn(result,key)) fail(node,'Cannot combine ' + key + ' property with ' + key + ' declarations');
+            result[key] = entries;
         }
         if (Array.isArray(result.points)) result.points = result.points.map((point: any) => Array.isArray(point) && point.length === 2 ? {x:point[0],y:point[1]} : point);
         return result;

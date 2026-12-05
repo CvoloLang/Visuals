@@ -1,0 +1,24 @@
+diagram "Allocation"
+{
+    slider used = 40 in 10..90 step 10;
+
+    style Occupied
+    {
+        fill = "#0d9488";
+    }
+
+    chart donut allocation
+    {
+        holeRatio = 0.6;
+
+        slice occupied "Used": Occupied
+        {
+            value = used;
+        }
+
+        slice available "Free"
+        {
+            value = 100 - used;
+        }
+    }
+}
