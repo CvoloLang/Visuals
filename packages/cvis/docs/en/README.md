@@ -17,5 +17,6 @@
 13. [Charts](13-charts.md)
 14. [Built-in functions](14-functions.md)
 15. [Tooling](15-tooling.md)
+16. [Language specification](16-specification.md)
 
-The book follows the current source implementation. Additional chapters are added as they are written and verified.
+The book follows the current source implementation. All sixteen chapters are present; the executable grammar and renderer remain authoritative.
