@@ -1,0 +1,28 @@
+diagram "Reusable pipeline"
+{
+    slider count = 10 in 0..20;
+
+    component Pipeline(value)
+    {
+        row
+        {
+            node input "Input"
+            {
+                code = formatNumber(value);
+            }
+
+            node output "Output"
+            {
+                code = formatNumber(value * 2);
+            }
+
+            input.right -> output.left;
+        }
+    }
+
+    column
+    {
+        use Pipeline first(count);
+        use Pipeline second(count + 5);
+    }
+}

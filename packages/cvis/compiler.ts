@@ -127,16 +127,17 @@ export function compileVisuals(source: string): Model {
         (model.styles ??= Object.create(null))[member.name] = definition;
     }
 
-    function connection(node: Ast) {
-        const edge = { from:node.from.name, to:node.to.name, fromSide:node.from.side, toSide:node.to.side, arrow:true };
-        properties(node.properties,edge);
+    function connection(node: Ast, bindings = new Map<string, unknown>(), scope?: string) {
+        const qualify = (name: string) => scope ? scope + '.' + name : name;
+        const edge = { from:qualify(node.from.name), to:qualify(node.to.name), fromSide:node.from.side, toSide:node.to.side, arrow:true };
+        properties(node.properties,edge,bindings);
         edges.push(edge);
     }
     function element(node: Ast, parent?: string, bindings = new Map<string, unknown>(), instanceId?: string, scope?: string): Model {
         if (++expanded > 60) fail(node,'Component expansion exceeds 60 elements');
         const result: Model = { kind:node.kind === 'memoryLayout' ? 'memory-layout' : node.kind };
         if (instanceId && node.name) fail(node,'Component root must not declare an ID; use the instance name');
-        const id = instanceId ?? node.name;
+        const id = instanceId ?? (node.name && scope ? scope + '.' + node.name : node.name);
         if (id) {
             if (ids.has(id)) fail(node,'Duplicate element ' + id);
             ids.add(id); result.id = id;
@@ -170,7 +171,7 @@ export function compileVisuals(source: string): Model {
             if (item.$type === 'Property') properties([item],result,bindings);
             else if (item.$type === 'Element') children.push(element(item,node.kind,bindings,undefined,scope));
             else if (item.$type === 'Instance') children.push(instance(item,node.kind,bindings,scope));
-            else if (item.$type === 'Connection') connection(item);
+            else if (item.$type === 'Connection') connection(item,bindings,scope);
             else if (item.$type === 'Series') {
                 const entry = { id:'s'+series.length, label:item.label };
                 properties(item.properties,entry,bindings); series.push(entry);
@@ -199,13 +200,21 @@ export function compileVisuals(source: string): Model {
     function validateComponent(component: Ast) {
         if (validated.has(component.name)) return;
         visiting.add(component.name);
+        if (component.body.name) fail(component.body,'Component root must not declare an ID; use the instance name');
+        const localIds = new Set<string>();
+        const localEdges: Ast[] = [];
         function visit(node: Ast) {
-            if (node.name && node.$type === 'Element') fail(node,'Named elements inside components are not supported');
+            if (node.name) {
+                if (localIds.has(node.name)) fail(node,'Duplicate element ' + node.name);
+                localIds.add(node.name);
+            }
             for (const item of node.members ?? []) {
-                if (item.$type === 'Connection') fail(item,'Internal connections are not supported');
+                if (item.$type === 'Connection') localEdges.push(item);
                 if (item.$type === 'Property' && item.name === 'id') fail(item,'Component IDs are assigned by the instance');
                 if (item.$type === 'Element') visit(item);
                 if (item.$type === 'Instance') {
+                    if (localIds.has(item.name)) fail(item,'Duplicate element ' + item.name);
+                    localIds.add(item.name);
                     const nested = components.get(item.component);
                     if (!nested) fail(item,'Unknown component ' + item.component);
                     if (nested.parameters.length !== item.arguments.length) fail(item,'Component ' + item.component + ' expects ' + nested.parameters.length + ' arguments');
@@ -216,6 +225,11 @@ export function compileVisuals(source: string): Model {
             }
         }
         visit(component.body);
+        for (const edge of localEdges) {
+            for (const endpoint of [edge.from,edge.to]) {
+                if (!localIds.has(endpoint.name)) fail(endpoint,'Unknown local element ' + endpoint.name);
+            }
+        }
         visiting.delete(component.name);
         validated.add(component.name);
     }

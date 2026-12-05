@@ -113,7 +113,7 @@ test('component expansion rejects invalid declarations and instances', () => {
         ['component Card(x,x) { node; } use Card item(1,2);', /Duplicate component parameter/],
         ['component Card(x) { node; } use Card item();', /expects 1 arguments/],
         ['use Missing item();', /Unknown component/],
-        ['component Card() { node internal; } use Card item();', /Named elements/],
+        ['component Card() { node internal; } use Card item();', /Component root must not declare an ID/],
         ['component Card() { column { use Card recursive(); } } use Card item();', /Recursive component dependency/],
         ['component Card() { node; } row { use Card item(); use Card item(); }', /Duplicate element/]
     ] as const) assert.throws(() => compileVisuals('diagram "Test" { '+body+' }'),error);
@@ -452,4 +452,29 @@ test('named geometry rejects duplicate, mixed and unsupported arguments', () => 
         'rect(width: 80, height: 40) { width = 60; }',
         'rect(x: 0, y: 0, width: 80, height: 40);'
     ]) assert.throws(()=>compileVisuals('diagram "Invalid" { '+body+' }'));
+});
+
+
+test('component-local elements and connections expand independently per instance', () => {
+    const model = compileVisuals(`diagram "Pipeline" {
+        component Pipeline(value) {
+            row {
+                node input { title = formatNumber(value); }
+                node output { title = formatNumber(value * 2); }
+                input.right -> output.left;
+            }
+        }
+        column { use Pipeline first(2); use Pipeline second(4); }
+    }`);
+    assert.deepEqual(model.edges.map(edge => [edge.from,edge.to]),[['first.input','first.output'],['second.input','second.output']]);
+    assert.deepEqual(model.body.children[0].children.map(child=>child.id),['first.input','first.output']);
+    assert.match(renderDiagramSvg(JSON.stringify(model)),/first.input/);
+});
+
+test('component local names and endpoints are validated even in unused declarations', () => {
+    for (const [body,error] of [
+        ['component Pair() { row { node a; node a; } } node;',/Duplicate element/],
+        ['component Pair() { row { node a; a.right -> outside.left; } } node outside;',/Unknown local element/],
+        ['component Pair() { row { node a; use Card a(); } } component Card() { node; } node;',/Duplicate element/]
+    ] as const) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'),error);
 });

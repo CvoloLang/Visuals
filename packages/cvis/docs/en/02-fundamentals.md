@@ -101,7 +101,7 @@ diagram "Composition"
 }
 ```
 
-Each instance receives its own ID. Nested instances are qualified with the enclosing instance ID: primary.first, primary.second, secondary.first and secondary.second. These are generated model IDs, not expressions or currently supported connection syntax. Ordinary elements in component bodies must still be anonymous. Internal connections are not yet supported. Direct and indirect recursive component dependencies are rejected, including unused declarations. Expansion remains bounded.
+Each instance receives its own ID. Nested instances are qualified with the enclosing instance ID: primary.first, primary.second, secondary.first and secondary.second. These are generated model IDs, not expressions or currently supported connection syntax. Named descendants and internal connections use the enclosing instance scope. The root remains anonymous. Direct and indirect recursive component dependencies are rejected, including unused declarations. Expansion remains bounded.
 
 Do not combine explicit children or series properties with the corresponding nested declarations. This would make the intended structure ambiguous and is rejected.
 
