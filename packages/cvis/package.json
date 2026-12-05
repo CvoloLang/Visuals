@@ -15,12 +15,13 @@
     "langium": "3.3.1",
     "smol-toml": "1.9.1",
     "vscode-languageserver": "9.0.1",
-    "@cvolo/visuals": "file:../visuals"
+    "@cvolo/visuals": "0.1.0"
   },
   "devDependencies": {
     "langium-cli": "3.3.0",
     "tsx": "4.20.6",
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "@cvolo/visuals": "file:../visuals"
   },
   "version": "0.1.0",
   "description": "Compiler and language server for CVIS interactive diagrams.",

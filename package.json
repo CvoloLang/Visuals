@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "test": "npm run diagrams:test && npm run visuals:package:test && npm run language:test",
+    "test": "npm run diagrams:test && npm run visuals:package:test && npm run language:test && npm run cvis:package:test",
     "check": "tsc -p packages/visuals/tsconfig.json && npm test",
     "build": "npm run visuals:build && npm run language:generate",
     "diagrams:test": "node --experimental-strip-types --test \"scripts/tests/diagrams/*.test.mjs\"",
@@ -19,7 +19,8 @@
     "dev": "npm run visuals:build && npm run language:generate && svelte-kit sync && vite dev",
     "preview": "vite preview",
     "playground:build": "npm run visuals:build && npm run language:generate && svelte-kit sync && vite build",
-    "playground:test": "playwright test --config scripts/tests/browser/standalone.config.mjs"
+    "playground:test": "playwright test --config scripts/tests/browser/standalone.config.mjs",
+    "cvis:package:test": "node scripts/tests/package/cvis-package.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
