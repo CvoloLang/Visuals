@@ -30,7 +30,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./lsp": "./dist/lsp.js",
+    "./lsp": {
+      "types": "./dist/lsp.d.ts",
+      "import": "./dist/lsp.js"
+    },
     "./browser/compiler": "./browser/compiler.js",
     "./browser/language": "./browser/language.js",
     "./grammar.json": "./syntaxes/visuals.tmLanguage.json"

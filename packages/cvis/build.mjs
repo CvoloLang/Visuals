@@ -17,3 +17,5 @@ await build({
 });
 mkdirSync(new URL('dist/',import.meta.url),{recursive:true});
 copyFileSync(new URL('index.d.ts',import.meta.url),new URL('dist/index.d.ts',import.meta.url));
+
+copyFileSync(new URL('lsp.d.ts',import.meta.url),new URL('dist/lsp.d.ts',import.meta.url));

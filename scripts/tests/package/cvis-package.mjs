@@ -13,7 +13,8 @@ function run(args,cwd) {
 }
 try {
   const engine = JSON.parse(run(['pack','--json','--pack-destination',temp],join(root,'packages/visuals')))[0];
-  const cvis = JSON.parse(run(['pack','--json','--pack-destination',temp],join(root,'packages/cvis')))[0];
+  run(['run','build'],join(root,'packages/cvis'));
+  const cvis = JSON.parse(run(['pack','--ignore-scripts','--json','--pack-destination',temp],join(root,'packages/cvis')))[0];
   for (const path of ['dist/index.js','dist/index.d.ts','dist/lsp.js','browser/compiler.js','browser/language.js','syntaxes/visuals.tmLanguage.json']) {
     assert.ok(cvis.files.some(file=>file.path === path),path);
   }
@@ -36,6 +37,15 @@ for (const path of ['@cvolo/cvis/browser/compiler','@cvolo/cvis/browser/language
 }
 `);
   execFileSync(process.execPath,['smoke.mjs'],{cwd:temp,stdio:'inherit'});
+  writeFileSync(join(temp,'smoke.ts'), `
+import { compileVisuals, exportVisuals, type VisualsModel } from '@cvolo/cvis';
+import { createVisualsServices, startVisualsServer } from '@cvolo/cvis/lsp';
+const model: VisualsModel = compileVisuals('diagram "Test" { node; }');
+const svg: string = exportVisuals('diagram "Test" { node; }','svg');
+const services = createVisualsServices();
+void [model,svg,services.shared,services.services,startVisualsServer];
+`);
+  execFileSync(process.execPath,[join(root,'node_modules/typescript/bin/tsc'),'--strict','--skipLibCheck','--noEmit','--target','ES2022','--module','NodeNext','smoke.ts'],{cwd:temp,stdio:'inherit'});
   console.log('CVIS package: standalone installation and public exports verified.');
 } finally {
   rmSync(temp,{recursive:true,force:true});
