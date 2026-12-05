@@ -190,3 +190,31 @@ test('list declarations and operations preserve engine validation', () => {
         'list values: number = []; val values = 2; node;'
     ]) assert.throws(() => compileVisuals('diagram "Invalid" { '+body+' }'));
 });
+
+
+test('indexed map and bracket access lower to bounded runtime operations', () => {
+    const model = compileVisuals(`diagram "Indexed" {
+        list values: number = [10,20,30];
+        column {
+            metric { code = formatNumber(values[1]); }
+            row { children = values.map((item, position) => {
+                kind = "node";
+                id = concat("slot-", position);
+                title = concat(position, ": ", item);
+            }); }
+        }
+    }`);
+    assert.deepEqual(model.body.children[0].code.value,{$op:'at',args:[{$var:'values'},1]});
+    assert.equal(model.body.children[1].children.index,'position');
+    const source = JSON.stringify(model);
+    assert.match(renderDiagramSvg(source),/1: 20/);
+    assert.match(renderDiagramSvg(source,'light',{values:[40,50,60]}),/1: 50/);
+    assert.throws(() => renderDiagramSvg(source,'light',{values:[10]}),/integer between/);
+});
+
+test('indexing composes with maps and rejects duplicate parameters and invalid indices', () => {
+    const model = compileVisuals('diagram "Index" { metric { code = formatNumber([[1,2],[3,4]][1][0]); } }');
+    assert.match(renderDiagramSvg(JSON.stringify(model)),/>3<\/text>/);
+    assert.throws(() => compileVisuals('diagram "Bad" { metric { code = formatNumber([1][2]); } }'),/integer between/);
+    assert.throws(() => compileVisuals('diagram "Bad" { row { children = [1].map((x,x) => { kind = "node"; }); } }'),/Duplicate map parameter/);
+});

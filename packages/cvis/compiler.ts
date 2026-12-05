@@ -70,9 +70,15 @@ export function compileVisuals(source: string): Model {
             case 'LogicalNot': return op('not',next(node.operand));
             case 'ConditionalExpression': return { $if:next(node.condition), then:next(node.yes), else:next(node.no) };
             case 'Negation': return node.operand.$type === 'NumberLiteral' ? -node.operand.value : op('sub',0,next(node.operand));
-            case 'MapExpression':
+            case 'IndexExpression': return op('at',next(node.source),next(node.index));
+            case 'MapExpression': {
                 if (bindings.size) fail(node,'Map expressions inside components are not supported yet');
-                return { $map:next(node.source), as:node.parameter, template:expr(node.body,new Set([...locals,node.parameter]),bindings) };
+                if (node.indexParameter === node.parameter) fail(node,'Duplicate map parameter');
+                const names = [node.parameter,...(node.indexParameter ? [node.indexParameter] : [])];
+                const result: Model = { $map:next(node.source), as:node.parameter, template:expr(node.body,new Set([...locals,...names]),bindings) };
+                if (node.indexParameter) result.index = node.indexParameter;
+                return result;
+            }
             case 'ReferenceOrCall':
                 if (node.called && node.name === 'concat') return { $concat:node.arguments.map(next) };
                 if (node.called && node.name === 'formatNumber') {

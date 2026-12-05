@@ -80,3 +80,21 @@ test('list references and action targets resolve to the same declaration', () =>
     const edits = new VisualsRenameProvider().rename(doc,{...params,newName:'items'})!.changes![doc.textDocument.uri];
     assert.equal(edits.length,3);
 });
+
+
+test('indexed map parameters have distinct reference and rename identities', () => {
+    const source = 'diagram "Index" { row { children = [10,20].map((item, position) => { kind = "node"; title = concat(item, position); }); } }';
+    const doc = document(source);
+    const item = resolveSymbol(doc,source.lastIndexOf('item'));
+    const position = resolveSymbol(doc,source.lastIndexOf('position'));
+    assert.equal(item?.selection.offset,source.indexOf('item'));
+    assert.equal(position?.selection.offset,source.indexOf('position'));
+    const params = {textDocument:{uri:doc.textDocument.uri},position:doc.textDocument.positionAt(source.lastIndexOf('position'))};
+    const references = new VisualsReferencesProvider().findReferences(doc,{...params,context:{includeDeclaration:true}});
+    assert.equal(references.length,2);
+    const provider = new VisualsRenameProvider();
+    const edits = provider.rename(doc,{...params,newName:'ordinal'})!.changes![doc.textDocument.uri];
+    assert.equal(edits.length,2);
+    assert.ok(edits.every(edit => doc.textDocument.getText(edit.range) === 'position'));
+    assert.throws(() => provider.rename(doc,{...params,newName:'item'}),/conflict/);
+});

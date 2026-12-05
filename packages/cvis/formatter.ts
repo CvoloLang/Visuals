@@ -20,6 +20,9 @@ export class VisualsFormatter extends AbstractFormatter {
         if (['Element','ReferenceOrCall','MapExpression','Component','Instance'].includes(node.$type)) {
             formatter.keyword('(').prepend(Formatting.noSpace());
         }
+        if (node.$type === 'IndexExpression') {
+            formatter.keyword('[').prepend(Formatting.noSpace());
+        }
         if (node.$type === 'Binary') {
             formatter.keywords('+','-','*','/','%').surround(Formatting.oneSpace());
         }

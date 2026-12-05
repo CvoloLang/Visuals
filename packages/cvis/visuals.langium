@@ -102,7 +102,10 @@ Unary infers Expression:
     {infer Negation} '-' operand=Unary | {infer LogicalNot} '!' operand=Unary | Postfix;
 
 Postfix infers Expression:
-    Primary ({infer MapExpression.source=current} '.' 'map' '(' parameter=ID '=>' body=Expression ')')*;
+    Primary (
+        {infer IndexExpression.source=current} '[' index=Expression ']' |
+        {infer MapExpression.source=current} '.' 'map' '(' (parameter=ID | '(' parameter=ID ',' indexParameter=ID ')') '=>' body=Expression ')'
+    )*;
 
 Primary infers Expression:
     {infer NumberLiteral} value=NUMBER |

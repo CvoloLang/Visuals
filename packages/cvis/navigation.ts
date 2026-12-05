@@ -4,7 +4,7 @@ import type { DefinitionParams, HoverParams, LocationLink, Hover, ReferenceParam
 import { compileVisuals } from './compiler.ts';
 import { builtinHelp, propertyHelp, keywordHelp, helpMarkdown } from './help.ts';
 
-type SymbolNode = AstNode & { name?: string; called?: boolean; parameter?: string; style?: string; target?: string; body?: AstNode };
+type SymbolNode = AstNode & { name?: string; called?: boolean; parameter?: string; indexParameter?: string; style?: string; target?: string; body?: AstNode };
 
 function field(node: AstNode, property: string) {
     return GrammarUtils.findNodeForProperty(node.$cstNode, property);
@@ -28,8 +28,8 @@ export function resolveSymbol(document: LangiumDocument, offset: number) {
     if (node.$type === 'ReferenceOrCall' && !node.called && matches('name')) {
         let child: AstNode = node;
         for (let parent = node.$container as SymbolNode | undefined; parent; child = parent, parent = parent.$container as SymbolNode | undefined) {
-            if (parent.$type === 'MapExpression' && parent.parameter === node.name && parent.body === child) {
-                target = parent; property = 'parameter'; break;
+            if (parent.$type === 'MapExpression' && parent.body === child && (parent.parameter === node.name || parent.indexParameter === node.name)) {
+                target = parent; property = parent.parameter === node.name ? 'parameter' : 'indexParameter'; break;
             }
         }
         target ??= all.find(item => ['Slider','Toggle','ListControl','Constant'].includes(item.$type) && item.name === node.name);
@@ -42,10 +42,11 @@ export function resolveSymbol(document: LangiumDocument, offset: number) {
     }
     if (!target && ['Slider','Toggle','ListControl','Constant','Style','Element'].includes(node.$type) && matches('name')) target = node;
     if (!target && node.$type === 'MapExpression' && matches('parameter')) { target = node; property = 'parameter'; }
+    if (!target && node.$type === 'MapExpression' && matches('indexParameter')) { target = node; property = 'indexParameter'; }
     if (!target) return undefined;
     const selection = field(target,property);
     if (!selection) return undefined;
-    return {target,selection,origin:leaf.range,name:property === 'parameter' ? target.parameter : target.name};
+    return {target,selection,origin:leaf.range,name:selection.text};
 }
 
 export class VisualsDefinitionProvider {
@@ -94,7 +95,7 @@ function occurrences(document: LangiumDocument) {
     const result: NonNullable<ReturnType<typeof resolveSymbol>>[] = [];
     const seen = new Set<number>();
     for (const node of nodes) {
-        for (const key of ['name','parameter','style','target']) {
+        for (const key of ['name','parameter','indexParameter','style','target']) {
             const location = field(node,key);
             if (!location || seen.has(location.offset)) continue;
             const symbol = resolveSymbol(document,location.offset);
@@ -110,7 +111,7 @@ export class VisualsReferencesProvider {
     findReferences(document: LangiumDocument, params: ReferenceParams): Location[] {
         const symbol = resolveSymbol(document,document.textDocument.offsetAt(params.position));
         if (!symbol) return [];
-        return occurrences(document).filter(item => item.target === symbol.target &&
+        return occurrences(document).filter(item => item.selection.offset === symbol.selection.offset &&
             (params.context.includeDeclaration || item.origin.start.line !== symbol.selection.range.start.line ||
              item.origin.start.character !== symbol.selection.range.start.character))
             .map(item => ({uri:document.textDocument.uri,range:item.origin}));
@@ -135,10 +136,11 @@ export class VisualsRenameProvider {
         if (!/^[A-Za-z_][A-Za-z_0-9]*$/.test(name)) throw new Error('Expected a valid identifier');
         // Conservatively reject names used by other value declarations or
         // lambda parameters. This prevents capture in either direction.
+        if (symbol.target.$type === 'MapExpression' && [symbol.target.parameter,symbol.target.indexParameter].some(parameter => parameter === name && parameter !== symbol.name)) throw new Error('Name would conflict with another value or parameter');
         if (nodes.some(node => node !== symbol.target &&
             ((['Slider','Toggle','ListControl','Constant'].includes(node.$type) && node.name === name) ||
-             (node.$type === 'MapExpression' && node.parameter === name)))) throw new Error('Name would conflict with another value or parameter');
-        const edits = occurrences(document).filter(item => item.target === symbol.target).map(item => ({range:item.origin,newText:name}));
+             (node.$type === 'MapExpression' && (node.parameter === name || node.indexParameter === name))))) throw new Error('Name would conflict with another value or parameter');
+        const edits = occurrences(document).filter(item => item.selection.offset === symbol.selection.offset).map(item => ({range:item.origin,newText:name}));
         const text = document.textDocument;
         let updated = text.getText();
         for (const edit of [...edits].sort((a,b) => text.offsetAt(b.range.start)-text.offsetAt(a.range.start))) {

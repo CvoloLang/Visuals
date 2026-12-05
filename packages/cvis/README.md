@@ -67,3 +67,7 @@ diagram "Memory"
 `list values: number = [10,20] capacity 4;` declares bounded mutable state. Item types are `number`, `string` and `boolean`. Capacity defaults to 32 and must be between 1 and 128. Initial values must be literal data accepted by the renderer. Actions can append a value, remove an item by zero-based index, remove the last item, replace the list or reset it. Use conditions to guard empty or full collections. All actions retain the renderer's transactional validation.
 
 See [queue.cvis](examples/queue.cvis) for a complete example.
+
+## Indexed expressions
+
+Use `values[index]` for zero-based array access; it has the same bounds checking as `at(values, index)`. Indexing may be chained. Use `values.map((item, position) => expression)` to access both an item and its zero-based index. The original one-parameter form remains valid. Index-derived IDs identify positions, not persistent item identities; use explicit stable IDs for animations tracking items across reordering.

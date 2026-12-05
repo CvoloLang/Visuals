@@ -2,7 +2,7 @@ import { GrammarUtils, type AstNode } from 'langium';
 import { AbstractSemanticTokenProvider, AbstractInlayHintProvider, type SemanticTokenAcceptor, type InlayHintAcceptor } from 'langium/lsp';
 import { builtinHelp } from './help.ts';
 
-type VisualNode = AstNode & {name?:string; called?:boolean; parameters?:string[]; arguments?:AstNode[]; component?:string; parameter?:string; body?:AstNode; members?:VisualNode[]};
+type VisualNode = AstNode & {name?:string; called?:boolean; parameters?:string[]; arguments?:AstNode[]; component?:string; parameter?:string; indexParameter?:string; body?:AstNode; members?:VisualNode[]};
 
 function rootOf(node: VisualNode): VisualNode {
     while (node.$container) node = node.$container as VisualNode;
@@ -12,10 +12,10 @@ function rootOf(node: VisualNode): VisualNode {
 function valueKind(node: VisualNode): {type:string; modifier?:string} | undefined {
     let child: AstNode = node;
     for (let parent = node.$container as VisualNode | undefined; parent; child = parent, parent = parent.$container as VisualNode | undefined) {
-        if (parent.$type === 'MapExpression' && parent.body === child && parent.parameter === node.name) return {type:'parameter'};
+        if (parent.$type === 'MapExpression' && parent.body === child && (parent.parameter === node.name || parent.indexParameter === node.name)) return {type:'parameter'};
         if (parent.$type === 'Component' && parent.parameters?.includes(node.name ?? '')) return {type:'parameter',modifier:'readonly'};
     }
-    const declaration = rootOf(node).members?.find(member => ['Constant','Slider','Toggle','ListControl','ListControl'].includes(member.$type) && member.name === node.name);
+    const declaration = rootOf(node).members?.find(member => ['Constant','Slider','Toggle','ListControl'].includes(member.$type) && member.name === node.name);
     if (declaration) return {type:'variable',modifier:declaration.$type === 'Constant' ? 'readonly' : undefined};
     return undefined;
 }
@@ -49,6 +49,7 @@ export class VisualsSemanticTokenProvider extends AbstractSemanticTokenProvider 
                 break;
             case 'MapExpression':
                 mark('parameter','parameter','declaration');
+                mark('indexParameter','parameter','declaration');
                 break;
             case 'ReferenceOrCall':
                 if (node.called && Object.hasOwn(builtinHelp,node.name ?? '')) mark('name','function','defaultLibrary');
