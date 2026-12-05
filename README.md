@@ -43,3 +43,17 @@ Open the local URL printed by Vite. Use `npm run playground:build` to build the 
 ## GitHub Pages
 
 Enable **Settings → Pages → Build and deployment → Source → GitHub Actions**. The Deploy Playground workflow publishes the static SvelteKit build after a successful Visuals CI run on main, or when dispatched manually. The Pages base path is supplied by configure-pages; no backend is required. Availability and access control depend on the repository visibility and organization plan. Do not deploy private content to a publicly accessible Pages site.
+
+## Package releases
+
+The packages share a version during early development. A manual **Package release** workflow run creates tested archives without publishing a release. A matching `v<version>` tag creates a GitHub prerelease with both archives and SHA-256 checksums after the full checks pass.
+
+For local packaging, run `npm ci`, `npm run language:setup`, `npm run check` and `npm run release:pack`. The output directory is `release/` and must be empty before packing.
+
+Install both archives together in a separate application:
+
+```sh
+npm install ./cvolo-visuals-0.1.0.tgz ./cvolo-cvis-0.1.0.tgz
+```
+
+The archive distribution does not require npm registry publication. Packages remain private; access to GitHub release assets follows repository permissions. Do not commit authentication tokens or use private asset URLs as unauthenticated package dependencies.
