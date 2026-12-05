@@ -1,0 +1,47 @@
+{
+  "name": "cvolo-visuals",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "npm run diagrams:test && npm run visuals:package:test && npm run language:test",
+    "check": "tsc -p packages/visuals/tsconfig.json && npm test",
+    "build": "npm run visuals:build && npm run language:generate",
+    "diagrams:test": "node --experimental-strip-types --test \"scripts/tests/diagrams/*.test.mjs\"",
+    "diagrams:export": "node --experimental-strip-types scripts/export-diagrams.mjs",
+    "diagrams:html": "node --experimental-strip-types scripts/export-diagram-html.mjs",
+    "visuals:build": "npm --prefix packages/visuals run build",
+    "visuals:package:test": "node scripts/tests/package/visuals-package.mjs",
+    "visuals:benchmark": "node --experimental-strip-types scripts/benchmark-visuals.mjs",
+    "language:setup": "npm --prefix experiments/visuals-language install --ignore-scripts --no-audit --no-fund",
+    "language:test": "npm --prefix experiments/visuals-language test",
+    "language:generate": "npm --prefix experiments/visuals-language run generate && npm --prefix experiments/visuals-language run bundle:browser"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.70.3",
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^22.18.0",
+    "ajv": "8.20.0",
+    "svelte": "^5.57.1",
+    "svelte-check": "^4.3.3",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.6"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^0.575.0",
+    "@shikijs/monaco": "4.5.0",
+    "bits-ui": "^2.16.1",
+    "i18next": "^26.4.2",
+    "marked": "^18.0.14",
+    "monaco-editor": "0.52.2",
+    "shiki": "^4.5.0",
+    "smol-toml": "1.9.1"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

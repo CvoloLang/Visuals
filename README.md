@@ -1,0 +1,31 @@
+# Visuals
+
+Framework-independent declarative interactive 2D visualizations and CVIS, a language for authoring them.
+
+## Packages
+
+- [Visuals Engine](packages/visuals/README.md) — render diagrams, charts, geometry, formulas and interactive state to SVG and HTML.
+- [CVIS](experiments/visuals-language/README.md) — compiler, CLI, Langium language server and browser workers.
+- [Examples](examples/diagrams/README.md) and [CVIS examples](experiments/visuals-language/examples/).
+- [English authoring guide](src/content/main/en/authoring/03-visuals/) and [Russian authoring guide](src/content/main/ru/authoring/03-visuals/).
+
+## Development
+
+Requires Node.js 22.12 or later.
+
+```sh
+npm ci
+npm run language:setup
+npm run check
+npm run build
+```
+
+Compile a CVIS example:
+
+```sh
+npm --prefix experiments/visuals-language run compile -- examples/network.cvis json
+```
+
+The renderer can be packed locally with `npm --prefix packages/visuals pack`.
+
+The engine and compiler retain the source layout and filtered commit history from CvoloLang/book. Book-specific browser integration sources are retained during the migration; the standalone browser application is not yet configured. The engine remains dependency-free at runtime. Existing dependency locks and the private package status are retained until the release process is established.

@@ -1,0 +1,13 @@
+node_modules/
+/packages/visuals/dist/
+/experiments/visuals-language/generated/
+/experiments/visuals-language/syntaxes/
+/experiments/visuals-language/browser/
+/experiments/visuals-language/package-lock.json
+*.tgz
+/test-results/
+/playwright-report/
+.svelte-kit/
+.env
+.env.*
+!.env.example
