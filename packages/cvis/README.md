@@ -61,3 +61,9 @@ diagram "Memory"
     }
 }
 ```
+
+## Interactive lists
+
+`list values: number = [10,20] capacity 4;` declares bounded mutable state. Item types are `number`, `string` and `boolean`. Capacity defaults to 32 and must be between 1 and 128. Initial values must be literal data accepted by the renderer. Actions can append a value, remove an item by zero-based index, remove the last item, replace the list or reset it. Use conditions to guard empty or full collections. All actions retain the renderer's transactional validation.
+
+See [queue.cvis](examples/queue.cvis) for a complete example.

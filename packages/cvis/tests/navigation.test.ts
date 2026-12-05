@@ -67,3 +67,16 @@ test('hover documents built-in functions, properties and keywords without matchi
     assert.match(JSON.stringify(hover(source.indexOf('slider')+1)),/interactive numeric control/);
     assert.equal(hover(source.indexOf('formatNumber')+2),undefined);
 });
+
+
+test('list references and action targets resolve to the same declaration', () => {
+    const source = 'diagram "Queue" { list values: number = [1]; action pop "Pop" { remove values; } metric { code = formatNumber(length(values)); } }';
+    const doc = document(source);
+    const offset = source.indexOf('values;',source.indexOf('remove'));
+    const symbol = resolveSymbol(doc,offset);
+    assert.equal(symbol?.target.$type,'ListControl');
+    assert.equal(symbol?.selection.offset,source.indexOf('values'));
+    const params = {textDocument:{uri:doc.textDocument.uri},position:doc.textDocument.positionAt(offset)};
+    const edits = new VisualsRenameProvider().rename(doc,{...params,newName:'items'})!.changes![doc.textDocument.uri];
+    assert.equal(edits.length,3);
+});

@@ -15,7 +15,7 @@ function valueKind(node: VisualNode): {type:string; modifier?:string} | undefine
         if (parent.$type === 'MapExpression' && parent.body === child && parent.parameter === node.name) return {type:'parameter'};
         if (parent.$type === 'Component' && parent.parameters?.includes(node.name ?? '')) return {type:'parameter',modifier:'readonly'};
     }
-    const declaration = rootOf(node).members?.find(member => ['Constant','Slider','Toggle'].includes(member.$type) && member.name === node.name);
+    const declaration = rootOf(node).members?.find(member => ['Constant','Slider','Toggle','ListControl','ListControl'].includes(member.$type) && member.name === node.name);
     if (declaration) return {type:'variable',modifier:declaration.$type === 'Constant' ? 'readonly' : undefined};
     return undefined;
 }
@@ -40,7 +40,7 @@ export class VisualsSemanticTokenProvider extends AbstractSemanticTokenProvider 
             case 'Constant':
                 mark('name','variable',['declaration','readonly']);
                 break;
-            case 'Slider': case 'Toggle': case 'Element': case 'Style': case 'Action':
+            case 'Slider': case 'Toggle': case 'ListControl': case 'Element': case 'Style': case 'Action':
                 mark('name','variable','declaration');
                 if (node.$type === 'Element') mark('style','variable');
                 break;

@@ -43,7 +43,7 @@ export function compileVisuals(source: string): Model {
             if (new Set(member.parameters).size !== member.parameters.length) fail(member,'Duplicate component parameter');
             components.set(member.name,member);
         }
-        const target = (member.$type === 'Slider' || member.$type === 'Toggle') ? controls : member.$type === 'Constant' ? constants : member.$type === 'Style' ? styles : member.$type === 'Action' ? actions : undefined;
+        const target = (['Slider','Toggle','ListControl'].includes(member.$type)) ? controls : member.$type === 'Constant' ? constants : member.$type === 'Style' ? styles : member.$type === 'Action' ? actions : undefined;
         if (!target) continue;
         if (target.has(member.name) || ((target === controls || target === constants) && (controls.has(member.name) || constants.has(member.name)))) fail(member,'Duplicate declaration ' + member.name);
         target.add(member.name);
@@ -206,9 +206,16 @@ export function compileVisuals(source: string): Model {
             }
             case 'Toggle':
                 (model.controls ??= []).push({kind:'toggle',id:member.name,label:member.name,default:member.initial === 'true'}); break;
+            case 'ListControl': {
+                const list: Model = {kind:'list',id:member.name,label:member.name,itemType:member.itemType,default:expr(member.initial)};
+                if (member.capacity !== undefined) list.maxLength = member.capacity;
+                (model.controls ??= []).push(list); break;
+            }
             case 'Action': {
                 const action: Model = {id:member.name,label:member.label,updates:member.updates.map((update: Ast) => {
                     if (!controls.has(update.target)) fail(update,'Unknown action target ' + update.target);
+                    if (update.append) return {target:update.target,op:'append',value:expr(update.value)};
+                    if (update.remove) return {target:update.target,op:'remove',...(update.index ? {index:expr(update.index)} : {})};
                     if (update.reset) return {target:update.target,op:'reset'};
                     if (update.flip) return {target:update.target,op:'toggle'};
                     if (update.increment) return {target:update.target,op:'increment',value:expr(update.increment)};

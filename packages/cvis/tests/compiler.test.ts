@@ -156,3 +156,37 @@ test('mixed structural declarations cannot silently overwrite authored children 
     assert.throws(() => compileVisuals('diagram "Bad" { row { children = []; node; } }'),/Cannot combine children/);
     assert.throws(() => compileVisuals('diagram "Bad" { chart line sample { series = []; series "A" { values = [1,2]; } } }'),/Cannot combine series/);
 });
+
+
+test('typed lists support bounded stack and queue actions', () => {
+    const model = compileVisuals(`diagram "Queue" {
+        list values: number = [10,20] capacity 4;
+        action push "Push" when length(values) < 4 { append values(30); }
+        action dequeue "Dequeue" when length(values) > 0 { remove values(0); }
+        action pop "Pop" when length(values) > 0 { remove values; }
+        action clear "Reset" { reset values; }
+        metric { code = formatNumber(length(values)); }
+    }`);
+    const source = JSON.stringify(model);
+    assert.deepEqual(model.controls[0],{kind:'list',id:'values',label:'values',itemType:'number',default:[10,20],maxLength:4});
+    const initial = {values:[10,20]};
+    const pushed = applyAction(source,initial,'push');
+    assert.deepEqual(pushed.values,[10,20,30]);
+    assert.deepEqual(initial.values,[10,20]);
+    assert.deepEqual(applyAction(source,pushed,'dequeue').values,[20,30]);
+    assert.deepEqual(applyAction(source,pushed,'pop').values,[10,20]);
+    assert.deepEqual(applyAction(source,pushed,'clear').values,[10,20]);
+    assert.throws(() => applyAction(source,{values:[1,2,3,4]},'push'),/disabled/);
+    assert.throws(() => applyAction(source,{values:[]},'pop'),/disabled/);
+    assert.deepEqual(JSON.parse(JSON.stringify(parse(exportVisuals(`diagram "List" { list values: number = [1,2]; metric { code = formatNumber(length(values)); } }`,'toml')))).controls[0].default,[1,2]);
+});
+
+test('list declarations and operations preserve engine validation', () => {
+    for (const body of [
+        'list values: number = ["wrong"]; node;',
+        'list values: boolean = [true,false] capacity 1; node;',
+        'list values: string = [] capacity 129; node;',
+        'slider value = 0 in 0..2; action push "Push" { append value(1); } node;',
+        'list values: number = []; val values = 2; node;'
+    ]) assert.throws(() => compileVisuals('diagram "Invalid" { '+body+' }'));
+});

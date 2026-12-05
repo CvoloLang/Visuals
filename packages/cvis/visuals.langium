@@ -4,7 +4,7 @@ entry Diagram:
     'diagram' title=STRING '{' members+=Member* '}';
 
 Member:
-    Slider | Toggle | Action | Constant | Style | Component | Instance | Element | Connection;
+    Slider | Toggle | ListControl | Action | Constant | Style | Component | Instance | Element | Connection;
 
 Slider:
     'slider' name=ID '=' initial=Expression 'in' minimum=Expression '..' maximum=Expression
@@ -13,6 +13,9 @@ Slider:
 Toggle:
     'toggle' name=ID '=' initial=('true' | 'false') ';';
 
+ListControl:
+    'list' name=ID ':' itemType=('number' | 'string' | 'boolean') '=' initial=Expression ('capacity' capacity=NUMBER)? ';';
+
 Action:
     'action' name=ID label=STRING ('when' condition=Expression)?
     '{' updates+=Update* '}';
@@ -20,7 +23,9 @@ Action:
 Update:
     target=ID ('=' value=Expression | '+=' increment=Expression) ';' |
     reset?='reset' target=ID ';' |
-    flip?='toggle' target=ID ';';
+    flip?='toggle' target=ID ';' |
+    append?='append' target=ID '(' value=Expression ')' ';' |
+    remove?='remove' target=ID ('(' index=Expression ')')? ';';
 
 Constant:
     'val' name=ID '=' value=Expression ';';
@@ -50,7 +55,7 @@ Series:
 Property:
     name=PropertyName '=' value=Expression ';';
 
-PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | ElementKind;
+PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'list' | 'number' | 'string' | 'boolean' | 'append' | 'remove' | ElementKind;
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');

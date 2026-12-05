@@ -26,7 +26,7 @@ export class VisualsFormatter extends AbstractFormatter {
         if (node.$type === 'Negation' || node.$type === 'LogicalNot') {
             formatter.keywords('-','!').append(Formatting.noSpace());
         }
-        if (['ConditionalExpression','Element'].includes(node.$type)) {
+        if (['ConditionalExpression','Element','ListControl'].includes(node.$type)) {
             formatter.keyword(':').surround(Formatting.oneSpace());
         }
     }

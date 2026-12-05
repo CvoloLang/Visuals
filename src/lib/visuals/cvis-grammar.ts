@@ -14,7 +14,7 @@ const contextual = [
     captures: {1:capture('keyword.control.cvis'),3:capture('entity.name.type.cvis'),5:capture('variable.other.definition.cvis')}
   },
   {
-    match: '\\b(val|slider|toggle|action|style)(\\s+)(' + identifier + ')\\b',
+    match: '\\b(val|slider|toggle|list|action|style)(\\s+)(' + identifier + ')\\b',
     captures: {1:capture('keyword.declaration.cvis'),3:capture('variable.other.definition.cvis')}
   },
   {

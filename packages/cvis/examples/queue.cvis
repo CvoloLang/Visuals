@@ -1,0 +1,37 @@
+diagram "Queue"
+{
+    list values: number = [10, 20] capacity 8;
+    slider nextValue = 30 in 0..99;
+
+    action enqueue "Enqueue" when length(values) < 8
+    {
+        append values(nextValue);
+    }
+
+    action dequeue "Dequeue" when length(values) > 0
+    {
+        remove values(0);
+    }
+
+    action resetQueue "Reset"
+    {
+        reset values;
+    }
+
+    column
+    {
+        metric "Count"
+        {
+            code = formatNumber(length(values));
+        }
+
+        row
+        {
+            children = values.map(item => {
+                kind = "node";
+                title = formatNumber(item);
+                width = 60;
+            });
+        }
+    }
+}
