@@ -40,6 +40,7 @@ Use unique figure IDs. A `.dark` ancestor sets the embedded palette. The optiona
 | Function(s) | Contract |
 | --- | --- |
 | `renderDiagramSvg(source, theme?, state?, windows?)` | Render portable SVG. Use light or dark; defaults to light. State overrides validated defaults. |
+| `buildDiagramViews(source, state?, windows?)` | Prepare embedded and portable view geometry together. Each view exposes svg(theme), width, height, title and align. | 
 | `renderDiagramExports(source, state?, windows?)` | Return light/dark SVG from one materialization and measured geometry. |
 | `renderDiagramView(source, state?, windows?)` | Return embedded SVG and title; theme uses CSS variables. |
 | `renderDiagramFigure(source, locale, id, originalSource?, format?)` | Initial HTML figure; locale en/ru, format json/toml for source display. |
@@ -51,7 +52,7 @@ Use unique figure IDs. A `.dark` ancestor sets the embedded palette. The optiona
 | `readNumberGrid`, `resizeNumberGrid`, `transposeNumberGrid` | Validate and manipulate numeric editor grids. |
 | `readMask`, `changeMask`, `maskProjection` | Validate and manipulate bit/block masks. |
 | `prepareCodeHighlights`, `normalizeCode` | Code preparation with an optional host highlighter. |
-| `mergeStyleLibrary`, `resolveNamedStyles`, `readStyles`, `validateStyle` | Validate and resolve styles; host resolves external library references before rendering. |
+| `mergeStyleLibrary`, `resolveNamedStyles`, `readStyles`, `validateStyle`, `styleName` | Validate and resolve styles; host resolves external library references before rendering. `styleName(value, location)` validates an identifier or throws. |
 
 TypeScript declarations describe each helper's arguments and result types, including State, Control, NumberWindows, DiagramAction, SharedScope and editor types. NumberWindows is view-only pagination, not reader state. The public renderer accepts the same source and state in Node and browsers.
 
