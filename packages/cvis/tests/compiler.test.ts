@@ -508,3 +508,35 @@ test('style inheritance rejects missing bases, cycles and duplicate local proper
         ['style A { radius = 2; radius = 3; } node;',/Duplicate/]
     ] as const) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'),error);
 });
+
+
+test('motion declarations expose state-dependent effects and step playback', () => {
+    const model = compileVisuals(`diagram "Flow" {
+        control phase: steps {
+            default = "idle";
+            options = [{ label = "Idle"; value = "idle"; }, { label = "Flow"; value = "flow"; }];
+            playback = { interval = 800; };
+        }
+        motion = phase == "flow" ? [{ kind = "flow"; from = "source"; to = "target"; delay = 100; }] : [];
+        row {
+            gap = 48;
+            node source "Source";
+            node target "Target";
+            source.right -> target.left;
+        }
+    }`);
+    assert.equal(model.controls[0].playback.interval,800);
+    assert.deepEqual(evaluateExpression(JSON.stringify(model),{phase:'idle'},model.motion),[]);
+    assert.deepEqual(evaluateExpression(JSON.stringify(model),{phase:'flow'},model.motion),[{kind:'flow',from:'source',to:'target',delay:100}]);
+    assert.match(renderDiagramFigure(JSON.stringify(model),'en','motion-example'),/data-step-playback/);
+    assert.match(renderDiagramSvg(JSON.stringify(model),'light',{phase:'flow'}),/<polyline /);
+});
+
+test('motion declarations retain validation and reject duplicate declarations', () => {
+    for (const [body,error] of [
+        ['motion = []; motion = []; node;',/Duplicate motion/],
+        ['motion = [{kind = "flow"; from = "a"; to = "b";}]; row { node a; node b; }',/flow requires/],
+        ['motion = [{kind = "copy"; from = "a"; to = "b";}]; node a;',/target/],
+        ['motion = [{kind = "move"; from = "a"; to = "b";}]; row { node a; node b; }',/source must leave/]
+    ] as const) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'),error);
+});

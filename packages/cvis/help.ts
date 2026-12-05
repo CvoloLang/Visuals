@@ -63,6 +63,7 @@ export const propertyHelp: Record<string, string> = {
 export const keywordHelp: Record<string, string> = {
     diagram:'Declares a diagram containing controls, computed values and one root visual.',
     control:'Declares an interactive control with explicit model properties and an optional label.',
+    motion:'Declares an array of arrival effects evaluated for the current state.',
     slider:'Declares an interactive numeric control with an initial value and range.',
     toggle:'Declares an interactive boolean control.',
     list:'Declares a bounded list of numbers, strings or booleans.',

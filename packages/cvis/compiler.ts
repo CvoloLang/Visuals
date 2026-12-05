@@ -302,6 +302,9 @@ export function compileVisuals(source: string): Model {
                 if (member.condition) action.enabledWhen = expr(member.condition);
                 (model.actions ??= []).push(action); break;
             }
+            case 'MotionDeclaration':
+                if (Object.hasOwn(model,'motion')) fail(member,'Duplicate motion declaration');
+                model.motion = expr(member.value); break;
             case 'Constant': (model.data ??= Object.create(null))[member.name] = expr(member.value); break;
             case 'Style': case 'Component': break;
             case 'Instance':

@@ -13,5 +13,6 @@
 9. [Geometry](09-geometry.md)
 10. [Components](10-components.md)
 11. [Styles](11-styles.md)
+12. [Animation](12-animation.md)
 
 The book follows the current source implementation. Additional chapters are added as they are written and verified.

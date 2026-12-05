@@ -1,0 +1,34 @@
+diagram "Data flow"
+{
+    control phase: steps
+    {
+        options = [
+            { label = "Ready"; value = "ready"; },
+            { label = "Transfer"; value = "transfer"; },
+            { label = "Complete"; value = "complete"; }
+        ];
+        default = "ready";
+        playback = { interval = 1000; };
+    }
+
+    motion = phase == "transfer" ? [
+        { kind = "flow"; from = "source"; to = "target"; }
+    ] : [];
+
+    row
+    {
+        gap = 60;
+
+        node source "Source"
+        {
+            code = "42";
+        }
+
+        node target "Target"
+        {
+            code = phase == "complete" ? "42" : "Empty";
+        }
+
+        source.right -> target.left;
+    }
+}

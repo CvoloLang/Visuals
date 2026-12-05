@@ -4,7 +4,10 @@ entry Diagram:
     'diagram' title=STRING '{' members+=Member* '}';
 
 Member:
-    Slider | Toggle | ListControl | ControlDeclaration | Action | Constant | Style | Component | Instance | Element | Connection;
+    Slider | Toggle | ListControl | ControlDeclaration | Action | Constant | Style | Component | Instance | Element | Connection | MotionDeclaration;
+
+MotionDeclaration:
+    'motion' '=' value=Expression ';';
 
 Slider:
     'slider' name=ID '=' initial=Expression 'in' minimum=Expression '..' maximum=Expression
@@ -64,7 +67,7 @@ Series:
 Property:
     name=PropertyName '=' value=Expression ';';
 
-PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'string' | 'boolean' | 'append' | 'remove' | 'control' | 'hidden' | 'slider' | 'number' | 'toggle' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields' | ElementKind;
+PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'string' | 'boolean' | 'append' | 'remove' | 'control' | 'hidden' | 'motion' | 'slider' | 'number' | 'toggle' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields' | ElementKind;
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');

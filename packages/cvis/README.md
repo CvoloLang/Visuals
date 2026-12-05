@@ -107,3 +107,7 @@ Outside a canvas, `rect(80,40)` supplies width and height and `circle(40)` suppl
 ## Style inheritance
 
 `style Derived: Base { radius = 4; }` inherits the base style's paint and dimension defaults. Derived properties replace base properties; element dimensions and inline paint override their respective defaults. Forward references are supported. Unknown bases and cycles are rejected, including unused declarations. The compiler exports flattened named styles without changing the Visuals model. See [Styles](docs/en/11-styles.md).
+
+## Motion and playback
+
+A diagram-level `motion = expression;` declares arrival effects (move, copy, swap, reveal, flow). The expression produces an array of model effect objects. Use step controls with playback or sliders with rate for playback. See [Animation](docs/en/12-animation.md). Motion timing and easing remain engine-defined; no arbitrary keyframe scripting is provided.
