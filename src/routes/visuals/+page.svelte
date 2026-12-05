@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { base } from '$app/paths';
   import WorkspaceSelect from '$lib/visuals/WorkspaceSelect.svelte';
   import Builder from '$lib/visuals/Builder.svelte';
   import SourceEditor from '$lib/visuals/SourceEditor.svelte';
@@ -64,6 +65,12 @@
     dark = document.documentElement.classList.contains('dark');
     if (new URLSearchParams(location.search).get('lang') === 'ru') locale = 'ru';
     try {
+      const cvisSource = sessionStorage.getItem('cvolo-cvis-book-example');
+      if (cvisSource !== null) {
+        sessionStorage.removeItem('cvolo-cvis-book-example');
+        drafts.cvis = cvisSource;
+        format = 'cvis';
+      }
       const incoming = sessionStorage.getItem('cvolo-visuals-import');
       if (incoming) {
         sessionStorage.removeItem('cvolo-visuals-import');
@@ -190,7 +197,7 @@
       <button type="button" class="tool" onclick={resetExample}><RotateCcw class="size-4" /><span>{ru ? 'Пример' : 'Example'}</span></button>
     </div>
     <div class="toolbar-group ml-auto">
-      <a class="tool" href={'https://github.com/CvoloLang/Visuals/blob/main/src/content/main/' + locale + '/authoring/03-visuals/3-21-syntax-reference.md'} target="_blank" rel="noreferrer"><BookOpen class="size-4" /><span>{ru ? 'Справочник' : 'Reference'}</span></a>
+      <a class="tool" href={base + '/docs/' + locale + '/01-introduction/' }><BookOpen class="size-4" /><span>{ru ? 'Книга CVIS' : 'CVIS Book'}</span></a>
       <a class="tool icon-tool" href="https://github.com/CvoloLang/Visuals" target="_blank" rel="noreferrer" aria-label="GitHub"><Github class="size-4" /></a>
       <button type="button" class="tool icon-tool" onclick={toggleTheme} aria-label={ru ? "Переключить тему" : "Toggle theme"}>{#if dark}<Sun class="size-4" />{:else}<Moon class="size-4" />{/if}</button>
       <WorkspaceSelect id="visual-language" label="Language" value={locale} items={[{value:'en',label:'EN'},{value:'ru',label:'RU'}]} onChange={value => { if (value === 'en' || value === 'ru') locale = value; }} />

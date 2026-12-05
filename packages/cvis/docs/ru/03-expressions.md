@@ -62,10 +62,10 @@ diagram "Safe division"
 ```cvis
 diagram "Index"
 {
-    val matrix = [[10, 20], [30, 40]];
+    val samplesMatrix = [[10, 20], [30, 40]];
     metric "Element"
     {
-        code = formatNumber(matrix[1][0]);
+        code = formatNumber(samplesMatrix[1][0]);
     }
 }
 ```

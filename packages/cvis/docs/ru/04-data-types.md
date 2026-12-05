@@ -14,10 +14,10 @@ CVIS описывает данные для движка Visuals. Значени
 diagram "Numbers"
 {
     val radius = 2.5;
-    val area = 3.14159 * radius * radius;
+    val circleArea = 3.14159 * radius * radius;
     metric "Area"
     {
-        code = formatNumber(area, 2);
+        code = formatNumber(circleArea, 2);
     }
 }
 ```
