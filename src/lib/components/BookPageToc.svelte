@@ -208,7 +208,7 @@
       <div bind:this={navContentRef} class="relative border-l border-zinc-200 dark:border-zinc-800">
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute -left-px top-0 z-10 w-px rounded-full bg-violet-500 transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          class="pointer-events-none absolute -left-px top-0 z-10 w-px rounded-full bg-teal-500 transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           style={`height:${indicatorHeight}px; transform:translateY(${indicatorTop}px); opacity:${indicatorVisible ? 1 : 0}`}
         ></span>
 
@@ -218,7 +218,7 @@
             data-toc-id={item.id}
             aria-current={primaryId === item.id ? 'location' : undefined}
             class={activeSet.has(item.id)
-              ? 'block py-1.5 text-[13px] leading-5 text-violet-600 transition-colors duration-200 dark:text-violet-400'
+              ? 'block py-1.5 text-[13px] leading-5 text-teal-600 transition-colors duration-200 dark:text-teal-400'
               : 'block py-1.5 text-[13px] leading-5 text-zinc-500 transition-colors duration-200 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'}
             style={`padding-left:${0.75 + Math.max(0, item.level - 2) * 0.8}rem`}
           >{item.title}</a>

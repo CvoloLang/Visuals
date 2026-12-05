@@ -186,7 +186,7 @@
 <main class="workspace" class:dragging>
   <div class="workspace-toolbar">
     <div class="flex min-w-0 items-center gap-2">
-      <FileCode class="size-5 shrink-0 text-violet-500" />
+      <FileCode class="size-5 shrink-0 text-teal-500" />
       <h1 class="whitespace-nowrap font-semibold">{ru ? 'Редактор схем' : 'Visuals Playground'}</h1>
     </div>
     <div class="toolbar-group">
@@ -219,7 +219,7 @@
     <section class="editor-pane" bind:this={editorPane}>
       <div class="pane-heading editor-toolbar">
         <div class="flex items-center gap-2">
-          <FileCode class="size-4 text-violet-500" />
+          <FileCode class="size-4 text-teal-500" />
           <span class="font-mono text-xs">diagram.{format}</span>
         </div>
         <div class="toolbar-group ml-auto">
@@ -260,8 +260,8 @@
 </main>
 
 <style>
-  .workspace { display: flex; flex-direction: column; height: calc(100dvh - var(--header-h)); min-height: 0; width: 100%; color: var(--work-fg); background: var(--work-bg); --work-bg: #f4f4f5; --work-panel: #fff; --work-fg: #27272a; --work-border: #e4e4e7; --work-hover: #e4e4e7; --work-active: #ede9fe; }
-  :global(.dark) .workspace { --work-bg: #09090b; --work-panel: #101014; --work-fg: #e4e4e7; --work-border: #27272a; --work-hover: #27272a; --work-active: #2e1065; }
+  .workspace { display: flex; flex-direction: column; height: calc(100dvh - var(--header-h)); min-height: 0; width: 100%; color: var(--work-fg); background: var(--work-bg); --work-bg: #f4f4f5; --work-panel: #fff; --work-fg: #27272a; --work-border: #e4e4e7; --work-hover: #e4e4e7; --work-active: var(--brand-selected); }
+  :global(.dark) .workspace { --work-bg: #09090b; --work-panel: var(--brand-code-surface); --work-fg: #e4e4e7; --work-border: #27272a; --work-hover: #27272a; --work-active: var(--brand-selected); }
   .workspace-toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--work-border); background: var(--work-panel); flex-shrink: 0; }
   .toolbar-group { display: flex; align-items: center; gap: 4px; }
   .toolbar-divider { width: 1px; height: 20px; background: var(--work-border); margin: 0 4px; }
@@ -282,7 +282,7 @@
   .preview-scroll :global(.book-diagram) { max-width: 100%; }
   .pane-message { margin: 0; padding: 8px 12px; border-top: 1px solid var(--work-border); font-size: 12px; }
   .splitter { background: var(--work-border); cursor: col-resize; touch-action: none; position: relative; }
-  .splitter:hover, .splitter:focus-visible, .dragging .splitter { background: #8b5cf6; }
+  .splitter:hover, .splitter:focus-visible, .dragging .splitter { background: var(--brand-accent); }
   .dragging { user-select: none; cursor: col-resize; }
   @media (max-width: 900px) {
     .workspace { height: auto; min-height: calc(100dvh - var(--header-h)); }

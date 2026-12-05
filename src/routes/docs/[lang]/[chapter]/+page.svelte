@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
-  import { BookOpen, Github, Moon, Sun, Languages, Search, ChevronRight, Menu } from '@lucide/svelte';
+  import { Github, Moon, Sun, Languages, Search, ChevronRight, Menu } from '@lucide/svelte';
   import PageToc from '$lib/components/BookPageToc.svelte';
   import '$lib/book.css';
   import { enhanceDiagrams } from '@cvolo/visuals/client';
@@ -76,7 +76,7 @@
 <header class="book-header">
   <div class="book-header-inner">
     <button class="mobile-menu" type="button" onclick={() => menu = !menu} aria-label={ru?'Оглавление':'Contents'} aria-expanded={menu}><Menu size={18}/></button>
-    <a class="book-brand" href={base+'/docs/'+data.lang+'/01-introduction/'}><span class="brand-symbol"><BookOpen size={19}/></span><strong>CVIS</strong><span class="brand-tag">DOCS</span></a>
+    <a class="book-brand" href={base+'/docs/'+data.lang+'/01-introduction/'}><span class="brand-symbol"><svg viewBox="0 0 32 32" width="24" height="24" fill="none" aria-hidden="true"><path d="M7 24 16 7 25 24 16 19Z M16 7V19 M7 24H25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><strong>CVIS</strong><span class="brand-tag">DOCS</span></a>
     <a class="header-book" href={base+'/docs/'+data.lang+'/01-introduction/'}>{ru?'Книга':'Book'}</a>
     <a class="header-book" href={base+'/visuals/?lang='+data.lang}>Playground</a>
     <div class="header-spacer"></div>

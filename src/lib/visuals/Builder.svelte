@@ -76,7 +76,7 @@
 
 <section data-visual-builder class="structure">
   <div class="intro">
-    <Info size={15} class="shrink-0 text-violet-500" />
+    <Info size={15} class="shrink-0 text-teal-500" />
     <p>{ru ? 'Выберите элемент в дереве, измените его свойства или добавьте новый. Код и схема обновятся автоматически.' : 'Select an element to edit its properties, or insert a new one. Code and preview update automatically.'}</p>
   </div>
   <div class="section">
