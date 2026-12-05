@@ -50,7 +50,7 @@ Series:
 Property:
     name=PropertyName '=' value=Expression ';';
 
-PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | ElementKind;
+PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | ElementKind;
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');
