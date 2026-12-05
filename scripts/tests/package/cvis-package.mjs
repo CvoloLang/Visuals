@@ -21,7 +21,11 @@ try {
   writeFileSync(join(temp,'package.json'),JSON.stringify({private:true,type:'module'}));
   run(['install','--ignore-scripts','--no-audit','--no-fund','--package-lock=false',join(temp,engine.filename),join(temp,cvis.filename)],temp);
   const installed = JSON.parse(readFileSync(join(temp,'node_modules/@cvolo/cvis/package.json'),'utf8'));
-  assert.equal(installed.dependencies['@cvolo/visuals'],'0.1.0');
+  const installedEngine = JSON.parse(readFileSync(join(temp,'node_modules/@cvolo/visuals/package.json'),'utf8'));
+  assert.equal(installed.version, cvis.version);
+  assert.equal(installedEngine.version, engine.version);
+  assert.equal(installed.version, installedEngine.version);
+  assert.equal(installed.dependencies['@cvolo/visuals'], installedEngine.version);
   writeFileSync(join(temp,'smoke.mjs'), `
 import assert from 'node:assert/strict';
 import { compileVisuals, exportVisuals } from '@cvolo/cvis';
