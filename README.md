@@ -39,3 +39,7 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. Use `npm run playground:build` to build the static site and `npm run preview` to serve it locally.
+
+## GitHub Pages
+
+Enable **Settings → Pages → Build and deployment → Source → GitHub Actions**. The Deploy Playground workflow publishes the static SvelteKit build after a successful Visuals CI run on main, or when dispatched manually. The Pages base path is supplied by configure-pages; no backend is required. Availability and access control depend on the repository visibility and organization plan. Do not deploy private content to a publicly accessible Pages site.
