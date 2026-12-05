@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Figure source viewer: preserve authored CVIS Markdown independently of compiled runtime JSON, including safe HTML escaping.
+- Existing JSON and TOML source display remains unchanged.
+
 ## 0.2.0
 
 - CVIS: collection filtering, indexed transforms, field access, numeric and bitwise helpers, explicit controls and hidden actions.

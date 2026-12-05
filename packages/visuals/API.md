@@ -43,7 +43,7 @@ Use unique figure IDs. A `.dark` ancestor sets the embedded palette. The optiona
 | `buildDiagramViews(source, state?, windows?)` | Prepare embedded and portable view geometry together. Each view exposes svg(theme), width, height, title and align. | 
 | `renderDiagramExports(source, state?, windows?)` | Return light/dark SVG from one materialization and measured geometry. |
 | `renderDiagramView(source, state?, windows?)` | Return embedded SVG and title; theme uses CSS variables. |
-| `renderDiagramFigure(source, locale, id, originalSource?, format?)` | Initial HTML figure; locale en/ru, format json/toml for source display. |
+| `renderDiagramFigure(source, locale, id, originalSource?, format?)` | Initial HTML figure; locale en/ru, format json/toml/cvis for source display (source must still be the compiled JSON model). |
 | `getControls`, `getState`, `getVariants`, `getControlAvailability` | Read validated definitions, defaults/overrides, finite choice combinations and visibility/enabled conditions. |
 | `evaluateExpression`, `materializeDiagram` | Evaluate an expression or resolve an authored document with bounded state; materialized JSON is internal render data, not authored source. |
 | `getActions`, `isActionEnabled`, `applyAction` | Inspect actions and calculate a validated transactional state update. |
