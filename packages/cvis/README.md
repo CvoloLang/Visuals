@@ -103,3 +103,7 @@ Outside a canvas, `rect(80,40)` supplies width and height and `circle(40)` suppl
 ## Named geometry arguments
 
 `canvas(width: 240, height: 160)` and `rect box(x: 10, y: 20, width: 80, height: 40)` accept named geometry properties. Positional forms remain valid; do not mix positional and named arguments or repeat properties in the body. See [Geometry](docs/en/09-geometry.md).
+
+## Style inheritance
+
+`style Derived: Base { radius = 4; }` inherits the base style's paint and dimension defaults. Derived properties replace base properties; element dimensions and inline paint override their respective defaults. Forward references are supported. Unknown bases and cycles are rejected, including unused declarations. The compiler exports flattened named styles without changing the Visuals model. See [Styles](docs/en/11-styles.md).

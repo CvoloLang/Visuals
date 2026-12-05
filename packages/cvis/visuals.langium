@@ -37,7 +37,7 @@ Constant:
     'val' name=ID '=' value=Expression ';';
 
 Style:
-    'style' name=ID '{' properties+=Property* '}';
+    'style' name=ID (':' baseStyle=ID)? '{' properties+=Property* '}';
 
 Component:
     'component' name=ID '(' (parameters+=ID (',' parameters+=ID)*)? ')'

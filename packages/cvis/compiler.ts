@@ -110,13 +110,33 @@ export function compileVisuals(source: string): Model {
             target[p.name] = expr(p.value,new Set(),bindings);
         }
     }
-    // DSL styles can supply dimensions, but the renderer's named styles
-    // contain paint properties only. Collect definitions before lowering
-    // elements so forward style references behave identically.
-    for (const member of root.members as Ast[]) {
-        if (member.$type !== 'Style') continue;
-        const definition: Model = {};
-        properties(member.properties,definition);
+    // Flatten style inheritance before exporting the existing paint-only model.
+    // Dimensions remain element defaults rather than renderer paint properties.
+    const styleDeclarations = new Map<string, Ast>(
+        (root.members as Ast[]).filter(member => member.$type === 'Style').map(member => [member.name,member])
+    );
+    const resolvedStyles = new Map<string, Model>();
+    const activeStyles = new Set<string>();
+    function resolveStyle(member: Ast): Model {
+        const cached = resolvedStyles.get(member.name);
+        if (cached) return cached;
+        if (activeStyles.has(member.name)) fail(member,'Recursive style dependency ' + member.name);
+        if (activeStyles.size >= 64) fail(member,'Style dependency depth exceeds 64');
+        activeStyles.add(member.name);
+        const own: Model = {};
+        properties(member.properties,own);
+        let definition = own;
+        if (member.baseStyle) {
+            const base = styleDeclarations.get(member.baseStyle);
+            if (!base) fail(member,'Unknown base style ' + member.baseStyle);
+            definition = { ...resolveStyle(base), ...own };
+        }
+        activeStyles.delete(member.name);
+        resolvedStyles.set(member.name,definition);
+        return definition;
+    }
+    for (const member of styleDeclarations.values()) {
+        const definition = { ...resolveStyle(member) };
         const dimensions: Model = {};
         for (const key of ['width','height']) {
             if (!Object.hasOwn(definition,key)) continue;

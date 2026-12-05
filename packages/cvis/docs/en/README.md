@@ -12,5 +12,6 @@
 8. [Visual elements](08-elements.md)
 9. [Geometry](09-geometry.md)
 10. [Components](10-components.md)
+11. [Styles](11-styles.md)
 
 The book follows the current source implementation. Additional chapters are added as they are written and verified.

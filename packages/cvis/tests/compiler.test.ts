@@ -468,7 +468,9 @@ test('component-local elements and connections expand independently per instance
     }`);
     assert.deepEqual(model.edges.map(edge => [edge.from,edge.to]),[['first.input','first.output'],['second.input','second.output']]);
     assert.deepEqual(model.body.children[0].children.map(child=>child.id),['first.input','first.output']);
-    assert.match(renderDiagramSvg(JSON.stringify(model)),/first.input/);
+    const svg = renderDiagramSvg(JSON.stringify(model));
+    assert.equal((svg.match(/<polyline /g) ?? []).length,2);
+    assert.match(svg,/>8<\/text>/);
 });
 
 test('component local names and endpoints are validated even in unused declarations', () => {
@@ -476,5 +478,33 @@ test('component local names and endpoints are validated even in unused declarati
         ['component Pair() { row { node a; node a; } } node;',/Duplicate element/],
         ['component Pair() { row { node a; a.right -> outside.left; } } node outside;',/Unknown local element/],
         ['component Pair() { row { node a; use Card a(); } } component Card() { node; } node;',/Duplicate element/]
+    ] as const) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'),error);
+});
+
+
+test('derived styles inherit paint and dimensions with explicit overrides', () => {
+    const model = compileVisuals(`diagram "Styles" {
+        style Derived: Base { width = 120; fill = "#aabbcc"; }
+        style Base { width = 90; height = 60; radius = 8; fill = "#eeeeee"; }
+        row {
+            node "A": Derived;
+            node "B": Derived { width = 160; style = { radius = 4; }; }
+        }
+    }`);
+    assert.deepEqual(model.styles.Derived,{radius:8,fill:'#aabbcc'});
+    assert.deepEqual(model.styles.Base,{radius:8,fill:'#eeeeee'});
+    assert.equal(model.body.children[0].width,120);
+    assert.equal(model.body.children[0].height,60);
+    assert.equal(model.body.children[1].width,160);
+    assert.deepEqual(model.body.children[1].style,{radius:4});
+    assert.match(renderDiagramSvg(JSON.stringify(model)),/#aabbcc/i);
+});
+
+test('style inheritance rejects missing bases, cycles and duplicate local properties', () => {
+    for (const [body,error] of [
+        ['style A: Missing {} node;',/Unknown base style/],
+        ['style A: A {} node;',/Recursive style dependency/],
+        ['style A: B {} style B: A {} node;',/Recursive style dependency/],
+        ['style A { radius = 2; radius = 3; } node;',/Duplicate/]
     ] as const) assert.throws(()=>compileVisuals('diagram "Bad" { '+body+' }'),error);
 });

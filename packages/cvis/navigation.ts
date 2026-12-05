@@ -33,6 +33,8 @@ export function resolveSymbol(document: LangiumDocument, offset: number) {
             }
         }
         target ??= all.find(item => ['Slider','Toggle','ListControl','ControlDeclaration','Constant'].includes(item.$type) && item.name === node.name);
+    } else if (node.$type === 'Style' && matches('baseStyle')) {
+        target = all.find(item => item.$type === 'Style' && item.name === (node as SymbolNode & {baseStyle?: string}).baseStyle);
     } else if (node.$type === 'Element' && matches('style')) {
         target = all.find(item => item.$type === 'Style' && item.name === node.style);
     } else if (node.$type === 'Endpoint' && matches('name')) {
