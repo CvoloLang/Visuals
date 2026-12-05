@@ -144,3 +144,14 @@ test('format conversion retains nested templates, expressions and formula escape
   assert.deepEqual(readDiagramFence(fence + 'diagram toml\r\n' + toml.trimEnd() + '\r\n' + fence), { source: toml.trimEnd(), format: 'toml' });
   assert.throws(() => readDiagramFence(fence + 'javascript\nalert(1)\n' + fence), /expected a complete diagram fence/);
 });
+
+test('CVIS source viewer preserves authored source independently of runtime JSON', () => {
+  const source = JSON.stringify({ body: { kind: 'node', title: 'Compiled' } });
+  const authored = 'diagram "Source" { node { title = "<Original & source>"; } }';
+  const figure = renderDiagramFigure(source, 'en', 'cvis', authored, 'cvis');
+  assert.match(figure, /diagram cvis/);
+  assert.match(figure, /&lt;Original &amp; source&gt;/);
+  assert.match(figure, /Compiled/);
+  assert.doesNotMatch(figure, /<Original & source>/);
+  assert.match(renderDiagramFigure(source, 'en', 'json'), /diagram\n/);
+});
