@@ -9,5 +9,6 @@
 5. [State](05-state.md)
 6. [Collections](06-collections.md)
 7. [Actions](07-actions.md)
+8. [Visual elements](08-elements.md)
 
 The book follows the current source implementation. Additional chapters are added as they are written and verified.

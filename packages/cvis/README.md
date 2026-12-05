@@ -95,3 +95,7 @@ Use `control name "Label": kind { ... }` for the full control model, including c
 ## Action presentation and subtraction
 
 `action decrease "Decrease" hidden when count > 0 { count -= 1; }` hides the action from the toolbar without preventing visual elements from invoking it. `-=` lowers to an increment with a negated numeric expression. See [Actions](docs/en/07-actions.md).
+
+## Compact geometry
+
+Outside a canvas, `rect(80,40)` supplies width and height and `circle(40)` supplies a diameter. Direct canvas children retain the existing coordinate convention; specify their dimensions in the property block. See [Visual elements](docs/en/08-elements.md).

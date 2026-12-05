@@ -416,3 +416,15 @@ test('multiple updates observe prior results and roll back on failure', () => {
     assert.throws(() => applyAction(source,full,'change'),/length/);
     assert.deepEqual(full,{count:5,values:[1,2]});
 });
+
+
+test('compact shape dimensions work outside canvas and preserve coordinate semantics inside canvas', () => {
+    const model = compileVisuals('diagram "Shapes" { row { rect box(80,40); circle dot(40); canvas(160,100) { rect child(10,20) { width = 40; height = 20; } } } }');
+    assert.equal(model.body.children[0].width,80);
+    assert.equal(model.body.children[0].height,40);
+    assert.equal(model.body.children[1].width,40);
+    assert.equal(model.body.children[2].children[0].x,10);
+    assert.equal(model.body.children[2].children[0].y,20);
+    assert.throws(()=>compileVisuals('diagram "Bad" { circle(10,20); }'),/Expected/);
+    assert.throws(()=>compileVisuals('diagram "Bad" { rect(80,40) { width = 50; } }'),/Duplicate/);
+});

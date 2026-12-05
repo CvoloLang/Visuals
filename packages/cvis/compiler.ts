@@ -149,10 +149,16 @@ export function compileVisuals(source: string): Model {
         if (node.label !== undefined) result[node.kind === 'math' ? 'latex' : node.kind === 'text' ? 'text' : 'title'] = node.label;
         const args = node.arguments.map((arg: Ast) => expr(arg,new Set(),bindings));
         if (args.length) {
-            if (args.length !== 2) fail(node,'Expected two coordinates or canvas dimensions');
-            if (parent === 'canvas') [result.x,result.y] = args;
-            else if (node.kind === 'canvas') [result.width,result.height] = args;
-            else fail(node,'Coordinates require a canvas parent');
+            if (parent === 'canvas') {
+                if (args.length !== 2) fail(node,'Expected two canvas coordinates');
+                [result.x,result.y] = args;
+            } else if (node.kind === 'circle' && args.length === 1) {
+                result.width = args[0];
+            } else if (['canvas','rect'].includes(node.kind) && args.length === 2) {
+                [result.width,result.height] = args;
+            } else {
+                fail(node,'Expected two coordinates or dimensions (one diameter for a circle)');
+            }
         }
         const children: Model[] = [], series: Model[] = [];
         for (const item of node.members as Ast[]) {
