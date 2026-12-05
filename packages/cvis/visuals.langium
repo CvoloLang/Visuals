@@ -47,7 +47,10 @@ Component:
     '{' body=Element '}';
 
 Instance:
-    'use' component=ID name=ID '(' (arguments+=Expression (',' arguments+=Expression)*)? ')' ';';
+    'use' component=ID name=ID '(' (namedArguments+=ComponentArgument (',' namedArguments+=ComponentArgument)* | arguments+=Expression (',' arguments+=Expression)*)? ')' ';';
+
+ComponentArgument:
+    name=ID ':' value=Expression;
 
 Element:
     (kind='chart' variant=ChartKind | kind=ElementKind) (name=ID)? (label=STRING)?

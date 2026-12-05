@@ -228,6 +228,26 @@ export function compileVisuals(source: string): Model {
     }
     // A nested instance owns a qualified ID in its enclosing instance.
     // Validate the declaration graph before expansion, including unused components.
+    /** Resolve argument order without evaluating expressions in the callee's scope. */
+    function instanceArguments(node: Ast, component: Ast): Ast[] {
+        const parameters: string[] = component.parameters;
+        if (!node.namedArguments?.length) {
+            if (parameters.length !== node.arguments.length) fail(node,'Component ' + node.component + ' expects ' + parameters.length + ' arguments');
+            return node.arguments;
+        }
+        const supplied = new Map<string, Ast>();
+        for (const argument of node.namedArguments as Ast[]) {
+            if (!parameters.includes(argument.name)) fail(argument,'Unknown parameter ' + argument.name + ' of component ' + node.component);
+            if (supplied.has(argument.name)) fail(argument,'Duplicate argument ' + argument.name);
+            supplied.set(argument.name,argument.value);
+        }
+        return parameters.map(name => {
+            const value = supplied.get(name);
+            if (!value) fail(node,'Missing argument ' + name + ' of component ' + node.component);
+            return value;
+        });
+    }
+
     const validated = new Set<string>();
     const visiting = new Set<string>();
     function validateComponent(component: Ast) {
@@ -250,7 +270,7 @@ export function compileVisuals(source: string): Model {
                     localIds.set(item.name,item);
                     const nested = components.get(item.component);
                     if (!nested) fail(item,'Unknown component ' + item.component);
-                    if (nested.parameters.length !== item.arguments.length) fail(item,'Component ' + item.component + ' expects ' + nested.parameters.length + ' arguments');
+                    instanceArguments(item,nested);
                     if (visiting.has(nested.name)) fail(item,'Recursive component dependency: ' + nested.name);
                     if (visiting.size >= 60) fail(item,'Component dependency depth exceeds 60');
                     validateComponent(nested);
@@ -281,10 +301,10 @@ export function compileVisuals(source: string): Model {
     function instance(node: Ast, parent?: string, outer = new Map<string, unknown>(), scope?: string): Model {
         const component = components.get(node.component);
         if (!component) return fail(node,'Unknown component ' + node.component);
-        if (component.parameters.length !== node.arguments.length) fail(node,'Component ' + node.component + ' expects ' + component.parameters.length + ' arguments');
+        const args = instanceArguments(node,component);
         const bindings = new Map<string,unknown>();
         for (let i = 0; i < component.parameters.length; i++) {
-            bindings.set(component.parameters[i],expr(node.arguments[i],new Set(),outer));
+            bindings.set(component.parameters[i],expr(args[i],new Set(),outer));
         }
         const id = scope ? scope + '.' + node.name : node.name;
         return element(component.body,parent,bindings,id,id);

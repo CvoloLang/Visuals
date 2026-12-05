@@ -23,7 +23,8 @@ Control     = "control" ID [ STRING ] ":" ControlKind "{" { Property } "}" ;
 Constant    = "val" ID "=" Expr ";" ;
 Style       = "style" ID [ ":" ID ] "{" { Property } "}" ;
 Component   = "component" ID "(" [ ID { "," ID } ] ")" "{" Element "}" ;
-Instance    = "use" ID ID "(" [ Expr { "," Expr } ] ")" ";" ;
+Instance    = "use" ID ID "(" [ Arguments | ComponentArgs ] ")" ";" ;
+ComponentArgs = ID ":" Expr { "," ID ":" Expr } ;
 Motion      = "motion" "=" Expr ";" ;
 Property    = PropertyName "=" Expr ";" ;
 Element     = (ElementKind | "chart" ChartKind) [ ID ] [ STRING ]

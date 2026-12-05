@@ -39,7 +39,22 @@ The two pipelines share a definition but have separate visual identities. Their 
 
 ## 10.2. Parameters
 
-Parameters are untyped expression bindings. Arguments are positional, and their number must match the declaration. Duplicate parameter names are rejected. Arguments are compiled in the caller's scope before substitution into the component body. They remain authored expressions, so changes in controls propagate to the expanded elements. A component parameter may shadow a diagram-level computed value or control. A collection lambda introduces its own local parameters subject to the collection scope restrictions.
+Parameters are untyped expression bindings. Arguments may be positional or named, but the two forms cannot be mixed in one instance. Named arguments use `parameter: expression` and may appear in any order. Every parameter must be supplied exactly once; unknown, repeated or missing names are rejected. Duplicate parameter names are rejected. Arguments are compiled in the caller's scope before substitution into the component body. They remain authored expressions, so changes in controls propagate to the expanded elements. A component parameter may shadow a diagram-level computed value or control. A collection lambda introduces its own local parameters subject to the collection scope restrictions.
+
+```cvis
+diagram "Named arguments"
+{
+    component Card(value, factor)
+    {
+        node
+        {
+            code = formatNumber(value * factor);
+        }
+    }
+
+    use Card result(factor: 3, value: 4);
+}
+```
 
 ## 10.3. Local visual names
 
@@ -89,6 +104,6 @@ A component inherits its placement context. A root intended for a canvas must su
 
 ## 10.7. Current limitations
 
-There are no default or named component arguments, component-local mutable controls, generic type parameters, or recursive component execution. Component-specific editor navigation is not yet complete. Static local visual IDs do not automatically scope arbitrary strings in object expressions.
+There are no default component arguments, component-local mutable controls, generic type parameters, or recursive component execution. Component-specific editor navigation is not yet complete. Static local visual IDs do not automatically scope arbitrary strings in object expressions.
 
 [Example](../../examples/reusable-pipeline.cvis) · [Previous chapter](09-geometry.md) · [Contents](README.md)

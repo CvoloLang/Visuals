@@ -609,3 +609,25 @@ test('endpoint paths allow whitespace and preserve side keywords', () => {
     assert.equal(model.edges[0].fromSide,'right');
     assert.equal(model.edges[0].toSide,'left');
 });
+
+test('named component arguments bind in declaration order and caller scope', () => {
+    const model = compileVisuals(`diagram "Named arguments" {
+        val amount = 4;
+        component Card(value, factor) { node { code = formatNumber(value * factor); } }
+        component Wrapper(value) { row { use Card item(factor: 3, value: value); } }
+        column { use Wrapper first(value: amount); use Card second(factor: 5, value: amount); }
+    }`);
+    const svg = renderDiagramSvg(JSON.stringify(model));
+    assert.match(svg,/>12<\/text>/);
+    assert.match(svg,/>20<\/text>/);
+});
+
+test('named component arguments reject unknown, missing, repeated and mixed arguments', () => {
+    for (const [args,error] of [
+        ['amount: 1, factor: 2',/Unknown parameter/],
+        ['value: 1',/Missing argument factor/],
+        ['value: 1, value: 2',/Duplicate argument/],
+        ['1, factor: 2',/Expecting/]
+    ] as const) assert.throws(()=>compileVisuals('diagram "Bad" { component Card(value, factor) { node; } use Card item('+args+'); }'),error);
+    assert.throws(()=>compileVisuals('diagram "Bad" { component Card(value) { node; } component Wrapper() { row { use Card item(other: 1); } } node; }'),/Unknown parameter/);
+});
