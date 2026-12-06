@@ -49,5 +49,8 @@
   "bin": {
     "cvis": "./dist/cli.js"
   },
-  "types": "./dist/index.d.ts"
+  "types": "./dist/index.d.ts",
+  "overrides": {
+    "lodash-es": "4.18.1"
+  }
 }
