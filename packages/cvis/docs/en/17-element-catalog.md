@@ -497,9 +497,8 @@ diagram "Expandable tree"
     tree
     {
         root = {
-            id = "root";
-            title = "Expression";
-            children = expanded ? [{ id = "left"; title = "Left"; }, { id = "right"; title = "Right"; }] : [{ id = "left"; title = "Left"; }];
+            node = { kind = "node"; id = "root"; title = "Expression"; };
+            children = expanded ? [{ node = { kind = "node"; id = "left"; title = "Left"; }; }, { node = { kind = "node"; id = "right"; title = "Right"; }; }] : [{ node = { kind = "node"; id = "left"; title = "Left"; }; }];
         };
     }
 }
@@ -550,6 +549,114 @@ diagram "Dynamic formula"
     math
     {
         latex = concat("x^{", exponent, "}");
+    }
+}
+```
+
+
+## chart area
+
+Memory trend.
+
+```cvis
+diagram "Memory trend"
+{
+    slider peak = 8 in 4..12;
+    chart area trend
+    {
+        xValues = [0, 1, 2, 3];
+        yDomain = [0, 16];
+        series usage "Usage"
+        {
+            values = [0, peak, peak / 2, 0];
+        }
+    }
+}
+```
+
+## chart scatter
+
+Adjustable sample.
+
+```cvis
+diagram "Adjustable sample"
+{
+    slider sample = 4 in 1..8;
+    chart scatter measurements
+    {
+        xValues = [1, 2, 3];
+        yDomain = [0, 10];
+        series values "Samples"
+        {
+            values = [2, sample, 6];
+        }
+    }
+}
+```
+
+## chart pie
+
+Resource distribution.
+
+```cvis
+diagram "Resource distribution"
+{
+    slider used = 40 in 10..90;
+    chart pie distribution
+    {
+        slice occupied "Used"
+        {
+            value = used;
+        }
+        slice available "Free"
+        {
+            value = 100 - used;
+        }
+    }
+}
+```
+
+## chart timeline
+
+Object lifetime.
+
+```cvis
+diagram "Object lifetime"
+{
+    slider duration = 6 in 2..8;
+    chart timeline lifetime
+    {
+        xDomain = [0, 10];
+        interval allocation "Object"
+        {
+            start = 1;
+            end = 1 + duration;
+        }
+    }
+}
+```
+
+## chart gantt
+
+Build schedule.
+
+```cvis
+diagram "Build schedule"
+{
+    slider duration = 4 in 2..6;
+    chart gantt schedule
+    {
+        xDomain = [0, 12];
+        interval build "Build"
+        {
+            start = 0;
+            end = duration;
+        }
+        interval tests "Tests"
+        {
+            start = duration;
+            end = duration + 3;
+        }
     }
 }
 ```
