@@ -451,4 +451,107 @@ diagram "Заполнение буфера"
 }
 ```
 
+
+## table
+
+Динамическая таблица.
+
+```cvis
+diagram "Динамическая таблица"
+{
+    slider count = 4 in 0..10;
+    table
+    {
+        widths = [110, 80];
+        rows = [["Field", "Value"], ["Count", count]];
+    }
+}
+```
+
+## legend
+
+Легенда состояния.
+
+```cvis
+diagram "Легенда состояния"
+{
+    toggle ready = true;
+    legend
+    {
+        items = [
+            { label = "Value"; tone = "read"; },
+            { label = ready ? "Ready" : "Waiting"; tone = ready ? "success" : "neutral"; }
+        ];
+    }
+}
+```
+
+## tree
+
+Расширяемое дерево.
+
+```cvis
+diagram "Расширяемое дерево"
+{
+    toggle expanded = true;
+    tree
+    {
+        root = {
+            id = "root";
+            title = "Expression";
+            children = expanded ? [{ id = "left"; title = "Left"; }, { id = "right"; title = "Right"; }] : [{ id = "left"; title = "Left"; }];
+        };
+    }
+}
+```
+
+## icon
+
+Значок состояния.
+
+```cvis
+diagram "Значок состояния"
+{
+    toggle ready = true;
+    icon
+    {
+        icon = "check";
+        width = 32;
+        height = 32;
+        tone = ready ? "success" : "neutral";
+    }
+}
+```
+
+## code
+
+Динамический листинг.
+
+```cvis
+diagram "Динамический листинг"
+{
+    slider count = 4 in 1..8;
+    code
+    {
+        language = "cvolo";
+        code = concat("int count = ", count, ";");
+    }
+}
+```
+
+## math
+
+Динамическая формула.
+
+```cvis
+diagram "Динамическая формула"
+{
+    slider exponent = 2 in 1..5;
+    math
+    {
+        latex = concat("x^{", exponent, "}");
+    }
+}
+```
+
 [Оглавление](README.md)

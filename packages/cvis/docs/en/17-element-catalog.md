@@ -451,4 +451,107 @@ diagram "Buffer occupancy"
 }
 ```
 
+
+## table
+
+Dynamic table.
+
+```cvis
+diagram "Dynamic table"
+{
+    slider count = 4 in 0..10;
+    table
+    {
+        widths = [110, 80];
+        rows = [["Field", "Value"], ["Count", count]];
+    }
+}
+```
+
+## legend
+
+State legend.
+
+```cvis
+diagram "State legend"
+{
+    toggle ready = true;
+    legend
+    {
+        items = [
+            { label = "Value"; tone = "read"; },
+            { label = ready ? "Ready" : "Waiting"; tone = ready ? "success" : "neutral"; }
+        ];
+    }
+}
+```
+
+## tree
+
+Expandable tree.
+
+```cvis
+diagram "Expandable tree"
+{
+    toggle expanded = true;
+    tree
+    {
+        root = {
+            id = "root";
+            title = "Expression";
+            children = expanded ? [{ id = "left"; title = "Left"; }, { id = "right"; title = "Right"; }] : [{ id = "left"; title = "Left"; }];
+        };
+    }
+}
+```
+
+## icon
+
+Status icon.
+
+```cvis
+diagram "Status icon"
+{
+    toggle ready = true;
+    icon
+    {
+        icon = "check";
+        width = 32;
+        height = 32;
+        tone = ready ? "success" : "neutral";
+    }
+}
+```
+
+## code
+
+Dynamic code.
+
+```cvis
+diagram "Dynamic code"
+{
+    slider count = 4 in 1..8;
+    code
+    {
+        language = "cvolo";
+        code = concat("int count = ", count, ";");
+    }
+}
+```
+
+## math
+
+Dynamic formula.
+
+```cvis
+diagram "Dynamic formula"
+{
+    slider exponent = 2 in 1..5;
+    math
+    {
+        latex = concat("x^{", exponent, "}");
+    }
+}
+```
+
 [Contents](README.md)
