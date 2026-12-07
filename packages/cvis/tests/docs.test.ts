@@ -8,7 +8,7 @@ for (const locale of ['en','ru']) {
     const chapters = readdirSync(directory).filter(name => /^\d{2}-.+\.md$/.test(name)).sort();
     test('book index lists every chapter: ' + locale, () => {
         const index = readFileSync(new URL('README.md',directory),'utf8');
-        assert.equal(chapters.length,16);
+        assert.equal(chapters.length,17);
         for (const chapter of chapters) assert.ok(index.includes('(' + chapter + ')'),chapter);
     });
 
