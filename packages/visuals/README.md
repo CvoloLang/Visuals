@@ -187,3 +187,16 @@ Use `kind: "math"` with a `latex` string, e.g. `"\\frac{L}{g}"` in JSON or a TOM
 Book's `/visuals/` playground accepts JSON or TOML source, reports syntax and renderer errors, and mounts the actual interactive figure. It retains the last valid preview on invalid input. Each format has an independent in-memory draft; explicit JSON/TOML conversion replaces the target draft, rejects unrepresentable values, and preserves authored data rather than comments or formatting. The source viewer can open the original diagram in the playground; the full-viewport Monaco workspace provides inline Shiki/TextMate highlighting and JSON schema completion. Visual drag-and-drop editing and external style library loading are not included. The standalone package remains JSON-only.
 
 The Book playground also has an authored-element tree, a core element palette, a literal-property inspector and native per-format Monaco undo/redo history. Builder edits are validated before changing the source. Computed properties and generated templates remain source-only; direct canvas dragging and TOML schema autocomplete are not yet included.
+
+## Interface localization
+
+Pass a locale string for built-in English or Russian, or supply per-figure overrides:
+
+```ts
+renderDiagramFigure(source, {
+  locale: 'de',
+  messages: { diagramActions: 'Diagrammaktionen', viewSource: 'Quelltext', reset: 'Zurücksetzen' }
+}, 'example');
+```
+
+The exported `DiagramMessages` type describes the catalog. Missing entries use English (Russian for `ru`). Interactive editors retain their own messages during updates; authored diagram labels and compiler diagnostics are separate from interface translations.

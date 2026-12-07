@@ -55,7 +55,8 @@ const en = {
   "orderByAlignment": "Order by alignment",
   "useUniqueIdentifiersOfUpTo24": "Use unique identifiers of up to 24 characters.",
   "expectedUniqueTypeNameDeclarationsFromThe": "Expected unique Type Name; declarations from the type catalog.",
-  "apply": "Apply"
+  "apply": "Apply",
+  "alignment": "Align"
 };
 const ru: typeof en = {
   "diagramActions": "Действия со схемой",
@@ -114,7 +115,8 @@ const ru: typeof en = {
   "orderByAlignment": "Упорядочить по выравниванию",
   "useUniqueIdentifiersOfUpTo24": "Допустимы уникальные идентификаторы до 24 символов.",
   "expectedUniqueTypeNameDeclarationsFromThe": "Ожидаются уникальные объявления Type Name; из каталога типов.",
-  "apply": "Применить"
+  "apply": "Применить",
+  "alignment": "Выравнивание"
 };
 
 export type DiagramMessages = typeof en;

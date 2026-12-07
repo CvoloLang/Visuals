@@ -26,7 +26,7 @@ function rowsHtml(control: FieldControl, rows: FieldRow[], messages: DiagramMess
       '<button type="button" data-field-drag aria-label="' + escapeHtml(l.drag) + '" title="' + escapeHtml(l.drag) + '">' + icon('drag') + '</button>' +
       '<input type="text" maxlength="24" autocomplete="off" spellcheck="false" data-field-name aria-label="' + escapeHtml(l.name) + ' ' + (index+1) + '" value="' + escapeHtml(row.name) + '">' +
       '<div class="book-field-types" role="group" aria-label="' + escapeHtml(l.type) + ' ' + (index+1) + '">' +
-      control.types.map((type) => '<button type="button" data-field-action="type" data-field-type="' + escapeHtml(type.name) + '" aria-pressed="' + (row.type===type.name) + '" title="' + type.size + ' B · Align ' + type.alignment + '">' + escapeHtml(type.name) + '</button>').join('') +
+      control.types.map((type) => '<button type="button" data-field-action="type" data-field-type="' + escapeHtml(type.name) + '" aria-pressed="' + (row.type===type.name) + '" title="' + type.size + ' B · ' + escapeHtml(messages.alignment) + ' ' + type.alignment + '">' + escapeHtml(type.name) + '</button>').join('') +
       '</div><div class="book-field-row-actions">' + button('remove',rows.length===1) + '</div></div>';
   }).join('');
 }
@@ -109,7 +109,7 @@ export function enhanceFieldEditors(container: HTMLElement) {
         const code=ctx.editor.querySelector<HTMLTextAreaElement>('[data-field-code]');
         if (!code) return;
         try { rows=parseFieldDeclarations(ctx.control,code.value); }
-        catch (error) {
+        catch {
           code.setAttribute('aria-invalid','true');
           const status=ctx.editor.querySelector<HTMLElement>('[data-field-status]');
           if (status) status.textContent=ctx.messages.expectedUniqueTypeNameDeclarationsFromThe;
