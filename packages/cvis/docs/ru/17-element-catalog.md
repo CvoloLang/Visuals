@@ -322,7 +322,7 @@ diagram "Интерактивная волна"
     slider amplitude = 2 in 1..4;
     val samples = linspace(-3, 3, 31);
 
-    chart line
+    chart line wavePlot
     {
         xValues = samples;
         yDomain = [-4, 4];
@@ -330,6 +330,122 @@ diagram "Интерактивная волна"
         series wave "Wave"
         {
             values = samples.map(x => amplitude * sin(x));
+        }
+    }
+}
+```
+
+
+## section
+
+Архитектурная секция.
+
+```cvis
+diagram "Архитектурная секция"
+{
+    toggle active = true;
+    section "Compiler"
+    {
+        subtitle = active ? "Running" : "Waiting";
+        tone = active ? "success" : "neutral";
+    }
+}
+```
+
+## stackFlow
+
+Конвейер.
+
+```cvis
+diagram "Конвейер"
+{
+    toggle active = true;
+    stackFlow
+    {
+        section "Parse";
+        section "Analyze"
+        {
+            tone = active ? "owner" : "neutral";
+        }
+        section "Emit";
+    }
+}
+```
+
+## cardRow
+
+Карточки типов.
+
+```cvis
+diagram "Карточки типов"
+{
+    toggle expanded = true;
+    cardRow
+    {
+        items = expanded ? ["List<T>", "Dictionary<K,V>", "Pool<T>"] : ["List<T>"];
+    }
+}
+```
+
+## chipGrid
+
+Сетка возможностей.
+
+```cvis
+diagram "Сетка возможностей"
+{
+    slider count = 2 in 1..3;
+    chipGrid
+    {
+        columns = count;
+        items = ["Lexer", "Parser", "Types", "Ownership", "MIR", "LLVM"];
+    }
+}
+```
+
+## chart bar
+
+Бюджет ресурсов.
+
+```cvis
+diagram "Бюджет ресурсов"
+{
+    slider used = 4 in 0..10;
+    chart bar budget
+    {
+        xValues = ["Planned", "Actual"];
+        yDomain = [0, 10];
+
+        series usage "Units"
+        {
+            values = [8, used];
+        }
+    }
+}
+```
+
+## chart donut
+
+Заполнение буфера.
+
+```cvis
+diagram "Заполнение буфера"
+{
+    slider used = 40 in 0..100;
+    chart donut buffer
+    {
+        holeRatio = 0.65;
+
+        slice occupied "Used"
+        {
+            value = used;
+            style = { fill = "#2563EB"; };
+        }
+
+        slice available "Free"
+        {
+            value = 100 - used;
+            style = { fill = "#64748B"; };
         }
     }
 }
