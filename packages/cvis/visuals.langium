@@ -4,7 +4,10 @@ entry Diagram:
     'diagram' title=STRING '{' members+=Member* '}';
 
 Member:
-    Slider | Toggle | ListControl | ControlDeclaration | Action | Constant | Style | Component | Instance | Element | Connection | MotionDeclaration;
+    Slider | Toggle | ListControl | ControlDeclaration | Action | Constant | Style | Component | Instance | Element | Connection | MotionDeclaration | SharedDeclaration;
+
+SharedDeclaration:
+    'shared' '=' value=Expression ';';
 
 MotionDeclaration:
     'motion' '=' value=Expression ';';

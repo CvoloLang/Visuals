@@ -99,7 +99,22 @@ Actions can assign or reset supported control values, increment numeric controls
 
 A host can also supply validated state overrides through the public Visuals API. SVG export from CVIS uses defaults. Interactive rendering requires the browser runtime.
 
-## 5.7. Validation and limits
+## 5.7. Shared state
+
+Declare a shared scope to synchronize selected control values between diagrams in the same host document.
+
+```cvis
+diagram "Shared counter"
+{
+    shared = { scope = "counter-example"; controls = ["count"]; };
+    slider count = 2 in 0..10;
+    metric { code = formatNumber(count); }
+}
+```
+
+The scope and control IDs must be literal model data. Peer diagrams must use the same scope and compatible control definitions, including defaults and constraints. Labels and availability may differ. Each diagram retains its own unshared state; the host manages synchronization and scope lifetime. A shared declaration may appear only once.
+
+## 5.8. Validation and limits
 
 A diagram accepts at most 12 controls. Finite choices and toggles are enumerated during compilation, with at most 48 combinations; numeric ranges and editors retain defaults for that check. Runtime validation remains necessary for other states. Control definitions must be valid before state expressions can be evaluated. In particular, do not use a computed value as a numeric range endpoint or default in the current language.
 

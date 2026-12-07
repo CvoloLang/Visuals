@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { compileVisuals } from '../compiler.ts';
 import { exportVisuals } from '../export.ts';
 import { parse } from 'smol-toml';
-import { applyAction, getActions, isActionEnabled, evaluateExpression } from '@cvolo/visuals';
+import { applyAction, getActions, isActionEnabled, evaluateExpression, getSharedScope, projectSharedState } from '@cvolo/visuals';
 import { renderDiagramSvg, renderDiagramFigure } from '@cvolo/visuals';
 
 function example(name: string) {
@@ -657,4 +657,31 @@ test('explicit range controls preserve labels and custom steps', () => {
     for (const step of ['0','-1','0.03']) {
         assert.throws(() => compileVisuals('diagram "Invalid" { control n: number { min = 0; max = 10; default = 2; step = '+step+'; } node; }'));
     }
+});
+
+
+test('shared declarations synchronize compatible controls across diagrams', () => {
+    const origin = JSON.stringify(compileVisuals(`diagram "Input" {
+        shared = { scope = "example"; controls = ["count"]; };
+        control count "Count": number { min = 0; max = 10; default = 2; }
+        metric { code = formatNumber(count); }
+    }`));
+    const target = JSON.stringify(compileVisuals(`diagram "Output" {
+        control count "Value": number { min = 0; max = 10; default = 2; visibleWhen = false; }
+        shared = { scope = "example"; controls = ["count"]; };
+        metric { code = formatNumber(count); }
+    }`));
+    assert.deepEqual(getSharedScope(origin),{scope:'example',controls:['count']});
+    const updated = projectSharedState(origin,{count:7},target,{count:2},['count']);
+    assert.equal(updated?.count,7);
+    assert.match(renderDiagramSvg(target,'light',updated),/7/);
+});
+
+test('invalid and duplicate shared declarations are rejected', () => {
+    for (const declaration of [
+        'shared = { scope = "example"; controls = ["missing"]; };',
+        'shared = { scope = "example"; controls = ["count", "count"]; };',
+        'shared = { scope = "example"; controls = ["count"]; }; shared = { scope = "other"; controls = ["count"]; };',
+        'shared = { scope = ""; controls = ["count"]; };'
+    ]) assert.throws(() => compileVisuals('diagram "Invalid" { slider count = 2 in 0..10; '+declaration+' node; }'));
 });

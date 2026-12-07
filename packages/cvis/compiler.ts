@@ -345,6 +345,9 @@ export function compileVisuals(source: string): Model {
                 if (member.condition) action.enabledWhen = expr(member.condition);
                 (model.actions ??= []).push(action); break;
             }
+            case 'SharedDeclaration':
+                if (Object.hasOwn(model,'shared')) fail(member,'Duplicate shared declaration');
+                model.shared = expr(member.value); break;
             case 'MotionDeclaration':
                 if (Object.hasOwn(model,'motion')) fail(member,'Duplicate motion declaration');
                 model.motion = expr(member.value); break;
