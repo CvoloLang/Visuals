@@ -1,7 +1,7 @@
 {
   "name": "cvolo-visuals",
   "private": true,
-  "version": "0.2.3",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "test": "npm run diagrams:test && npm run visuals:package:test && npm run language:test && npm run cvis:package:test",
