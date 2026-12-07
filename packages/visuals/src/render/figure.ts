@@ -1,3 +1,4 @@
+import { type DiagramLocale, diagramMessages } from '../localization.ts';
 import { escapeXml } from '../markup.ts';
 import { getSharedScope } from '../shared-state.ts';
 import { getActions, isActionEnabled } from '../state-actions.ts';
@@ -21,7 +22,7 @@ function toolbarIcon(name: 'more' | 'download' | 'expand' | 'copy' | 'source') {
     (name === 'more' ? 'none' : 'currentColor') + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + content + '</svg>';
 }
 
-export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: string, originalSource = source, format: 'json' | 'toml' | 'cvis' = 'json'): string {
+export function renderDiagramFigure(source: string, locale: DiagramLocale, id: string, originalSource = source, format: 'json' | 'toml' | 'cvis' = 'json'): string {
   const controls = getControls(source);
   const state = getState(controls);
   const actions = getActions(source);
@@ -36,51 +37,51 @@ export function renderDiagramFigure(source: string, locale: 'ru' | 'en', id: str
       preferredWidth = Math.max(preferredWidth, buildDiagram(source, variant).width);
     }
   }
-  const ru = locale === 'ru';
+  const messages = diagramMessages(locale);
   const filename = 'diagram-' + id.replace(/[^a-zA-Z0-9_-]/g, '-');
   function link(theme: 'light' | 'dark', label: string) {
     return '<a data-diagram-export="' + theme + '" download="' + filename + '-' + theme + '.svg" href="data:image/svg+xml;charset=utf-8,' +
       encodeURIComponent(diagram.svg(theme)) + '">' + toolbarIcon('download') + '<span>' + label + '</span></a>';
   }
   const interactive = controls.length ? ' data-diagram-source="' + escapeXml(source) + '"' : '';
-  const actionsLabel = ru ? 'Действия со схемой' : 'Diagram actions';
-  const fallbackTitle = ru ? 'Схема' : 'Diagram';
-  const toolbar = '<div class="book-diagram-toolbar"><div class="book-diagram-heading" data-diagram-title data-fallback-title="' + fallbackTitle + '">' + escapeXml(diagram.title || fallbackTitle) + '</div><details class="book-diagram-menu">' +
+  const actionsLabel = escapeXml(messages.diagramActions);
+  const fallbackTitle = escapeXml(messages.diagram);
+  const toolbar = '<div class="book-diagram-toolbar"><div class="book-diagram-heading" data-diagram-title data-fallback-title="' + fallbackTitle + '">' + escapeXml(diagram.title || messages.diagram) + '</div><details class="book-diagram-menu">' +
     '<summary aria-label="' + actionsLabel + '" title="' + actionsLabel + '">' + toolbarIcon('more') + '</summary>' +
     '<div class="book-diagram-menu-panel">' +
-    '<button type="button" data-diagram-open-source>' + toolbarIcon('source') + '<span>' + (ru ? 'Посмотреть исходник' : 'View source') + '</span></button>' +
-    link('light', ru ? 'Скачать SVG (светлая)' : 'Download SVG (light)') + link('dark', ru ? 'Скачать SVG (тёмная)' : 'Download SVG (dark)') +
-    '<button type="button" data-diagram-copy data-copy-success="' + (ru ? 'Код скопирован' : 'Source copied') + '" data-copy-failure="' + (ru ? 'Не удалось скопировать. Выделите код вручную.' : 'Copy failed. Select the source manually.') + '">' + toolbarIcon('copy') + '<span>' + (ru ? 'Копировать Markdown' : 'Copy Markdown') + '</span></button>' +
-    '<button type="button" data-diagram-viewport-action="open">' + toolbarIcon('expand') + '<span>' + (ru ? 'Масштаб и перемещение' : 'Zoom and pan') + '</span></button>' +
+    '<button type="button" data-diagram-open-source>' + toolbarIcon('source') + '<span>' + (escapeXml(messages.viewSource)) + '</span></button>' +
+    link('light', escapeXml(messages.downloadSVGLight)) + link('dark', escapeXml(messages.downloadSVGDark)) +
+    '<button type="button" data-diagram-copy data-copy-success="' + (escapeXml(messages.sourceCopied)) + '" data-copy-failure="' + (escapeXml(messages.copyFailedSelectTheSourceManually)) + '">' + toolbarIcon('copy') + '<span>' + (escapeXml(messages.copyMarkdown)) + '</span></button>' +
+    '<button type="button" data-diagram-viewport-action="open">' + toolbarIcon('expand') + '<span>' + (escapeXml(messages.zoomAndPan)) + '</span></button>' +
     '<button type="button" data-diagram-size>' + toolbarIcon('expand') +
-    '<span class="book-diagram-show-native">' + (ru ? 'Исходный размер' : 'Original size') + '</span>' +
-    '<span class="book-diagram-show-fit">' + (ru ? 'Вписать в ширину' : 'Fit to width') + '</span></button></div></details></div>';
+    '<span class="book-diagram-show-native">' + (escapeXml(messages.originalSize)) + '</span>' +
+    '<span class="book-diagram-show-fit">' + (escapeXml(messages.fitToWidth)) + '</span></button></div></details></div>';
   const toolbarActions = actions.filter(action => action.toolbar !== false);
   const actionMarkup = toolbarActions.length ? '<div class="book-diagram-actions">' + toolbarActions.map(action =>
     '<button type="button" data-diagram-action="' + action.id + '"' + (isActionEnabled(source, state, action) ? '' : ' disabled') +
     '>' + escapeXml(action.label) + '</button>').join('') + '</div>' : '';
-  const controlMarkup = renderControls(controls, filename, ru, source, state) + actionMarkup;
+  const controlMarkup = renderControls(controls, filename, messages, source, state) + actionMarkup;
   const markdown = '\x60\x60\x60diagram' + (format === 'json' ? '' : ' ' + format) + '\n' + originalSource + '\n\x60\x60\x60';
-  const sourceLabel = ru ? 'Исходник схемы' : 'Diagram source';
+  const sourceLabel = escapeXml(messages.diagramSource);
   const sourcePanel = '<dialog class="book-diagram-source-dialog" aria-label="' + sourceLabel + '">' +
     '<header><strong>' + sourceLabel + '</strong><div class="book-diagram-source-actions">' +
-    '<button type="button" data-diagram-copy data-copy-success="' + (ru ? 'Код скопирован' : 'Source copied') +
-    '" data-copy-failure="' + (ru ? 'Выделите код вручную' : 'Select the source manually') + '">' + toolbarIcon('copy') +
-    '<span>' + (ru ? 'Копировать' : 'Copy') + '</span></button>' +
-    '<button type="button" data-diagram-close-source aria-label="' + (ru ? 'Закрыть' : 'Close') + '">×</button></div></header>' +
+    '<button type="button" data-diagram-copy data-copy-success="' + (escapeXml(messages.sourceCopied)) +
+    '" data-copy-failure="' + (escapeXml(messages.selectTheSourceManually)) + '">' + toolbarIcon('copy') +
+    '<span>' + (escapeXml(messages.copy)) + '</span></button>' +
+    '<button type="button" data-diagram-close-source aria-label="' + (escapeXml(messages.close)) + '">×</button></div></header>' +
     '<pre tabindex="0" data-diagram-markdown>' + escapeXml(markdown) + '</pre><div data-diagram-copy-status role="status"></div></dialog>';
   const viewButton = (action: string, label: string, content: string) =>
     '<button type="button" data-diagram-viewport-action="' + action + '" aria-label="' + label + '" title="' + label + '">' + content + '</button>';
-  const viewControls = '<div class="book-diagram-view-controls" role="group" aria-label="' + (ru ? 'Управление видом' : 'View controls') + '" hidden>' +
-    viewButton('out', ru ? 'Уменьшить' : 'Zoom out', '−') +
+  const viewControls = '<div class="book-diagram-view-controls" role="group" aria-label="' + (escapeXml(messages.viewControls)) + '" hidden>' +
+    viewButton('out', escapeXml(messages.zoomOut), '−') +
     '<output data-diagram-zoom aria-live="polite">100%</output>' +
-    viewButton('in', ru ? 'Увеличить' : 'Zoom in', '+') +
-    viewButton('reset', ru ? 'Вписать в ширину' : 'Fit to width', ru ? 'Вписать' : 'Fit') +
-    viewButton('fullscreen', ru ? 'Полноэкранный режим' : 'Fullscreen', toolbarIcon('expand')) +
-    viewButton('close', ru ? 'Закрыть просмотр' : 'Close viewer', '×') +
-    '<span data-diagram-view-status role="status" data-failure="' + (ru ? 'Полноэкранный режим недоступен' : 'Fullscreen unavailable') + '"></span></div>';
+    viewButton('in', escapeXml(messages.zoomIn), '+') +
+    viewButton('reset', escapeXml(messages.fitToWidth), escapeXml(messages.fit)) +
+    viewButton('fullscreen', escapeXml(messages.fullscreen), toolbarIcon('expand')) +
+    viewButton('close', escapeXml(messages.closeViewer), '×') +
+    '<span data-diagram-view-status role="status" data-failure="' + (escapeXml(messages.fullscreenUnavailable)) + '"></span></div>';
   return '<figure class="book-diagram' + (controls.length ? ' book-diagram-interactive' : '') + '" style="--book-diagram-width:' + preferredWidth + 'px"' + (diagram.align ? ' data-diagram-align="' + diagram.align + '"' : '') + interactive + '>' + toolbar +
     (controlMarkup ? '<div class="book-diagram-controls" data-diagram-pending inert>' + controlMarkup + '</div>' : '') +
-    viewControls + '<div class="book-diagram-scroll" role="region" tabindex="0" aria-label="' + (ru ? 'Схема' : 'Diagram') + '">' +
-    embedded.svg('book') + '</div><div class="book-visual-inspector" data-visual-inspector hidden><div data-visual-inspector-label></div><div data-visual-inspector-description></div><div data-visual-inspector-details></div><button type="button" data-visual-clear aria-label="' + (ru ? 'Снять выделение' : 'Clear selection') + '">×</button></div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
+    viewControls + '<div class="book-diagram-scroll" role="region" tabindex="0" aria-label="' + (escapeXml(messages.diagram)) + '">' +
+    embedded.svg('book') + '</div><div class="book-visual-inspector" data-visual-inspector hidden><div data-visual-inspector-label></div><div data-visual-inspector-description></div><div data-visual-inspector-details></div><button type="button" data-visual-clear aria-label="' + (escapeXml(messages.clearSelection)) + '">×</button></div><div data-diagram-error role="status" hidden></div>' + sourcePanel + '<div class="book-diagram-copy-status" data-diagram-copy-status role="status"></div></figure>';
 }

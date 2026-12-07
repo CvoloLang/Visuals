@@ -555,3 +555,14 @@ test('grid headings reserve width independently of the cells', async () => {
   assert.ok(textWidth(layout.lines[0].value, layout.lines[0].size, false) <= layout.bounds.w);
   assert.ok(layout.children[0].bounds.y >= 22);
 });
+
+
+test('figure translations are isolated and escaped', () => {
+  const source = JSON.stringify({body:{kind:'node',title:'A'}});
+  const de = renderDiagramFigure(source, {locale:'de',messages:{diagramActions:'Aktionen "<test>"',viewSource:'Quelltext'}}, 'de');
+  assert.match(de, /Aktionen &quot;&lt;test&gt;&quot;/);
+  assert.match(de, /Quelltext/);
+  assert.match(de, /Download SVG/);
+  assert.match(renderDiagramFigure(source,'ru','ru'), /Действия со схемой/);
+  assert.match(renderDiagramFigure(source,'en','en'), /Diagram actions/);
+});

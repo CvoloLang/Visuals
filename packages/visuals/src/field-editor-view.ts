@@ -1,13 +1,11 @@
+import { type DiagramMessages, readDiagramMessages } from './localization.ts';
 import { escapeHtml } from './markup.ts';
 import { readFieldRows, orderFields, moveField, parseFieldDeclarations, fieldDeclarations, type FieldControl, type FieldRow } from './field-editor.ts';
 import { getControls } from './model.ts';
 
 
-function labels(ru: boolean) {
-  return ru ? {name:'Имя поля',type:'Тип',drag:'Перетащить поле. Для клавиатуры: стрелки вверх и вниз.',remove:'Удалить поле',
-    add:'Добавить поле',optimize:'Упорядочить по выравниванию',reset:'Сбросить',invalid:'Допустимы уникальные идентификаторы до 24 символов.'}
-    : {name:'Field name',type:'Type',drag:'Drag field. Keyboard: up and down arrows.',remove:'Remove field',
-      add:'Add field',optimize:'Order by alignment',reset:'Reset',invalid:'Use unique identifiers of up to 24 characters.'};
+function labels(messages: DiagramMessages) {
+  return { name: messages.fieldName, type: messages.type, drag: messages.dragFieldKeyboardUpAndDownArrows, remove: messages.removeField, add: messages.addField, optimize: messages.orderByAlignment, reset: messages.reset, invalid: messages.useUniqueIdentifiersOfUpTo24 };
 }
 
 function icon(action: string) {
@@ -18,28 +16,28 @@ function icon(action: string) {
   return '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[action] + '"/></svg>';
 }
 
-function rowsHtml(control: FieldControl, rows: FieldRow[], ru: boolean) {
-  const l = labels(ru);
+function rowsHtml(control: FieldControl, rows: FieldRow[], messages: DiagramMessages) {
+  const l = labels(messages);
   return rows.map((row,index) => {
     function button(action: 'remove',disabled: boolean) {
-      return '<button type="button" data-field-action="' + action + '" aria-label="' + l[action] + '" title="' + l[action] + '"' + (disabled?' disabled':'') + '>' + icon(action) + '</button>';
+      return '<button type="button" data-field-action="' + action + '" aria-label="' + escapeHtml(l[action]) + '" title="' + escapeHtml(l[action]) + '"' + (disabled?' disabled':'') + '>' + icon(action) + '</button>';
     }
     return '<div class="book-field-row" data-field-row="' + index + '">' +
-      '<button type="button" data-field-drag aria-label="' + l.drag + '" title="' + l.drag + '">' + icon('drag') + '</button>' +
-      '<input type="text" maxlength="24" autocomplete="off" spellcheck="false" data-field-name aria-label="' + l.name + ' ' + (index+1) + '" value="' + escapeHtml(row.name) + '">' +
-      '<div class="book-field-types" role="group" aria-label="' + l.type + ' ' + (index+1) + '">' +
+      '<button type="button" data-field-drag aria-label="' + escapeHtml(l.drag) + '" title="' + escapeHtml(l.drag) + '">' + icon('drag') + '</button>' +
+      '<input type="text" maxlength="24" autocomplete="off" spellcheck="false" data-field-name aria-label="' + escapeHtml(l.name) + ' ' + (index+1) + '" value="' + escapeHtml(row.name) + '">' +
+      '<div class="book-field-types" role="group" aria-label="' + escapeHtml(l.type) + ' ' + (index+1) + '">' +
       control.types.map((type) => '<button type="button" data-field-action="type" data-field-type="' + escapeHtml(type.name) + '" aria-pressed="' + (row.type===type.name) + '" title="' + type.size + ' B · Align ' + type.alignment + '">' + escapeHtml(type.name) + '</button>').join('') +
       '</div><div class="book-field-row-actions">' + button('remove',rows.length===1) + '</div></div>';
   }).join('');
 }
 
-export function renderFieldEditor(control: FieldControl,ru: boolean) {
-  const l = labels(ru);
+export function renderFieldEditor(control: FieldControl,messages: DiagramMessages) {
+  const l = labels(messages);
   const code = control.editor === 'code';
-  return '<fieldset class="book-diagram-control book-field-editor" data-diagram-field-editor="' + escapeHtml(control.id) + '" data-field-locale="' + (ru?'ru':'en') + '"><legend>' + escapeHtml(control.label) + '</legend>' +
+  return '<fieldset class="book-diagram-control book-field-editor" data-diagram-field-editor="' + escapeHtml(control.id) + '" data-field-messages="'+escapeHtml(JSON.stringify(messages))+'"><legend>' + escapeHtml(control.label) + '</legend>' +
     '<input type="hidden" data-diagram-control="' + escapeHtml(control.id) + '" data-field-state value="' + escapeHtml(JSON.stringify(control.default)) + '">' +
-    (code ? '<div class="book-field-code"><textarea data-field-code spellcheck="false" maxlength="2048" rows="7" aria-label="' + escapeHtml(control.label) + '">' + escapeHtml(fieldDeclarations(control,control.default)) + '</textarea><button type="button" data-field-action="apply">' + (ru?'Применить':'Apply') + '</button><button type="button" data-field-action="reset">' + escapeHtml(l.reset) + '</button></div>' :
-    '<div class="book-field-rows" data-field-rows>' + rowsHtml(control,control.default,ru) + '</div>' +
+    (code ? '<div class="book-field-code"><textarea data-field-code spellcheck="false" maxlength="2048" rows="7" aria-label="' + escapeHtml(control.label) + '">' + escapeHtml(fieldDeclarations(control,control.default)) + '</textarea><button type="button" data-field-action="apply">' + (escapeHtml(messages.apply)) + '</button><button type="button" data-field-action="reset">' + escapeHtml(l.reset) + '</button></div>' :
+    '<div class="book-field-rows" data-field-rows>' + rowsHtml(control,control.default,messages) + '</div>' +
     '<div class="book-field-actions"><button type="button" data-field-action="add"' + (control.default.length>=control.maxFields?' disabled':'') + '>' + icon('add') + escapeHtml(l.add) + '</button>' +
     '<button type="button" data-field-action="optimize">' + escapeHtml(l.optimize) + '</button><button type="button" data-field-action="reset">' + escapeHtml(l.reset) + '</button></div>') +
     '<div role="status" data-field-status></div></fieldset>';
@@ -53,7 +51,7 @@ export function enhanceFieldEditors(container: HTMLElement) {
     if (!editor || !figure?.dataset.diagramSource || !state || !container.contains(editor)) return;
     const control = getControls(figure.dataset.diagramSource).find((item) => item.id === editor.dataset.diagramFieldEditor);
     if (!control || control.kind !== 'fields') return;
-    return {editor,state,control,rows:readFieldRows(control,JSON.parse(state.value)),ru:editor.dataset.fieldLocale==='ru'};
+    return {editor,state,control,rows:readFieldRows(control,JSON.parse(state.value)),messages:readDiagramMessages(editor.dataset.fieldMessages)};
   }
 
   function publish(ctx: NonNullable<ReturnType<typeof context>>, rows: FieldRow[], refresh: boolean) {
@@ -61,7 +59,7 @@ export function enhanceFieldEditors(container: HTMLElement) {
     ctx.state.value = JSON.stringify(validated);
     if (refresh) {
       const list = ctx.editor.querySelector<HTMLElement>('[data-field-rows]');
-      if (list) list.innerHTML = rowsHtml(ctx.control,validated,ctx.ru);
+      if (list) list.innerHTML = rowsHtml(ctx.control,validated,ctx.messages);
       const code=ctx.editor.querySelector<HTMLTextAreaElement>('[data-field-code]');
       if (code) { code.value=fieldDeclarations(ctx.control,validated); code.removeAttribute('aria-invalid'); }
       const add = ctx.editor.querySelector<HTMLButtonElement>('[data-field-action="add"]');
@@ -85,7 +83,7 @@ export function enhanceFieldEditors(container: HTMLElement) {
       input.setAttribute('aria-invalid','true');
       if (event.type === 'change') { input.value = ctx.rows[index].name; input.removeAttribute('aria-invalid'); }
       const status = ctx.editor.querySelector<HTMLElement>('[data-field-status]');
-      if (status) status.textContent = labels(ctx.ru).invalid;
+      if (status) status.textContent = labels(ctx.messages).invalid;
     }
   }
 
@@ -114,7 +112,7 @@ export function enhanceFieldEditors(container: HTMLElement) {
         catch (error) {
           code.setAttribute('aria-invalid','true');
           const status=ctx.editor.querySelector<HTMLElement>('[data-field-status]');
-          if (status) status.textContent=ctx.ru?'Ожидаются уникальные объявления Type Name; из каталога типов.':(error instanceof Error?error.message:'Invalid declarations');
+          if (status) status.textContent=ctx.messages.expectedUniqueTypeNameDeclarationsFromThe;
           return;
         }
         code.removeAttribute('aria-invalid');

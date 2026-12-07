@@ -1,9 +1,10 @@
+import { type DiagramMessages, readDiagramMessages } from './localization.ts';
 import { escapeHtml } from './markup.ts';
 import { getControls, type NumberWindows } from './model.ts';
 import { readNumberGrid, resizeNumberGrid, type NumberGrid, type NumberControl } from './number-editor.ts';
 
 
-function gridHtml(control: NumberControl, grid: NumberGrid, ru: boolean, pageRow=0, pageColumn=0) {
+function gridHtml(control: NumberControl, grid: NumberGrid, messages: DiagramMessages, pageRow=0, pageColumn=0) {
   const rowSize=control.kind==='array'?1:4, columnSize=control.kind==='array'?12:4;
   const rows=Math.ceil(grid.length/rowSize), columns=Math.ceil(grid[0].length/columnSize);
   pageRow=Math.min(Math.max(0,pageRow),rows-1);
@@ -11,27 +12,27 @@ function gridHtml(control: NumberControl, grid: NumberGrid, ru: boolean, pageRow
   const rowStart=pageRow*rowSize, columnStart=pageColumn*columnSize;
   const visibleColumns=Math.min(columnSize,grid[0].length-columnStart);
   const pager=(axis: string, page: number, pages: number, label: string) => pages<=1?'':
-    '<div class="book-number-pager"><span>'+label+'</span><button type="button" data-number-page="'+axis+'" data-number-delta="-1" aria-label="'+(ru?'Предыдущая страница':'Previous page')+'"'+(page===0?' disabled':'')+'>‹</button><span>'+ (page+1)+' / '+pages+'</span><button type="button" data-number-page="'+axis+'" data-number-delta="1" aria-label="'+(ru?'Следующая страница':'Next page')+'"'+(page===pages-1?' disabled':'')+'>›</button></div>';
+    '<div class="book-number-pager"><span>'+label+'</span><button type="button" data-number-page="'+axis+'" data-number-delta="-1" aria-label="'+(escapeHtml(messages.previousPage))+'"'+(page===0?' disabled':'')+'>‹</button><span>'+ (page+1)+' / '+pages+'</span><button type="button" data-number-page="'+axis+'" data-number-delta="1" aria-label="'+(escapeHtml(messages.nextPage))+'"'+(page===pages-1?' disabled':'')+'>›</button></div>';
   const dims = (axis: 'rows'|'columns', value: number, max: number, label: string) =>
-    '<label>'+label+' <span class="book-number-stepper"><button type="button" data-number-resize="'+axis+'" data-number-delta="-1" aria-label="'+(ru?'Уменьшить':'Decrease')+' '+label+'"'+(value===1?' disabled':'')+'>−</button><input type="number" min="1" max="'+max+'" step="1" value="'+value+'" data-number-dimension="'+axis+'"><button type="button" data-number-resize="'+axis+'" data-number-delta="1" aria-label="'+(ru?'Увеличить':'Increase')+' '+label+'"'+(value===max?' disabled':'')+'>+</button></span></label>';
+    '<label>'+label+' <span class="book-number-stepper"><button type="button" data-number-resize="'+axis+'" data-number-delta="-1" aria-label="'+(escapeHtml(messages.decrease))+' '+label+'"'+(value===1?' disabled':'')+'>−</button><input type="number" min="1" max="'+max+'" step="1" value="'+value+'" data-number-dimension="'+axis+'"><button type="button" data-number-resize="'+axis+'" data-number-delta="1" aria-label="'+(escapeHtml(messages.increase))+' '+label+'"'+(value===max?' disabled':'')+'>+</button></span></label>';
   return '<div class="book-number-dimensions">'+
-    (control.kind==='matrix'?dims('rows',grid.length,control.maxRows,ru?'Строки':'Rows'):'')+
-    dims('columns',grid[0].length,control.maxColumns,control.kind==='array'?(ru?'Длина':'Length'):(ru?'Столбцы':'Columns'))+'</div>'+
-    pager('rows',pageRow,rows,ru?'Строки':'Rows')+pager('columns',pageColumn,columns,ru?'Элементы':'Elements')+
+    (control.kind==='matrix'?dims('rows',grid.length,control.maxRows,escapeHtml(messages.rows)):'')+
+    dims('columns',grid[0].length,control.maxColumns,control.kind==='array'?(escapeHtml(messages.length)):(escapeHtml(messages.columns)))+'</div>'+
+    pager('rows',pageRow,rows,escapeHtml(messages.rows))+pager('columns',pageColumn,columns,escapeHtml(messages.elements))+
     '<div class="book-number-grid-scroll" data-number-page-row="'+pageRow+'" data-number-page-column="'+pageColumn+'"><div class="book-number-grid" style="--number-columns:'+visibleColumns+'">'+
     grid.slice(rowStart,rowStart+rowSize).map((row,y)=>row.slice(columnStart,columnStart+columnSize).map((value,x)=>{
       const i=rowStart+y,j=columnStart+x;
       return '<label><span>'+ (control.kind==='array'?'['+j+']':'['+i+','+j+']')+'</span>'+
-      '<input type="number" min="-9999" max="9999" step="1" data-number-cell="'+i+','+j+'" aria-label="'+(ru?'Элемент ':'Element ')+i+', '+j+'" value="'+value+'"></label>';
+      '<input type="number" min="-9999" max="9999" step="1" data-number-cell="'+i+','+j+'" aria-label="'+(escapeHtml(messages.element))+i+', '+j+'" value="'+value+'"></label>';
     }).join('')).join('')+
     '</div></div>';
 }
 
-export function renderNumberEditor(control: NumberControl, ru: boolean) {
-  return '<fieldset class="book-diagram-control book-number-editor" data-diagram-number-editor="'+escapeHtml(control.id)+'" data-number-kind="'+control.kind+'" data-number-locale="'+(ru?'ru':'en')+'"><legend>'+escapeHtml(control.label)+'</legend>'+
+export function renderNumberEditor(control: NumberControl, messages: DiagramMessages) {
+  return '<fieldset class="book-diagram-control book-number-editor" data-diagram-number-editor="'+escapeHtml(control.id)+'" data-number-kind="'+control.kind+'" data-number-messages="'+escapeHtml(JSON.stringify(messages))+'"><legend>'+escapeHtml(control.label)+'</legend>'+
     '<input type="hidden" data-diagram-control="'+escapeHtml(control.id)+'" data-number-state value="'+escapeHtml(JSON.stringify(control.default))+'">'+
-    '<div data-number-content>'+gridHtml(control,control.default,ru)+'</div>'+
-    '<button type="button" data-number-reset>'+ (ru?'Сбросить':'Reset') +'</button><div data-number-status role="status"></div></fieldset>';
+    '<div data-number-content>'+gridHtml(control,control.default,messages)+'</div>'+
+    '<button type="button" data-number-reset>'+ (escapeHtml(messages.reset)) +'</button><div data-number-status role="status"></div></fieldset>';
 }
 
 /** Read the current editor page independently of its complete value array. */
@@ -56,7 +57,7 @@ export function enhanceNumberEditors(container: HTMLElement) {
     if (!editor || !figure?.dataset.diagramSource || !state || !container.contains(editor)) return;
     const control=getControls(figure.dataset.diagramSource).find(c=>c.id===editor.dataset.diagramNumberEditor);
     if (!control || (control.kind!=='array' && control.kind!=='matrix')) return;
-    return {editor,state,control,grid:readNumberGrid(control,JSON.parse(state.value)),ru:editor.dataset.numberLocale==='ru'};
+    return {editor,state,control,grid:readNumberGrid(control,JSON.parse(state.value)),messages:readDiagramMessages(editor.dataset.numberMessages)};
   }
   function page(ctx: NonNullable<ReturnType<typeof context>>) {
     const view=ctx.editor.querySelector<HTMLElement>('[data-number-page-row]');
@@ -64,7 +65,7 @@ export function enhanceNumberEditors(container: HTMLElement) {
   }
   function refreshGrid(ctx: NonNullable<ReturnType<typeof context>>, grid: NumberGrid, row: number, column: number) {
     const content=ctx.editor.querySelector<HTMLElement>('[data-number-content]');
-    if (content) content.innerHTML=gridHtml(ctx.control,grid,ctx.ru,row,column);
+    if (content) content.innerHTML=gridHtml(ctx.control,grid,ctx.messages,row,column);
   }
   function publish(ctx: NonNullable<ReturnType<typeof context>>, grid: NumberGrid, refresh: boolean) {
     const valid=readNumberGrid(ctx.control,grid);
@@ -101,7 +102,7 @@ export function enhanceNumberEditors(container: HTMLElement) {
     } catch {
       input.setAttribute('aria-invalid','true');
       const status=ctx.editor.querySelector<HTMLElement>('[data-number-status]');
-      if (status) status.textContent=ctx.ru?'Введите целое число в допустимом диапазоне.':'Enter an integer in the permitted range.';
+      if (status) status.textContent=ctx.messages.enterAnIntegerInThePermittedRange;
       if (event.type==='change') {
         const old=readNumberGrid(ctx.control,JSON.parse(ctx.state.value));
         const [i,j]=(input.dataset.numberCell ?? '').split(',').map(Number);

@@ -1,3 +1,5 @@
+import type { DiagramMessages } from './localization.ts';
+import { escapeHtml } from './markup.ts';
 /** Optional playback is view state only. The selected step still goes
  * through the ordinary input event and validated state engine. */
 export type PlaybackOptions = { interval: number };
@@ -15,20 +17,19 @@ export function parsePlayback(value: unknown): PlaybackOptions | undefined {
   return { interval };
 }
 
-export function renderPlayback(interval: number, index: number, count: number, ru: boolean): string {
-  const label = (english: string, russian: string) => ru ? russian : english;
+export function renderPlayback(interval: number, index: number, count: number, messages: DiagramMessages): string {
   const button = (action: string, text: string, name: string, disabled = false) =>
     '<button type="button" data-playback-action="' + action + '" aria-label="' + name + '"' +
     (disabled ? ' disabled' : '') + '>' + text + '</button>';
   return '<div class="book-step-playback" data-step-playback data-interval="' + interval + '">' +
-    button('first', '«', label('First step', 'Первый шаг'), index === 0) +
-    '<button type="button" data-playback-action="play" aria-label="' + label('Play', 'Воспроизвести') +
-    '" data-play-label="' + label('Play', 'Воспроизвести') + '" data-pause-label="' + label('Pause', 'Пауза') +
+    button('first', '«', escapeHtml(messages.firstStep), index === 0) +
+    '<button type="button" data-playback-action="play" aria-label="' + escapeHtml(messages.play) +
+    '" data-play-label="' + escapeHtml(messages.play) + '" data-pause-label="' + escapeHtml(messages.pause) +
     '" aria-pressed="false"' + (count < 2 ? ' disabled' : '') + '>▶</button>' +
-    button('last', '»', label('Last step', 'Последний шаг'), index === count - 1) +
+    button('last', '»', escapeHtml(messages.lastStep), index === count - 1) +
     '<input type="range" data-playback-seek min="0" max="' + (count - 1) + '" step="1" value="' + index +
-    '" aria-label="' + label('Seek step', 'Перейти к шагу') + '">' +
-    '<select data-playback-speed aria-label="' + label('Playback speed', 'Скорость воспроизведения') +
+    '" aria-label="' + escapeHtml(messages.seekStep) + '">' +
+    '<select data-playback-speed aria-label="' + escapeHtml(messages.playbackSpeed) +
     '"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>';
 }
 

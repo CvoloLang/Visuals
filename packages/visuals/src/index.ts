@@ -18,3 +18,5 @@ export type { CodeToken, CodeTokens, CodeHighlighter } from './code-block.ts';
 export { mergeStyleLibrary, resolveNamedStyles, readStyles, validateStyle, styleName } from './styles.ts';
 export type { StyleMap } from './styles.ts';
 export { buildDiagramViews } from './render/document.ts';
+
+export type { DiagramLocale, DiagramMessages } from './localization.ts';
