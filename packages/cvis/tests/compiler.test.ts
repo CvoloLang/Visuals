@@ -631,3 +631,30 @@ test('named component arguments reject unknown, missing, repeated and mixed argu
     ] as const) assert.throws(()=>compileVisuals('diagram "Bad" { component Card(value, factor) { node; } use Card item('+args+'); }'),error);
     assert.throws(()=>compileVisuals('diagram "Bad" { component Card(value) { node; } component Wrapper() { row { use Card item(other: 1); } } node; }'),/Unknown parameter/);
 });
+
+
+test('explicit range controls preserve labels and custom steps', () => {
+    const model = compileVisuals(`diagram "Precision" {
+        control measurement "Measurement": number {
+            min = 0;
+            max = 10;
+            step = 0.01;
+            default = 2.34;
+        }
+        control progress "Progress": slider {
+            min = 0;
+            max = 100;
+            step = 5;
+            default = 10;
+        }
+        metric "Result" { code = formatNumber(measurement + progress, 2); }
+    }`);
+    assert.deepEqual(model.controls.map(({label,step}) => ({label,step})), [
+        {label:'Measurement',step:0.01},
+        {label:'Progress',step:5}
+    ]);
+    assert.match(renderDiagramSvg(JSON.stringify(model),'light',{measurement:2.35,progress:15}), /17\\.35/);
+    for (const step of ['0','-1','0.03']) {
+        assert.throws(() => compileVisuals('diagram "Invalid" { control n: number { min = 0; max = 10; default = 2; step = '+step+'; } node; }'));
+    }
+});

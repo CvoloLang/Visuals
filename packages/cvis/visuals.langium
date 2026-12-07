@@ -76,7 +76,7 @@ Interval:
 Property:
     name=PropertyName '=' value=Expression ';';
 
-PropertyName returns string: ID | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'string' | 'boolean' | 'append' | 'remove' | 'control' | 'hidden' | 'motion' | 'slice' | 'interval' | 'slider' | 'number' | 'toggle' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields' | ElementKind;
+PropertyName returns string: ID | 'step' | 'width' | 'height' | 'style' | 'action' | 'series' | 'capacity' | 'string' | 'boolean' | 'append' | 'remove' | 'control' | 'hidden' | 'motion' | 'slice' | 'interval' | 'slider' | 'number' | 'toggle' | 'list' | 'tabs' | 'select' | 'steps' | 'array' | 'matrix' | 'bits' | 'blocks' | 'fields' | ElementKind;
 
 Connection:
     from=Endpoint '->' to=Endpoint ('{' properties+=Property* '}' | ';');
