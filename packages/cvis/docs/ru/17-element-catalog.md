@@ -194,4 +194,145 @@ diagram "Круг с изменяемым диаметром"
 }
 ```
 
+
+## line
+
+Перемещение линии.
+
+```cvis
+diagram "Перемещение линии"
+{
+    slider offset = 20 in 20..120;
+    canvas(width: 220, height: 160)
+    {
+        line(x: 20, y: offset)
+        {
+            points = [[0, 0], [180, 0]];
+            style = { stroke = "#3B82F6"; strokeWidth = 3; };
+        }
+    }
+}
+```
+
+## polyline
+
+Изменяемая ломаная.
+
+```cvis
+diagram "Изменяемая ломаная"
+{
+    slider elevation = 40 in 10..80;
+    canvas(width: 200, height: 120)
+    {
+        polyline(x: 20, y: 20)
+        {
+            points = [[0, 80], [80, elevation], [160, 80]];
+            style = { stroke = "#16A34A"; strokeWidth = 3; };
+        }
+    }
+}
+```
+
+## polygon
+
+Изменяемый треугольник.
+
+```cvis
+diagram "Изменяемый треугольник"
+{
+    slider apex = 80 in 20..140;
+    canvas(width: 200, height: 120)
+    {
+        polygon(x: 20, y: 20)
+        {
+            points = [[0, 80], [apex, 0], [160, 80]];
+            style = { fill = "#A78BFA"; fillOpacity = 0.3; stroke = "#A78BFA"; };
+        }
+    }
+}
+```
+
+## arc
+
+Изменяемая дуга.
+
+```cvis
+diagram "Изменяемая дуга"
+{
+    slider angle = 180 in 30..330 step 30;
+    canvas(width: 160, height: 160)
+    {
+        arc(x: 30, y: 30, width: 100)
+        {
+            startAngle = 0;
+            sweepAngle = angle;
+            style = { stroke = "#16A34A"; strokeWidth = 3; };
+        }
+    }
+}
+```
+
+## path
+
+Перемещение кривой.
+
+```cvis
+diagram "Перемещение кривой"
+{
+    slider offset = 20 in 20..80;
+    canvas(width: 240, height: 180)
+    {
+        path(x: 20, y: offset)
+        {
+            commands = [
+                { op = "M"; x = 0; y = 0; },
+                { op = "C"; x1 = 50; y1 = 0; x2 = 50; y2 = 80; x = 180; y = 80; }
+            ];
+            style = { stroke = "#3B82F6"; strokeWidth = 3; };
+        }
+    }
+}
+```
+
+## memoryLayout
+
+Размер сегмента памяти.
+
+```cvis
+diagram "Размер сегмента памяти"
+{
+    slider size = 4 in 1..8;
+    memoryLayout
+    {
+        segments = [
+            { name = "Header"; bytes = 4; },
+            { name = "Data"; bytes = size; }
+        ];
+    }
+}
+```
+
+## chart line
+
+Интерактивная волна.
+
+```cvis
+diagram "Интерактивная волна"
+{
+    slider amplitude = 2 in 1..4;
+    val samples = linspace(-3, 3, 31);
+
+    chart line
+    {
+        xValues = samples;
+        yDomain = [-4, 4];
+
+        series wave "Wave"
+        {
+            values = samples.map(x => amplitude * sin(x));
+        }
+    }
+}
+```
+
 [Оглавление](README.md)
