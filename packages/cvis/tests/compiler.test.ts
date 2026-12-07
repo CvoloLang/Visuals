@@ -747,3 +747,34 @@ test('mask rejects invalid control references and projection arguments', () => {
         assert.throws(() => compileVisuals('diagram "Invalid" { control flags: bits { count = 8; default = 0; } slider count = 1 in 0..10; text { text = '+expression+'; } }'), /mask|projection/i);
     }
 });
+
+
+test('number editor projections preserve dimensions, values and visual windows', () => {
+    const model = compileVisuals(`diagram "Matrix" {
+        control values: matrix { maxRows = 4; maxColumns = 4; default = [[1,2,3],[4,5,6]]; }
+        val total = numbers(values, "sum");
+        val windowed = numbers(values, "grid", 1, 1);
+        column {
+            children = [numbers(values, "grid"), numbers(values, "transpose")];
+        }
+    }`);
+    assert.deepEqual(model.data.windowed,{$numbers:'values',pick:'grid',rowOffset:1,columnOffset:1});
+    assert.deepEqual(model.body.children,[{$numbers:'values',pick:'grid'},{$numbers:'values',pick:'transpose'}]);
+    const source = JSON.stringify(model);
+    const state = {values:[[1,2,3],[4,5,6]]};
+    for (const [pick,expected] of [['rows',2],['columns',3],['length',6],['sum',21]]) {
+        assert.equal(evaluateExpression(source,state,{$numbers:'values',pick}),expected);
+    }
+    const windowed = evaluateExpression(source,state,model.data.windowed);
+    assert.equal(windowed.children[0].children[0].code,'[1,1]');
+    assert.equal(windowed.children[0].children[0].text,'5');
+    assert.notEqual(renderDiagramSvg(source,'light',state),renderDiagramSvg(source,'light',{values:[[9,8]]}));
+});
+
+test('number editor projections support arrays and reject invalid calls', () => {
+    const model = compileVisuals('diagram "Array" { control values: array { default = [[1,2,3]]; } column { children = [numbers(values, "grid")]; } }');
+    assert.deepEqual(model.body.children,[{$numbers:'values',pick:'grid'}]);
+    for (const expression of ['numbers(values)', 'numbers(values, "invalid")', 'numbers(values, count)', 'numbers("values", "sum")', 'numbers(count, "sum")', 'numbers(missing, "grid")', 'numbers(values, "grid", 0, 0, 0)']) {
+        assert.throws(() => compileVisuals('diagram "Invalid" { control values: array { default = [[1]]; } slider count = 1 in 0..10; text { text = '+expression+'; } }'), /numbers|projection/i);
+    }
+});

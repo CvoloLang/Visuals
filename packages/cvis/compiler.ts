@@ -85,6 +85,18 @@ export function compileVisuals(source: string): Model {
             }
             case 'ReferenceOrCall':
                 if (node.called && node.name === 'concat') return { $concat:node.arguments.map(next) };
+                if (node.called && node.name === 'numbers') {
+                    const [control,pick,rowOffset,columnOffset] = node.arguments;
+                    if (node.arguments.length < 2 || node.arguments.length > 4 || control.$type !== 'ReferenceOrCall' || control.called || !controls.has(control.name) ||
+                        locals.has(control.name) || bindings.has(control.name)) fail(node,'numbers expects a control identifier, a literal projection and optional offsets');
+                    if (pick.$type !== 'StringLiteral' || !['grid','transpose','rows','columns','length','sum'].includes(pick.value)) fail(node,'Invalid numbers projection');
+                    const declaration = (root.members as Ast[]).find(member => member.name === control.name && member.$type === 'ControlDeclaration');
+                    if (!declaration || !['array','matrix'].includes(declaration.kind)) fail(node,'numbers requires an array or matrix control');
+                    const result: Model = { $numbers:control.name,pick:pick.value };
+                    if (rowOffset) result.rowOffset = next(rowOffset);
+                    if (columnOffset) result.columnOffset = next(columnOffset);
+                    return result;
+                }
                 if (node.called && node.name === 'mask') {
                     const [control,pick] = node.arguments;
                     if (node.arguments.length !== 2 || control.$type !== 'ReferenceOrCall' || control.called || !controls.has(control.name) ||

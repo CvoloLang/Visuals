@@ -105,7 +105,32 @@ diagram "Byte"
 
 The compiler lowers this call to the existing mask expression in the Visuals model; editor state is not copied or recomputed by CVIS.
 
-## 14.9. Diagnostics
+## 14.9. Number editor projections
+
+numbers(control, projection, rowOffset?, columnOffset?) reads the current array or matrix editor state. The first argument is a control identifier; the second is a string literal.
+
+| Projection | Result |
+| --- | --- |
+| grid | Visual element of the current numeric grid |
+| transpose | Visual element of the transposed grid |
+| rows, columns | Grid dimensions |
+| length | Total cell count |
+| sum | Sum of all cells |
+
+Optional row and column offsets are expressions that override the corresponding visual window offsets. When omitted, the renderer uses the editor's current window, including transposed orientation. Aggregates always use the full grid.
+
+```cvis
+diagram "Matrix"
+{
+    control values: matrix { default = [[1, 2], [3, 4]]; }
+    column
+    {
+        children = [numbers(values, "grid"), numbers(values, "transpose")];
+    }
+}
+```
+
+## 14.10. Diagnostics
 
 Functions validate arity, argument types, domain constraints and collection bounds. Unknown names are compiler errors. Invalid computed arguments fail when evaluated. Prefer explicit guards for potentially empty arrays or invalid mathematical domains. The language does not yet support user-defined functions, higher-order comparator arguments or an imported standard library.
 
