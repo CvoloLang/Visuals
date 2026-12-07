@@ -26,3 +26,18 @@ for (const locale of ['en','ru']) {
         }
     }
 }
+
+test('element catalog covers the grammar in both languages', () => {
+    const grammar = readFileSync(new URL('../visuals.langium', import.meta.url), 'utf8');
+    const keywords = (rule: string) => {
+        const declaration = grammar.match(new RegExp(rule + ' returns string:([\\s\\S]*?);'));
+        assert.ok(declaration, rule);
+        return [...declaration[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+    };
+    const expected = [...keywords('ElementKind'), ...keywords('ChartKind').map(kind => 'chart ' + kind)].sort();
+    for (const locale of ['en', 'ru']) {
+        const markdown = readFileSync(new URL('../docs/' + locale + '/17-element-catalog.md', import.meta.url), 'utf8');
+        const headings = [...markdown.matchAll(/^## (.+)$/gm)].map(match => match[1]).sort();
+        assert.deepEqual(headings, expected, locale);
+    }
+});

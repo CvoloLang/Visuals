@@ -2,7 +2,7 @@
 
 Each example is a standalone CVIS diagram. Paste it into the Playground or a `diagram cvis` fence in Book/Obsidian. Change the controls to observe the result. GitHub displays source rather than an interactive rendering.
 
-Part one: layout, data and basic geometry.
+The catalog covers every element kind in the CVIS grammar and all eight chart types.
 
 ## row
 
@@ -657,6 +657,88 @@ diagram "Build schedule"
             start = duration;
             end = duration + 3;
         }
+    }
+}
+```
+
+
+## space
+
+Adjustable spacing.
+
+```cvis
+diagram "Adjustable spacing"
+{
+    slider spacing = 20 in 4..60;
+    column
+    {
+        node "First";
+        space
+        {
+            height = spacing;
+        }
+        node "Second";
+    }
+}
+```
+
+## divider
+
+Section separator.
+
+```cvis
+diagram "Section separator"
+{
+    slider length = 120 in 80..240;
+    column
+    {
+        node "Before";
+        divider
+        {
+            width = length;
+        }
+        node "After";
+    }
+}
+```
+
+## ellipse
+
+Enclosing ellipse.
+
+```cvis
+diagram "Enclosing ellipse"
+{
+    toggle expanded = true;
+    ellipse
+    {
+        children = expanded ? [{ kind = "node"; title = "A"; }, { kind = "node"; title = "B"; }] : [{ kind = "node"; title = "A"; }];
+    }
+}
+```
+
+## image
+
+Image fitting.
+
+```cvis
+diagram "Image fitting"
+{
+    control imageFit "Fit": steps
+    {
+        default = "contain";
+        options = [
+            { value = "contain"; label = "contain"; },
+            { value = "cover"; label = "cover"; },
+            { value = "stretch"; label = "stretch"; }
+        ];
+    }
+
+    image preview(width: 180, height: 180)
+    {
+        src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAABEElEQVR42u3XvQ6CMBAA4PbiW7j5MgbewrAaV2Pi7m5cjW+hz8FsdHPxIYwDCalwvV6P/g12Agq9L9crBX1/f1RJDVRh7Q9ytVmySPPnqj9+LS4BMrQ+7oJoxqcSUKeRmdDwNpN3DfmaiGSgXRB7ssKvsrEmqg9kuYlnkr+HmCZihaNdMCUkx1Q1NRrYBoWohVw1NWoi0qbR3d5Lc9ocCE3fbudror0M1Q806BUuSDBZg0dssTkmCF46dFSn6aeGJmoebcu8k6inYN9DfA2dJwiSHi8NbYIsGkdR59KgSYJkdcM06eV+m32mzEWnZT+KzNeuwAQlaMwxoQSNObLHlMWjSFZZGg0XlEzDAqXUKKW+tC11xIRjtkYAAAAASUVORK5CYII=";
+        alt = "Forest landscape";
+        fit = imageFit;
     }
 }
 ```
