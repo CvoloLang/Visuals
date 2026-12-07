@@ -653,7 +653,7 @@ test('explicit range controls preserve labels and custom steps', () => {
         {label:'Measurement',step:0.01},
         {label:'Progress',step:5}
     ]);
-    assert.match(renderDiagramSvg(JSON.stringify(model),'light',{measurement:2.35,progress:15}), /17\\.35/);
+    assert.match(renderDiagramSvg(JSON.stringify(model),'light',{measurement:2.35,progress:15}), /17\.35/);
     for (const step of ['0','-1','0.03']) {
         assert.throws(() => compileVisuals('diagram "Invalid" { control n: number { min = 0; max = 10; default = 2; step = '+step+'; } node; }'));
     }
