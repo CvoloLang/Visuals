@@ -85,6 +85,20 @@ export function compileVisuals(source: string): Model {
             }
             case 'ReferenceOrCall':
                 if (node.called && node.name === 'concat') return { $concat:node.arguments.map(next) };
+                if (node.called && (node.name === 'fields' || node.name === 'fieldCode')) {
+                    const [control] = node.arguments;
+                    if (node.arguments.length !== 1 || control.$type !== 'ReferenceOrCall' || control.called || !controls.has(control.name) ||
+                        locals.has(control.name) || bindings.has(control.name)) fail(node,node.name + ' expects a fields control identifier');
+                    const declaration = (root.members as Ast[]).find(member => member.name === control.name && member.$type === 'ControlDeclaration');
+                    if (!declaration || declaration.kind !== 'fields') fail(node,node.name + ' requires a fields control');
+                    return { [node.name === 'fields' ? '$fields' : '$fieldCode']:control.name };
+                }
+                if (node.called && node.name === 'layout') {
+                    const [fields,pick] = node.arguments;
+                    if (node.arguments.length !== 2) fail(node,'layout expects a field array and a literal projection');
+                    if (pick.$type !== 'StringLiteral' || !['size','alignment','padding','segments'].includes(pick.value)) fail(node,'Invalid layout projection');
+                    return { $layout:next(fields),pick:pick.value };
+                }
                 if (node.called && node.name === 'numbers') {
                     const [control,pick,rowOffset,columnOffset] = node.arguments;
                     if (node.arguments.length < 2 || node.arguments.length > 4 || control.$type !== 'ReferenceOrCall' || control.called || !controls.has(control.name) ||

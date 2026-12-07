@@ -144,7 +144,7 @@ Primary infers Expression:
     {infer ReferenceOrCall} name=CallableName (called?='(' (arguments+=Expression (',' arguments+=Expression)*)? ')')? |
     '(' Expression ')';
 
-CallableName returns string: ID | 'slice';
+CallableName returns string: ID | 'slice' | 'fields';
 
 hidden terminal WS: /\s+/;
 hidden terminal LINE_COMMENT: /\/\/[^\r\n]*/;

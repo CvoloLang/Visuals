@@ -130,7 +130,26 @@ diagram "Matrix"
 }
 ```
 
-## 14.10. Diagnostics
+## 14.10. Field editors and memory layout
+
+fields(control) returns the current field descriptors, with sizes and alignments taken from the declared type catalog. fieldCode(control) returns the current declarations as text. Both require a fields control identifier.
+
+layout(fields, projection) accepts an array of field descriptors, including literal arrays and the result of fields. Each descriptor requires name, size and alignment; id, tone and style are optional. The second argument is a string literal: size, alignment, padding or segments. The last projection includes internal and trailing padding. This is a natural-alignment model, not a compiler ABI guarantee.
+
+```cvis
+diagram "Structure"
+{
+    control members: fields
+    {
+        types = [{ name = "int"; size = 4; alignment = 4; }];
+        default = [{ name = "value"; type = "int"; }];
+    }
+    val descriptors = fields(members);
+    memoryLayout { segments = layout(descriptors, "segments"); }
+}
+```
+
+## 14.11. Diagnostics
 
 Functions validate arity, argument types, domain constraints and collection bounds. Unknown names are compiler errors. Invalid computed arguments fail when evaluated. Prefer explicit guards for potentially empty arrays or invalid mathematical domains. The language does not yet support user-defined functions, higher-order comparator arguments or an imported standard library.
 

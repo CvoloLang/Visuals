@@ -778,3 +778,41 @@ test('number editor projections support arrays and reject invalid calls', () => 
         assert.throws(() => compileVisuals('diagram "Invalid" { control values: array { default = [[1]]; } slider count = 1 in 0..10; text { text = '+expression+'; } }'), /numbers|projection/i);
     }
 });
+
+
+test('field editor projections compute natural layout and declaration text', () => {
+    const model = compileVisuals(`diagram "Structure" {
+        control members: fields {
+            types = [{ name = "byte"; size = 1; alignment = 1; }, { name = "int"; size = 4; alignment = 4; }];
+            default = [{ name = "tag"; type = "byte"; }, { name = "value"; type = "int"; }];
+        }
+        val descriptors = fields(members);
+        val size = layout(descriptors, "size");
+        val alignment = layout(descriptors, "alignment");
+        val padding = layout(descriptors, "padding");
+        val declarations = fieldCode(members);
+        column {
+            memoryLayout { segments = layout(descriptors, "segments"); }
+            code { code = declarations; }
+        }
+    }`);
+    assert.deepEqual(model.data.descriptors,{$fields:'members'});
+    assert.deepEqual(model.data.declarations,{$fieldCode:'members'});
+    assert.deepEqual(model.data.size,{$layout:{$ref:'descriptors'},pick:'size'});
+    const source = JSON.stringify(model);
+    const state = {members:[{name:'tag',type:'byte'},{name:'value',type:'int'}]};
+    assert.equal(evaluateExpression(source,state,model.data.size),8);
+    assert.equal(evaluateExpression(source,state,model.data.alignment),4);
+    assert.equal(evaluateExpression(source,state,model.data.padding),3);
+    assert.equal(evaluateExpression(source,state,model.data.declarations),'    byte tag;\n    int value;');
+    assert.equal(evaluateExpression(source,{members:[{name:'tag',type:'byte'}]},model.data.size),1);
+    assert.notEqual(renderDiagramSvg(source,'light',state),renderDiagramSvg(source,'light',{members:[{name:'tag',type:'byte'}]}));
+});
+
+test('layout accepts literal field arrays and rejects invalid projections', () => {
+    const model = compileVisuals('diagram "Literal" { val size = layout([{ name = "value"; size = 4; alignment = 4; }], "size"); metric { code = formatNumber(size); } }');
+    assert.equal(evaluateExpression(JSON.stringify(model),{},model.data.size),4);
+    for (const expression of ['fields()', 'fields(count)', 'fieldCode("count")', 'fieldCode(missing)', 'layout([], "invalid")', 'layout([], count)', 'layout([])']) {
+        assert.throws(() => compileVisuals('diagram "Invalid" { slider count = 1 in 0..10; text { text = '+expression+'; } }'), /fields|fieldCode|layout/i);
+    }
+});
