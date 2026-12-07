@@ -78,7 +78,34 @@ bitAnd(a, b, width), bitOr(a, b, width), bitXor(a, b, width), bitNot(value, widt
 
 concat combines scalar values into a string without inserting separators. formatNumber(value) produces display text rounded to at most two decimal places; formatNumber(value, digits) accepts a literal precision from 0 to 6. Formatting does not change the original numeric value. Objects and arrays are not implicitly serialized by concat.
 
-## 14.8. Diagnostics
+## 14.8. Mask editor projections
+
+mask(control, projection) reads the current state of a bits or blocks control. The first argument must be a control identifier, not its numeric value; the second must be a string literal.
+
+| Projection | Result |
+| --- | --- |
+| unsigned, signed | Unsigned value or signed two's complement interpretation |
+| binary, hex | Padded text with 0b or 0x prefix |
+| used, free, capacity | Byte counts derived from occupancy and block size |
+| layout | Visual element describing bits or blocks |
+
+```cvis
+diagram "Byte"
+{
+    control flags: bits { count = 8; default = 182; }
+    column
+    {
+        children = [
+            mask(flags, "layout"),
+            { kind = "metric"; title = "Signed"; code = formatNumber(mask(flags, "signed")); }
+        ];
+    }
+}
+```
+
+The compiler lowers this call to the existing mask expression in the Visuals model; editor state is not copied or recomputed by CVIS.
+
+## 14.9. Diagnostics
 
 Functions validate arity, argument types, domain constraints and collection bounds. Unknown names are compiler errors. Invalid computed arguments fail when evaluated. Prefer explicit guards for potentially empty arrays or invalid mathematical domains. The language does not yet support user-defined functions, higher-order comparator arguments or an imported standard library.
 

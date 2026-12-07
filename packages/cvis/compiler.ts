@@ -85,6 +85,15 @@ export function compileVisuals(source: string): Model {
             }
             case 'ReferenceOrCall':
                 if (node.called && node.name === 'concat') return { $concat:node.arguments.map(next) };
+                if (node.called && node.name === 'mask') {
+                    const [control,pick] = node.arguments;
+                    if (node.arguments.length !== 2 || control.$type !== 'ReferenceOrCall' || control.called || !controls.has(control.name) ||
+                        locals.has(control.name) || bindings.has(control.name)) fail(node,'mask expects a control identifier and a literal projection');
+                    if (pick.$type !== 'StringLiteral' || !['unsigned','signed','binary','hex','used','free','capacity','layout'].includes(pick.value)) fail(node,'Invalid mask projection');
+                    const declaration = (root.members as Ast[]).find(member => member.name === control.name && member.$type === 'ControlDeclaration');
+                    if (!declaration || !['bits','blocks'].includes(declaration.kind)) fail(node,'mask requires a bits or blocks control');
+                    return { $mask:control.name,pick:pick.value };
+                }
                 if (node.called && node.name === 'formatNumber') {
                     if (node.arguments.length < 1 || node.arguments.length > 2) fail(node,'formatNumber expects a value and optional literal precision');
                     const result: Model = { $format:'number',value:next(node.arguments[0]) };

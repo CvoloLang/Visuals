@@ -35,6 +35,7 @@ export const builtinHelp: Record<string, HelpEntry> = {
     reverse: {signature:'reverse(values)',description:'Returns a new array in reverse order, without mutating the source (at most 128 items).'},
     swap: {signature:'swap(values, first, second)',description:'Returns a copy with two zero-based array positions exchanged (at most 128 items).'},
     concat: {signature:'concat(...)',description:'Concatenates evaluated values into text.'},
+    mask: {signature:'mask(control, projection)',description:'Projects a bits or blocks control as unsigned, signed, binary, hex, used, free, capacity or layout. The projection is a string literal.'},
     formatNumber: {signature:'formatNumber(value, digits?)',description:'Formats a number as text. Optional precision must be a literal integer from 0 to 6. Example: `formatNumber(3.14159, 2)`.'}
 };
 

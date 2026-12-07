@@ -720,3 +720,30 @@ test('explicit edges reject duplicate declarations and mixed connection syntax',
         assert.throws(() => compileVisuals('diagram "Invalid" { '+body+elements+' }'), /Duplicate edges|Cannot combine edges/);
     }
 });
+
+
+test('mask projections preserve editor state and layout', () => {
+    const model = compileVisuals(`diagram "Mask" {
+        control flags: bits { count = 8; default = 182; }
+        control heap: blocks { count = 8; blockBytes = 16; default = 37; }
+        column {
+            children = [mask(flags, "layout"), mask(heap, "layout")];
+        }
+    }`);
+    const source = JSON.stringify(model);
+    assert.deepEqual(model.body.children,[{$mask:'flags',pick:'layout'},{$mask:'heap',pick:'layout'}]);
+    const state = {flags:182,heap:37};
+    for (const [control,pick,expected] of [
+        ['flags','unsigned',182], ['flags','signed',-74], ['flags','binary','0b10110110'], ['flags','hex','0xB6'],
+        ['heap','used',48], ['heap','free',80], ['heap','capacity',128]
+    ]) assert.equal(evaluateExpression(source,state,{$mask:control,pick}),expected);
+    assert.notEqual(renderDiagramSvg(source,'light',state),renderDiagramSvg(source,'light',{flags:0,heap:0}));
+    const signed = compileVisuals('diagram "Signed" { control flags: bits { count = 8; default = 182; } metric { code = formatNumber(mask(flags, "signed")); } }');
+    assert.deepEqual(signed.body.code,{$format:'number',value:{$mask:'flags',pick:'signed'}});
+});
+
+test('mask rejects invalid control references and projection arguments', () => {
+    for (const expression of ['mask(flags)', 'mask(flags, "invalid")', 'mask(flags, flags)', 'mask("flags", "signed")', 'mask(count, "signed")', 'mask(missing, "layout")']) {
+        assert.throws(() => compileVisuals('diagram "Invalid" { control flags: bits { count = 8; default = 0; } slider count = 1 in 0..10; text { text = '+expression+'; } }'), /mask|projection/i);
+    }
+});
