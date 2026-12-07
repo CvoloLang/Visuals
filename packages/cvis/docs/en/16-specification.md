@@ -13,7 +13,7 @@ The following EBNF summarizes the declaration syntax. Quoted strings denote lite
 ```ebnf
 Diagram     = "diagram" STRING "{" { Member } "}" ;
 Member      = Slider | Toggle | List | Control | Action | Constant
-            | Style | Component | Instance | Element | Connection | Motion | Shared ;
+            | Style | Component | Instance | Element | Connection | Motion | Shared | Edges ;
 Slider      = "slider" ID "=" Expr "in" Expr ".." Expr
               [ "step" Expr ] [ "rate" Expr ] ";" ;
 Toggle      = "toggle" ID "=" ("true" | "false") ";" ;
@@ -27,6 +27,7 @@ Instance    = "use" ID ID "(" [ Arguments | ComponentArgs ] ")" ";" ;
 ComponentArgs = ID ":" Expr { "," ID ":" Expr } ;
 Motion      = "motion" "=" Expr ";" ;
 Shared      = "shared" "=" Expr ";" ;
+Edges       = "edges" "=" Expr ";" ;
 Property    = PropertyName "=" Expr ";" ;
 Element     = (ElementKind | "chart" ChartKind) [ ID ] [ STRING ]
               [ "(" (Arguments | NamedArgs) ")" ] [ ":" ID ]
@@ -48,7 +49,7 @@ Update      = ID ("=" | "+=" | "-=") Expr ";"
             | "remove" ID [ "(" Expr ")" ] ";" ;
 ```
 
-A well-formed diagram has exactly one root visual element or instance. Other members describe controls, data, styles, components, edges, actions or motion. Declarations are not an imperative execution sequence. Motion and shared declarations may each occur at most once.
+A well-formed diagram has exactly one root visual element or instance. Other members describe controls, data, styles, components, edges, actions or motion. Declarations are not an imperative execution sequence. Motion, shared and edges declarations may each occur at most once. Explicit edges cannot be combined with connection declarations.
 
 ## 16.3. Expression grammar and precedence
 
@@ -90,6 +91,7 @@ Lambda parameters cannot duplicate one another or shadow controls or enclosing l
 | action | validated state update list |
 | motion | model motion expression |
 | shared | model shared scope |
+| edges | model connection array expression |
 
 Numeric operations reject invalid types and non-finite or unsafe magnitudes. Equality compares scalars without coercion. Logical operators and conditionals short-circuit. Array indexing is zero-based and checked. Field access reads only existing own data properties. Reserved object keys constructor, prototype and __proto__ are rejected. Collection transforms preserve order; filter requires boolean predicates. There is no arbitrary host-object access or execution of source strings.
 

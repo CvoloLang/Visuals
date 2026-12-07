@@ -685,3 +685,38 @@ test('invalid and duplicate shared declarations are rejected', () => {
         'shared = { scope = ""; controls = ["count"]; };'
     ]) assert.throws(() => compileVisuals('diagram "Invalid" { slider count = 2 in 0..10; '+declaration+' node; }'));
 });
+
+
+test('dynamic edges follow control state without changing element identity', () => {
+    const model = compileVisuals(`diagram "Ownership" {
+        toggle transferred = false;
+        edges = transferred ? [
+            { from = "second"; to = "resource"; fromSide = "bottom"; toSide = "top"; }
+        ] : [
+            { from = "first"; to = "resource"; fromSide = "bottom"; toSide = "top"; }
+        ];
+        column {
+            row { node first "First"; node second "Second"; }
+            node resource "Resource";
+        }
+    }`);
+    const source = JSON.stringify(model);
+    assert.deepEqual(evaluateExpression(source,{transferred:false},model.edges),[
+        {from:'first',to:'resource',fromSide:'bottom',toSide:'top'}
+    ]);
+    assert.deepEqual(evaluateExpression(source,{transferred:true},model.edges),[
+        {from:'second',to:'resource',fromSide:'bottom',toSide:'top'}
+    ]);
+    assert.notEqual(renderDiagramSvg(source,'light',{transferred:false}),renderDiagramSvg(source,'light',{transferred:true}));
+});
+
+test('explicit edges reject duplicate declarations and mixed connection syntax', () => {
+    for (const body of [
+        'edges = []; edges = [];',
+        'edges = []; a.bottom -> b.top;',
+        'edges = []; column { node a; node b; a.bottom -> b.top; }'
+    ]) {
+        const elements = body.includes('column') ? '' : ' column { node a; node b; }';
+        assert.throws(() => compileVisuals('diagram "Invalid" { '+body+elements+' }'), /Duplicate edges|Cannot combine edges/);
+    }
+});

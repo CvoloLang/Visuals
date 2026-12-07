@@ -93,4 +93,28 @@ The numeric sin and cos functions use radians; convert angles explicitly if comp
 
 A connection joins named elements through top, right, bottom or left anchors, for example source.right -> target.left;. It is distinct from a line with manually specified points. The renderer resolves anchors after layout. IDs must be unique; an ID remains the same when a control changes geometry. Stable IDs enable matching across renders where motion is supported.
 
+## 9.8. Dynamic connections
+
+Use an explicit edges expression when the set of connections changes with state. For example:
+
+```cvis
+diagram "Ownership"
+{
+    toggle transferred = false;
+    edges = transferred ? [
+        { from = "second"; to = "resource"; fromSide = "bottom"; toSide = "top"; }
+    ] : [
+        { from = "first"; to = "resource"; fromSide = "bottom"; toSide = "top"; }
+    ];
+
+    column
+    {
+        row { node first "First"; node second "Second"; }
+        node resource "Resource";
+    }
+}
+```
+
+The expression returns an array of Visuals connection objects. Endpoints must refer to elements present in the evaluated state. Use an empty array for no connections. An edges declaration may appear only once at diagram level and cannot be mixed with arrow declarations, including connections expanded from components.
+
 [Example](../../examples/coordinate-space.cvis) · [Previous chapter](08-elements.md) · [Contents](README.md)

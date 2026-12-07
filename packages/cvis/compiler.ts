@@ -345,6 +345,9 @@ export function compileVisuals(source: string): Model {
                 if (member.condition) action.enabledWhen = expr(member.condition);
                 (model.actions ??= []).push(action); break;
             }
+            case 'EdgesDeclaration':
+                if (Object.hasOwn(model,'edges')) fail(member,'Duplicate edges declaration');
+                model.edges = expr(member.value); break;
             case 'SharedDeclaration':
                 if (Object.hasOwn(model,'shared')) fail(member,'Duplicate shared declaration');
                 model.shared = expr(member.value); break;
@@ -363,7 +366,10 @@ export function compileVisuals(source: string): Model {
         }
     }
     if (!model.body) fail(root,'Expected a root element');
-    if (edges.length) model.edges = edges;
+    if (edges.length) {
+        if (Object.hasOwn(model,'edges')) fail(root,'Cannot combine edges declaration with connections');
+        model.edges = edges;
+    }
     // Reuse the renderer's existing validation, rather than duplicating its contracts.
     renderDiagramFigure(JSON.stringify(model),'en','dsl-validation');
     return model;
